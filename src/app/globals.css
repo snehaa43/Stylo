@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* ============================================================================
+ * Stylo Design Tokens (PRD §11.1 & §19.3)
+ * Central token definitions so final visual identity can be adjusted in one place.
+ * Palette: warm neutral, soft pastel accents, crisp monochrome typography.
+ * ============================================================================ */
+:root {
+  /* Core surfaces */
+  --background: #faf8f5;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+
+  /* Brand & interactive tokens */
+  --primary: #1c1917;
+  --primary-foreground: #faf8f5;
+  --secondary: #f2ede6;
+  --secondary-foreground: #292524;
+
+  /* Soft pastel & muted surfaces */
+  --muted: #f4f0ea;
+  --muted-foreground: #665f59;
+  --accent: #f6ebe6;
+  --accent-foreground: #5c372d;
+  --pastel-sage: #e9f0eb;
+  --pastel-sage-foreground: #2f4a37;
+  --pastel-blush: #f7ece8;
+  --pastel-blush-foreground: #6e3f34;
+
+  /* Feedback states */
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --destructive-surface: #fef3f2;
+  --success: #166534;
+  --success-surface: #f0fdf4;
+
+  /* Borders & rings */
+  --border: #e6dfd6;
+  --input: #dcd4ca;
+  --ring: #1c1917;
+
+  /* Radii & motion */
+  --radius: 0.75rem;
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Typography tokens (offline-safe editorial + geometric sans stacks;
+     update here when final §19.3 brand fonts are confirmed) */
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  --font-display: "Playfair Display", "Iowan Old Style", "Palatino Linotype",
+    Georgia, serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-display);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  .font-editorial {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
