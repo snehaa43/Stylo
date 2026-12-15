@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
 import type {
@@ -198,15 +199,63 @@ const mockWardrobeService: WardrobeService = {
   },
 };
 
-let realServiceImpl: WardrobeService | null = null;
-
-export function registerRealWardrobeService(service: WardrobeService) {
-  realServiceImpl = service;
-}
+const httpWardrobeService: WardrobeService = {
+  async listItems(filters = {}) {
+    const qs = new URLSearchParams();
+    if (filters.search) qs.set("search", filters.search);
+    if (filters.category && filters.category !== "all")
+      qs.set("category", filters.category);
+    if (filters.status && filters.status !== "all")
+      qs.set("status", filters.status);
+    if (filters.favoritesOnly) qs.set("favoritesOnly", "true");
+    if (filters.page) qs.set("page", String(filters.page));
+    if (filters.pageSize) qs.set("pageSize", String(filters.pageSize));
+    const query = qs.toString();
+    return apiFetch<PaginatedResult<WardrobeItem>>(
+      `/api/wardrobe${query ? `?${query}` : ""}`
+    );
+  },
+  async getItem(id) {
+    try {
+      return await apiFetch<WardrobeItem>(
+        `/api/wardrobe/${encodeURIComponent(id)}`
+      );
+    } catch {
+      return null;
+    }
+  },
+  async analyzeImage(file, hintName) {
+    if (!file) {
+      throw new Error("Please select a JPG, PNG, or WebP clothing photo first.");
+    }
+    const formData = new FormData();
+    formData.append("file", file);
+    if (hintName) formData.append("hintName", hintName);
+    return apiFetch<ClothingAnalysisResult>("/api/wardrobe/analyze", {
+      method: "POST",
+      body: formData,
+    });
+  },
+  async createItem(input) {
+    return apiFetch<WardrobeItem>("/api/wardrobe", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async updateItem(id, input) {
+    return apiFetch<WardrobeItem>(`/api/wardrobe/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  async deleteItem(id) {
+    await apiFetch<{ deleted: boolean }>(
+      `/api/wardrobe/${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+  },
+};
 
 export function getWardrobeService(): WardrobeService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockWardrobeService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockWardrobeService : httpWardrobeService;
 }

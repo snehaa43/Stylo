@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
 import type {
@@ -121,15 +122,37 @@ const mockContextualService: ContextualService = {
   },
 };
 
-let realServiceImpl: ContextualService | null = null;
-
-export function registerRealContextualService(service: ContextualService) {
-  realServiceImpl = service;
-}
+const httpContextualService: ContextualService = {
+  async getWeather(location) {
+    const query = location?.trim()
+      ? `?location=${encodeURIComponent(location.trim())}`
+      : "";
+    return apiFetch<WeatherSnapshot>(`/api/weather${query}`);
+  },
+  async runOutfitRescue(input) {
+    return apiFetch<OutfitRescueResult>("/api/outfit-rescue", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async runOutfitCheck(input, file) {
+    if (file) {
+      const formData = new FormData();
+      formData.append("occasion", input.occasion);
+      if (input.contextNotes) formData.append("contextNotes", input.contextNotes);
+      formData.append("file", file);
+      return apiFetch<OutfitCheckResult>("/api/outfit-check", {
+        method: "POST",
+        body: formData,
+      });
+    }
+    return apiFetch<OutfitCheckResult>("/api/outfit-check", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+};
 
 export function getContextualService(): ContextualService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockContextualService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockContextualService : httpContextualService;
 }

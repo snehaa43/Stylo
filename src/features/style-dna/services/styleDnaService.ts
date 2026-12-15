@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore, INSPIRATION_CARDS } from "@/lib/mocks/store";
 import type {
@@ -122,15 +123,45 @@ const mockStyleDnaService: StyleDnaService = {
   },
 };
 
-let realServiceImpl: StyleDnaService | null = null;
-
-export function registerRealStyleDnaService(service: StyleDnaService) {
-  realServiceImpl = service;
-}
+const httpStyleDnaService: StyleDnaService = {
+  async getStyleDna() {
+    return apiFetch<StyleDnaPayload>("/api/style-dna");
+  },
+  async saveStyleDna(input) {
+    return apiFetch<StyleDnaPayload>("/api/style-dna", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  async resetStyleDna() {
+    return apiFetch<StyleDnaPayload>("/api/style-dna", {
+      method: "PATCH",
+      body: JSON.stringify({
+        preferredStyles: [],
+        preferredColors: [],
+        preferredFits: [],
+        dislikedStyles: [],
+        comfortPreferences: [],
+        summary: null,
+        onboardingCompleted: false,
+      }),
+    });
+  },
+  async getInspirationCards() {
+    return [...INSPIRATION_CARDS];
+  },
+  async recordSignal(input) {
+    const res = await apiFetch<{ signal: StylePreferenceSignal }>(
+      "/api/style-dna",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      }
+    );
+    return res.signal;
+  },
+};
 
 export function getStyleDnaService(): StyleDnaService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockStyleDnaService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockStyleDnaService : httpStyleDnaService;
 }

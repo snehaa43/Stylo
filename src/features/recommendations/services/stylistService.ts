@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
 import type {
@@ -277,15 +278,66 @@ const mockStylistService: StylistService = {
   },
 };
 
-let realServiceImpl: StylistService | null = null;
-
-export function registerRealStylistService(service: StylistService) {
-  realServiceImpl = service;
-}
+const httpStylistService: StylistService = {
+  async recommend(input) {
+    return apiFetch<StylistRecommendResult>("/api/stylist/recommend", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async explain(outfitId) {
+    return apiFetch<{ explanation: string; stylingTip: string }>(
+      "/api/stylist/explain",
+      {
+        method: "POST",
+        body: JSON.stringify({ outfitId }),
+      }
+    );
+  },
+  async refine(input) {
+    return apiFetch<Outfit>("/api/stylist/refine", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async listSavedOutfits(page = 1, pageSize = 12) {
+    return apiFetch<PaginatedResult<Outfit>>(
+      `/api/outfits?saved=true&page=${page}&pageSize=${pageSize}`
+    );
+  },
+  async getOutfit(id) {
+    try {
+      return await apiFetch<Outfit>(`/api/outfits/${encodeURIComponent(id)}`);
+    } catch {
+      return null;
+    }
+  },
+  async saveOutfit(input) {
+    return apiFetch<Outfit>("/api/outfits", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async toggleSaveOutfit(id, isSaved) {
+    return apiFetch<Outfit>(`/api/outfits/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ isSaved }),
+    });
+  },
+  async deleteOutfit(id) {
+    await apiFetch<{ deleted: boolean }>(
+      `/api/outfits/${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+  },
+  async submitFeedback(input) {
+    await apiFetch<{ recorded: boolean }>("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+};
 
 export function getStylistService(): StylistService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockStylistService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockStylistService : httpStylistService;
 }

@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { resetMockStore } from "@/lib/mocks/store";
 
@@ -15,15 +16,15 @@ const mockAccountService: AccountService = {
   },
 };
 
-let realServiceImpl: AccountService | null = null;
-
-export function registerRealAccountService(service: AccountService) {
-  realServiceImpl = service;
-}
+const httpAccountService: AccountService = {
+  async deleteAccount(confirmation) {
+    return apiFetch<{ message: string }>("/api/account", {
+      method: "DELETE",
+      body: JSON.stringify({ confirmation }),
+    });
+  },
+};
 
 export function getAccountService(): AccountService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockAccountService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockAccountService : httpAccountService;
 }

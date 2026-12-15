@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
 import type {
@@ -271,15 +272,47 @@ const mockAnalyticsService: AnalyticsService = {
   },
 };
 
-let realServiceImpl: AnalyticsService | null = null;
-
-export function registerRealAnalyticsService(service: AnalyticsService) {
-  realServiceImpl = service;
-}
+const httpAnalyticsService: AnalyticsService = {
+  async getWardrobeInsights() {
+    return apiFetch<WardrobeInsightsReport>("/api/wardrobe/insights");
+  },
+  async listCalendarPlans() {
+    return apiFetch<OutfitCalendarEntry[]>("/api/calendar");
+  },
+  async createCalendarPlan(input) {
+    return apiFetch<OutfitCalendarEntry>("/api/calendar", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async updateCalendarPlan(input) {
+    return apiFetch<OutfitCalendarEntry>("/api/calendar", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+  async deleteCalendarPlan(id) {
+    await apiFetch<{ deleted: boolean }>(
+      `/api/calendar?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+  },
+  async listHistory(page = 1, pageSize = 15) {
+    return apiFetch<PaginatedResult<OutfitHistoryEntry>>(
+      `/api/history?page=${page}&pageSize=${pageSize}`
+    );
+  },
+  async logWearEvent(input) {
+    return apiFetch<OutfitHistoryEntry>("/api/history", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async getStyleEvolution() {
+    return apiFetch<StyleEvolutionReport>("/api/style-evolution");
+  },
+};
 
 export function getAnalyticsService(): AnalyticsService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockAnalyticsService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockAnalyticsService : httpAnalyticsService;
 }

@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
 import type { ChatSendInput } from "@/lib/validations/chat";
@@ -90,15 +91,23 @@ const mockChatService: ChatService = {
   },
 };
 
-let realServiceImpl: ChatService | null = null;
-
-export function registerRealChatService(service: ChatService) {
-  realServiceImpl = service;
-}
+const httpChatService: ChatService = {
+  async listSessions() {
+    return apiFetch<ChatSession[]>("/api/chat");
+  },
+  async getMessages(sessionId) {
+    return apiFetch<ChatMessage[]>(
+      `/api/chat?sessionId=${encodeURIComponent(sessionId)}`
+    );
+  },
+  async sendMessage(input) {
+    return apiFetch<ChatSendResponse>("/api/chat", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+};
 
 export function getChatService(): ChatService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockChatService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockChatService : httpChatService;
 }

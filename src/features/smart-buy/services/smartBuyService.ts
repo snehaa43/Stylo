@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
 import type { SmartBuyAnalyzeInput } from "@/lib/validations/smart-buy";
@@ -120,15 +121,46 @@ const mockSmartBuyService: SmartBuyService = {
   },
 };
 
-let realServiceImpl: SmartBuyService | null = null;
-
-export function registerRealSmartBuyService(service: SmartBuyService) {
-  realServiceImpl = service;
-}
+const httpSmartBuyService: SmartBuyService = {
+  async listShoppingItems() {
+    return apiFetch<ShoppingItem[]>("/api/smart-buy");
+  },
+  async analyzeProduct(input, file) {
+    if (file) {
+      const formData = new FormData();
+      formData.append("productName", input.productName);
+      if (input.categoryHint) formData.append("categoryHint", input.categoryHint);
+      if (input.colorHint) formData.append("colorHint", input.colorHint);
+      if (input.price !== null && input.price !== undefined) {
+        formData.append("price", String(input.price));
+      }
+      formData.append("currency", input.currency ?? "INR");
+      if (input.notes) formData.append("notes", input.notes);
+      formData.append("file", file);
+      return apiFetch<ShoppingItem>("/api/smart-buy/analyze", {
+        method: "POST",
+        body: formData,
+      });
+    }
+    return apiFetch<ShoppingItem>("/api/smart-buy/analyze", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async updateDecision(id, status) {
+    return apiFetch<ShoppingItem>("/api/smart-buy", {
+      method: "PATCH",
+      body: JSON.stringify({ id, status }),
+    });
+  },
+  async deleteShoppingItem(id) {
+    await apiFetch<{ deleted: boolean }>(
+      `/api/smart-buy?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+  },
+};
 
 export function getSmartBuyService(): SmartBuyService {
-  if (isMockModeEnabled() || !realServiceImpl) {
-    return mockSmartBuyService;
-  }
-  return realServiceImpl;
+  return isMockModeEnabled() ? mockSmartBuyService : httpSmartBuyService;
 }
