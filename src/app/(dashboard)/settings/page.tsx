@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -11,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { LogoutButton } from "@/features/authentication/components/logout-button";
 import { ChangePasswordForm } from "@/features/profile/components/change-password-form";
+import { DeleteAccountForm } from "@/features/profile/components/delete-account-form";
 import { getCurrentUserProfile } from "@/features/profile/queries";
 
 export const metadata: Metadata = {
@@ -109,24 +109,22 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Account deletion (explicit Phase 1 deferral per PRD §7.1 / DECISIONS.md) */}
-      <Card>
+      {/* Account & data deletion workflow (PRD §7.1, §12.1) */}
+      <Card className="border-destructive/30">
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="space-y-1">
-            <CardTitle>Account deletion</CardTitle>
+            <CardTitle className="text-destructive">
+              Account &amp; data deletion
+            </CardTitle>
             <CardDescription>
-              Permanently remove your account and associated data
+              Permanently remove your account, database records, and stored
+              images
             </CardDescription>
           </div>
-          <Badge variant="outline">Deferred</Badge>
+          <Badge variant="outline">Irreversible</Badge>
         </CardHeader>
         <CardContent>
-          <Alert>
-            Self-service account deletion is scheduled to ship once Stylo&apos;s
-            full data model and Supabase Storage buckets are in place so every
-            dependent record and uploaded image can be deleted atomically and
-            verified end-to-end. See <code>docs/DECISIONS.md</code> for details.
-          </Alert>
+          <DeleteAccountForm />
         </CardContent>
       </Card>
     </div>
