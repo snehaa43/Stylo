@@ -12,18 +12,21 @@ import { Alert } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import { signInAction } from "@/features/authentication/actions";
+import { DemoLoginButton } from "./demo-login-button";
 import { GoogleAuthButton } from "./google-auth-button";
 
 interface LoginFormProps {
   nextPath?: string;
   initialError?: string | null;
   initialInfo?: string | null;
+  showDemoLogin?: boolean;
 }
 
 export function LoginForm({
   nextPath,
   initialError,
   initialInfo,
+  showDemoLogin = false,
 }: LoginFormProps) {
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(
@@ -57,7 +60,10 @@ export function LoginForm({
       {initialInfo ? <Alert variant="success">{initialInfo}</Alert> : null}
       {serverError ? <Alert variant="destructive">{serverError}</Alert> : null}
 
-      <GoogleAuthButton label="Sign in with Google" nextPath={nextPath} />
+      <div className="space-y-3">
+        <GoogleAuthButton label="Sign in with Google" nextPath={nextPath} />
+        {showDemoLogin ? <DemoLoginButton nextPath={nextPath} /> : null}
+      </div>
 
       <div className="relative flex items-center gap-3">
         <Separator className="flex-1" />

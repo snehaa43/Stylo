@@ -1,7 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  DEMO_PROFILE_COOKIE,
+  DEMO_SESSION_COOKIE,
+  DEMO_SESSION_VALUE,
+  getDemoCookieOptions,
+  isDemoModeEnabled,
+  isDemoSessionCookieValid,
+} from "@/lib/auth/demo";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -171,7 +179,31 @@ export async function signInWithGoogleAction(
   redirect(data.url);
 }
 
+export async function signInWithDemoAction(
+  nextPath?: string
+): Promise<AuthActionResult> {
+  if (!isDemoModeEnabled()) {
+    return {
+      status: "error",
+      message: "Demo login is disabled in this environment.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(
+    DEMO_SESSION_COOKIE,
+    DEMO_SESSION_VALUE,
+    getDemoCookieOptions()
+  );
+
+  redirect(sanitizeRedirectPath(nextPath, "/dashboard"));
+}
+
 export async function signOutAction(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(DEMO_SESSION_COOKIE);
+  cookieStore.delete(DEMO_PROFILE_COOKIE);
+
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();
@@ -235,6 +267,15 @@ export async function updatePasswordAction(
       status: "error",
       message:
         parsed.error.issues[0]?.message ?? "Please enter a valid new password.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  if (isDemoSessionCookieValid(cookieStore.get(DEMO_SESSION_COOKIE)?.value)) {
+    return {
+      status: "error",
+      message:
+        "Password changes are disabled in local demo mode. Connect Supabase to test account security updates.",
     };
   }
 

@@ -1,6 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
+import {
+  DEMO_SESSION_COOKIE,
+  isDemoSessionCookieValid,
+} from "@/lib/auth/demo-session";
 import { isSupabaseConfigured } from "./env";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/profile", "/settings"] as const;
@@ -20,6 +24,21 @@ export function isGuestOnlyAuthRoute(pathname: string): boolean {
 
 export async function updateSession(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  const hasDemoSession = isDemoSessionCookieValid(
+    request.cookies.get(DEMO_SESSION_COOKIE)?.value
+  );
+
+  if (hasDemoSession) {
+    if (isGuestOnlyAuthRoute(pathname)) {
+      const dashboardUrl = request.nextUrl.clone();
+      dashboardUrl.pathname = "/dashboard";
+      dashboardUrl.search = "";
+      return NextResponse.redirect(dashboardUrl);
+    }
+
+    return NextResponse.next({ request });
+  }
 
   if (!isSupabaseConfigured()) {
     // Fail closed on protected routes even if env vars are not configured yet.

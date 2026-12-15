@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const revalidatePathMock = vi.fn();
+const cookieStoreMock = {
+  get: vi.fn(),
+  set: vi.fn(),
+  delete: vi.fn(),
+};
 const getUserMock = vi.fn();
 const singleMock = vi.fn();
 const selectMock = vi.fn(() => ({ single: singleMock }));
@@ -9,6 +14,10 @@ const fromMock = vi.fn(() => ({ upsert: upsertMock }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: (path: string) => revalidatePathMock(path),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: async () => cookieStoreMock,
 }));
 
 vi.mock("@/lib/supabase/env", () => ({

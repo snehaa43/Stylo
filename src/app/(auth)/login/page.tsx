@@ -10,6 +10,7 @@ import {
 import { getAuthenticatedUser } from "@/features/authentication/queries";
 import { getAuthCallbackErrorMessage } from "@/features/authentication/errors";
 import { LoginForm } from "@/features/authentication/components/login-form";
+import { isDemoModeEnabled } from "@/lib/auth/demo";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -47,6 +48,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <LoginForm
           nextPath={params.next}
           initialError={callbackError}
+          showDemoLogin={isDemoModeEnabled()}
           initialInfo={
             params.message === "password_updated"
               ? "Your password has been updated. Please sign in."

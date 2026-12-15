@@ -1,6 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import {
+  DEMO_PROFILE_COOKIE,
+  DEMO_SESSION_COOKIE,
+  getDemoCookieOptions,
+  isDemoSessionCookieValid,
+  parseDemoProfileCookie,
+  serializeDemoProfileCookie,
+} from "@/lib/auth/demo";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -20,6 +29,8 @@ export interface ProfileActionResult {
  * Updates the authenticated user's profile row in `public.profiles`.
  * Never accepts or trusts a user ID from client input; always derives `id`
  * from `supabase.auth.getUser()` on the server (PRD §6.5, §12.1).
+ * In local demo mode (disabled in production), stores edits in an HTTP-only
+ * cookie for UI preview without requiring Supabase.
  */
 export async function updateProfileAction(
   input: ProfileFormInput
@@ -30,6 +41,25 @@ export async function updateProfileAction(
       status: "error",
       message:
         parsed.error.issues[0]?.message ?? "Please check your profile details.",
+    };
+  }
+
+  const payload = normalizeProfileInput(parsed.data);
+
+  const cookieStore = await cookies();
+  if (isDemoSessionCookieValid(cookieStore.get(DEMO_SESSION_COOKIE)?.value)) {
+    const serialized = serializeDemoProfileCookie(payload);
+    cookieStore.set(DEMO_PROFILE_COOKIE, serialized, getDemoCookieOptions());
+    const updatedDemoProfile = parseDemoProfileCookie(serialized);
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard");
+
+    return {
+      status: "success",
+      message:
+        "Demo profile saved locally in your browser cookie (not persisted to Supabase).",
+      profile: updatedDemoProfile,
     };
   }
 
@@ -53,8 +83,6 @@ export async function updateProfileAction(
       message: "You must be signed in to update your profile.",
     };
   }
-
-  const payload = normalizeProfileInput(parsed.data);
 
   const { data, error } = await supabase
     .from("profiles")

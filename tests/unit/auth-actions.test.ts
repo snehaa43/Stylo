@@ -4,6 +4,11 @@ const redirectMock = vi.fn((url: string) => {
   throw new Error(`NEXT_REDIRECT:${url}`);
 });
 const headersMock = vi.fn(async () => new Headers({ host: "localhost:3000" }));
+const cookieStoreMock = {
+  get: vi.fn(),
+  set: vi.fn(),
+  delete: vi.fn(),
+};
 const supabaseAuthMock = {
   signUp: vi.fn(),
   signInWithPassword: vi.fn(),
@@ -20,6 +25,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("next/headers", () => ({
   headers: () => headersMock(),
+  cookies: async () => cookieStoreMock,
 }));
 
 vi.mock("@/lib/supabase/env", () => ({

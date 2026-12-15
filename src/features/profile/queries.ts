@@ -1,4 +1,12 @@
 import type { User } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import {
+  createDemoUser,
+  DEMO_PROFILE_COOKIE,
+  DEMO_SESSION_COOKIE,
+  isDemoSessionCookieValid,
+  parseDemoProfileCookie,
+} from "@/lib/auth/demo";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { Profile } from "@/types/database";
@@ -6,13 +14,26 @@ import type { Profile } from "@/types/database";
 export interface UserWithProfile {
   user: User;
   profile: Profile | null;
+  isDemo: boolean;
 }
 
 /**
  * Loads the verified authenticated user and their own row from `public.profiles`.
- * Identity is always derived server-side via `supabase.auth.getUser()`.
+ * Identity is always derived server-side via `supabase.auth.getUser()` (or the
+ * local HTTP-only demo session cookie when demo mode is enabled in dev).
  */
 export async function getCurrentUserProfile(): Promise<UserWithProfile | null> {
+  const cookieStore = await cookies();
+  const demoCookie = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
+  if (isDemoSessionCookieValid(demoCookie)) {
+    const profileCookie = cookieStore.get(DEMO_PROFILE_COOKIE)?.value;
+    return {
+      user: createDemoUser(),
+      profile: parseDemoProfileCookie(profileCookie),
+      isDemo: true,
+    };
+  }
+
   if (!isSupabaseConfigured()) {
     return null;
   }
@@ -36,6 +57,7 @@ export async function getCurrentUserProfile(): Promise<UserWithProfile | null> {
   return {
     user,
     profile: profile ?? null,
+    isDemo: false,
   };
 }
 

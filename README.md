@@ -104,6 +104,13 @@ npm run start
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Local MVP Demo Login (No Supabase Required)
+
+When running locally with `npm run dev`, `/login` and `/signup` display a **Continue with Demo Account** button so you can immediately preview `/dashboard`, `/profile`, and `/settings` without setting up Supabase first:
+
+- Stores a temporary HTTP-only demo session cookie (`stylo_demo_session`) and local demo profile cookie (`stylo_demo_profile`) — changes are local preview only and not saved to PostgreSQL.
+- **Strictly disabled in production builds** (`NODE_ENV=production` / `VERCEL_ENV=production`). To turn it off locally during development, set `ENABLE_DEMO_LOGIN=false` in `.env.local`.
+
 ---
 
 ## 4. Running Tests
