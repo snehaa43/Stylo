@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" role="img" aria-label="Warm Beige Chinos">
+  <rect width="380" height="340" rx="18" fill="#F4EFE6"/>
+  <path d="M134 68 L246 68 L250 264 L204 264 L190 144 L176 264 L130 264 Z" fill="#D8C7B2" stroke="#AD9B86" stroke-width="3"/><line x1="134" y1="84" x2="246" y2="84" stroke="#B6A48F" stroke-width="2"/>
+  <text x="190" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#292524">Warm Beige Chinos</text>
+  <text x="190" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#6B6560">Bottoms · Smart Casual</text>
+</svg>

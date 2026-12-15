@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" role="img" aria-label="Ivory Linen Shirt">
+  <rect width="380" height="340" rx="18" fill="#F5F0E8"/>
+  <path d="M120 75 L160 65 L190 82 L220 65 L260 75 L290 130 L258 148 L244 120 L244 250 L136 250 L136 120 L122 148 L90 130 Z" fill="#FFFDF9" stroke="#C8BBAE" stroke-width="3"/><line x1="190" y1="82" x2="190" y2="250" stroke="#DDD3C8" stroke-width="2"/><circle cx="190" cy="118" r="3" fill="#B5A695"/><circle cx="190" cy="152" r="3" fill="#B5A695"/><circle cx="190" cy="186" r="3" fill="#B5A695"/>
+  <text x="190" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#292524">Ivory Linen Shirt</text>
+  <text x="190" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#6B6560">Tops · Breathable</text>
+</svg>

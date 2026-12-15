@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" role="img" aria-label="Structured Tan Tote">
+  <rect width="380" height="340" rx="18" fill="#F5EFE9"/>
+  <path d="M150 116 C150 76 230 76 230 116" fill="none" stroke="#8F6346" stroke-width="6"/><path d="M116 116 L264 116 L252 254 L128 254 Z" fill="#B98562" stroke="#8F6346" stroke-width="3"/>
+  <text x="190" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#292524">Structured Tan Tote</text>
+  <text x="190" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#6B6560">Accessory · Smart Buy</text>
+</svg>

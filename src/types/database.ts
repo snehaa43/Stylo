@@ -36,6 +36,372 @@ export type Database = {
         };
         Relationships: [];
       };
+      style_profiles: {
+        Row: {
+          id: string;
+          user_id: string;
+          preferred_styles: string[];
+          preferred_colors: string[];
+          preferred_fits: string[];
+          disliked_styles: string[];
+          comfort_preferences: string[];
+          summary: string | null;
+          onboarding_completed: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          preferred_styles?: string[];
+          preferred_colors?: string[];
+          preferred_fits?: string[];
+          disliked_styles?: string[];
+          comfort_preferences?: string[];
+          summary?: string | null;
+          onboarding_completed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          preferred_styles?: string[];
+          preferred_colors?: string[];
+          preferred_fits?: string[];
+          disliked_styles?: string[];
+          comfort_preferences?: string[];
+          summary?: string | null;
+          onboarding_completed?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      wardrobe_items: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          category: string;
+          subcategory: string | null;
+          color: string;
+          pattern: string | null;
+          style: string | null;
+          fit: string | null;
+          occasions: string[];
+          image_path: string;
+          status: string;
+          is_favorite: boolean;
+          price: number | null;
+          currency: string;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          category: string;
+          subcategory?: string | null;
+          color: string;
+          pattern?: string | null;
+          style?: string | null;
+          fit?: string | null;
+          occasions?: string[];
+          image_path: string;
+          status?: string;
+          is_favorite?: boolean;
+          price?: number | null;
+          currency?: string;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          category?: string;
+          subcategory?: string | null;
+          color?: string;
+          pattern?: string | null;
+          style?: string | null;
+          fit?: string | null;
+          occasions?: string[];
+          image_path?: string;
+          status?: string;
+          is_favorite?: boolean;
+          price?: number | null;
+          currency?: string;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      outfits: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          occasion: string;
+          style: string;
+          explanation: string;
+          styling_tip: string | null;
+          context_used: Json;
+          is_saved: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          occasion: string;
+          style: string;
+          explanation: string;
+          styling_tip?: string | null;
+          context_used?: Json;
+          is_saved?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          occasion?: string;
+          style?: string;
+          explanation?: string;
+          styling_tip?: string | null;
+          context_used?: Json;
+          is_saved?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      outfit_items: {
+        Row: {
+          id: string;
+          outfit_id: string;
+          wardrobe_item_id: string;
+          position: number;
+        };
+        Insert: {
+          id?: string;
+          outfit_id: string;
+          wardrobe_item_id: string;
+          position?: number;
+        };
+        Update: {
+          id?: string;
+          outfit_id?: string;
+          wardrobe_item_id?: string;
+          position?: number;
+        };
+        Relationships: [];
+      };
+      outfit_feedback: {
+        Row: {
+          id: string;
+          user_id: string;
+          outfit_id: string;
+          feedback_type: string;
+          comment: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          outfit_id: string;
+          feedback_type: string;
+          comment?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          outfit_id?: string;
+          feedback_type?: string;
+          comment?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      outfit_history: {
+        Row: {
+          id: string;
+          user_id: string;
+          outfit_id: string;
+          worn_at: string;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          outfit_id: string;
+          worn_at?: string;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          outfit_id?: string;
+          worn_at?: string;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      outfit_calendar: {
+        Row: {
+          id: string;
+          user_id: string;
+          outfit_id: string;
+          scheduled_date: string;
+          event_name: string;
+          status: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          outfit_id: string;
+          scheduled_date: string;
+          event_name: string;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          outfit_id?: string;
+          scheduled_date?: string;
+          event_name?: string;
+          status?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      shopping_items: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          image_path: string;
+          price: number | null;
+          currency: string;
+          report: Json;
+          status: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          image_path: string;
+          price?: number | null;
+          currency?: string;
+          report?: Json;
+          status?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          image_path?: string;
+          price?: number | null;
+          currency?: string;
+          report?: Json;
+          status?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      style_preferences: {
+        Row: {
+          id: string;
+          user_id: string;
+          preference_type: string;
+          preference_value: string;
+          sentiment: string;
+          source: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          preference_type: string;
+          preference_value: string;
+          sentiment?: string;
+          source: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          preference_type?: string;
+          preference_value?: string;
+          sentiment?: string;
+          source?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      chat_sessions: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          title: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          title?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      chat_messages: {
+        Row: {
+          id: string;
+          session_id: string;
+          role: string;
+          content: string;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_id: string;
+          role: string;
+          content: string;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          session_id?: string;
+          role?: string;
+          content?: string;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;

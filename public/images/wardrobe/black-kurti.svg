@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" role="img" aria-label="Black Cotton Kurti">
+  <rect width="380" height="340" rx="18" fill="#F3ECE8"/>
+  <path d="M126 70 L164 62 L190 88 L216 62 L254 70 L282 140 L256 152 L244 124 L256 266 L124 266 L136 124 L124 152 L98 140 Z" fill="#2A2625" stroke="#141211" stroke-width="3"/><path d="M164 62 Q190 105 216 62" fill="none" stroke="#D9C3B0" stroke-width="2.5"/><line x1="190" y1="90" x2="190" y2="142" stroke="#D9C3B0" stroke-width="2"/>
+  <text x="190" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#292524">Black Cotton Kurti</text>
+  <text x="190" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#6B6560">Kurti · Ethnic / Everyday</text>
+</svg>

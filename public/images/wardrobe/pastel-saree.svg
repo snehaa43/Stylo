@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" role="img" aria-label="Pastel Blush Linen Saree">
+  <rect width="380" height="340" rx="18" fill="#F7ECE8"/>
+  <path d="M128 70 L248 70 L264 264 L116 264 Z" fill="#E8C7BE" stroke="#C59D92" stroke-width="3"/><path d="M128 70 L215 264 L116 264 Z" fill="#F2DBD4" opacity="0.8"/><line x1="118" y1="242" x2="262" y2="242" stroke="#B8876E" stroke-width="5"/><line x1="120" y1="252" x2="260" y2="252" stroke="#D4AF8A" stroke-width="2"/>
+  <text x="190" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#292524">Pastel Blush Linen Saree</text>
+  <text x="190" y="320" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#6B6560">Saree · Festive / Traditional</text>
+</svg>
