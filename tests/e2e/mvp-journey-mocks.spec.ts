@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-const demoEnabled = process.env.ENABLE_DEMO_LOGIN === "true";
+const demoAndMocksEnabled =
+  process.env.ENABLE_DEMO_LOGIN === "true" &&
+  process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
 test.describe("Stage A MVP journey on mock data", () => {
   test.skip(
-    !demoEnabled,
-    "Run with ENABLE_DEMO_LOGIN=true to click through the protected MVP journey on mock data."
+    !demoAndMocksEnabled,
+    "Run with ENABLE_DEMO_LOGIN=true and NEXT_PUBLIC_USE_MOCKS=true to click through the protected MVP journey on mock data."
   );
 
   test("clicks through onboarding, Style DNA, wardrobe add, AI Stylist, saved outfits, and secondary tools", async ({

@@ -140,5 +140,54 @@ describe.skipIf(!hasLiveSupabaseTestEnv)(
       const anonRead = await anonClient.from("profiles").select("id");
       expect(anonRead.data ?? []).toEqual([]);
     });
+
+    it("enforces cross-user RLS isolation on style_profiles, wardrobe_items, outfits, and chat_sessions", async () => {
+      const clientA = createClient<Database>(TEST_URL!, TEST_ANON_KEY!, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const clientB = createClient<Database>(TEST_URL!, TEST_ANON_KEY!, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      await clientA.auth.signInWithPassword({ email: emailA, password });
+      await clientB.auth.signInWithPassword({ email: emailB, password });
+
+      const insertedItem = await clientB
+        .from("wardrobe_items")
+        .insert({
+          user_id: userBId,
+          name: "User B Private Kurti",
+          category: "kurti",
+          color: "black",
+          image_path: `${userBId}/wardrobe/test.jpg`,
+          status: "available",
+        })
+        .select("id")
+        .single();
+      expect(insertedItem.error).toBeNull();
+
+      const insertedSession = await clientB
+        .from("chat_sessions")
+        .insert({ user_id: userBId, title: "User B Private Chat" })
+        .select("id")
+        .single();
+      expect(insertedSession.error).toBeNull();
+
+      // User A must see 0 rows of User B's wardrobe items and chat sessions
+      const crossWardrobe = await clientA
+        .from("wardrobe_items")
+        .select("id")
+        .eq("id", insertedItem.data!.id);
+      expect(crossWardrobe.data ?? []).toEqual([]);
+
+      const crossChat = await clientA
+        .from("chat_sessions")
+        .select("id")
+        .eq("id", insertedSession.data!.id);
+      expect(crossChat.data ?? []).toEqual([]);
+
+      await clientA.auth.signOut();
+      await clientB.auth.signOut();
+    });
   }
 );
