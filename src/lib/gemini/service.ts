@@ -1,0 +1,637 @@
+import crypto from "crypto";
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
+import {
+  buildDeterministicFallbackOutfits,
+  validateRecommendedOutfits,
+  type CandidateCombination,
+  type RecommendationContext,
+} from "@/lib/recommendations/engine";
+import { geminiOutfitResponseSchema } from "@/lib/validations/stylist";
+import { clothingAnalysisOutputSchema } from "@/lib/validations/wardrobe";
+import {
+  WARDROBE_CATEGORIES,
+  type ClothingAnalysisResult,
+  type GeminiOutfitCandidate,
+  type OutfitCheckResult,
+  type OutfitRescueResult,
+  type SmartBuyReport,
+  type StyleProfile,
+  type WardrobeItem,
+} from "@/types/domain";
+
+/**
+ * Model identifier is read strictly from server-side config (`GEMINI_MODEL`).
+ * Verify the default placeholder against the official Gemini model docs before
+ * production release (PRD §4.2, docs/MANUAL_SETUP.md).
+ */
+export function getConfiguredGeminiModel(): string {
+  return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+}
+
+export function isGeminiConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+export interface GeminiCallRequest {
+  model: string;
+  systemInstruction: string;
+  prompt: string;
+  image?: { mimeType: string; base64Data: string };
+  timeoutMs: number;
+}
+
+export interface GeminiCallResponse {
+  text: string;
+  tokenUsage?: { promptTokens?: number; outputTokens?: number };
+}
+
+export type GeminiTransport = (
+  req: GeminiCallRequest
+) => Promise<GeminiCallResponse>;
+
+async function defaultGeminiTransport(
+  req: GeminiCallRequest
+): Promise<GeminiCallResponse> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY_MISSING");
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+
+  const contents = req.image
+    ? [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                mimeType: req.image.mimeType,
+                data: req.image.base64Data,
+              },
+            },
+            { text: req.prompt },
+          ],
+        },
+      ]
+    : req.prompt;
+
+  const generatePromise = ai.models.generateContent({
+    model: req.model,
+    contents,
+    config: {
+      systemInstruction: req.systemInstruction,
+      responseMimeType: "application/json",
+      temperature: 0.4,
+    },
+  });
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    setTimeout(() => reject(new Error("GEMINI_TIMEOUT")), req.timeoutMs);
+  });
+
+  const response = await Promise.race([generatePromise, timeoutPromise]);
+  return {
+    text: response.text ?? "",
+    tokenUsage: {
+      promptTokens: response.usageMetadata?.promptTokenCount,
+      outputTokens: response.usageMetadata?.candidatesTokenCount,
+    },
+  };
+}
+
+let activeTransport: GeminiTransport = defaultGeminiTransport;
+
+export function setGeminiTransportForTest(transport: GeminiTransport | null) {
+  activeTransport = transport ?? defaultGeminiTransport;
+}
+
+// Simple TTL response cache keyed by context + wardrobe hash (PRD §10.5)
+const responseCache = new Map<
+  string,
+  { expiresAt: number; value: unknown }
+>();
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+export function clearGeminiCacheForTest() {
+  responseCache.clear();
+}
+
+function getCache<T>(key: string): T | null {
+  const hit = responseCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    responseCache.delete(key);
+    return null;
+  }
+  return hit.value as T;
+}
+
+function setCache(key: string, value: unknown) {
+  if (responseCache.size > 200) {
+    responseCache.clear();
+  }
+  responseCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, value });
+}
+
+/**
+ * Structured observability logger (PRD §10.5, §12.1): logs model, operation,
+ * latency, token usage, and high-level status — NEVER private image data,
+ * prompts, or API secrets.
+ */
+function logAiTelemetry(entry: {
+  operation: string;
+  model: string;
+  latencyMs: number;
+  status: "ok" | "fallback" | "error";
+  tokenUsage?: { promptTokens?: number; outputTokens?: number };
+  errorCode?: string;
+}) {
+  if (process.env.NODE_ENV === "test") return;
+  console.info(JSON.stringify({ service: "stylo-gemini", ...entry }));
+}
+
+function extractJsonText(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  return fenced ? fenced[1]!.trim() : trimmed;
+}
+
+async function callStructuredJson<T>(options: {
+  operation: string;
+  systemInstruction: string;
+  prompt: string;
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>;
+  image?: { mimeType: string; base64Data: string };
+  timeoutMs?: number;
+  maxRetries?: number;
+}): Promise<{ ok: true; data: T } | { ok: false; errorCode: string }> {
+  const model = getConfiguredGeminiModel();
+  const timeoutMs = options.timeoutMs ?? 12_000;
+  const maxRetries = options.maxRetries ?? 1;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const started = Date.now();
+    try {
+      const res = await activeTransport({
+        model,
+        systemInstruction: options.systemInstruction,
+        prompt: options.prompt,
+        image: options.image,
+        timeoutMs,
+      });
+
+      const parsedJson: unknown = JSON.parse(extractJsonText(res.text));
+      const validated = options.schema.safeParse(parsedJson);
+      if (validated.success) {
+        logAiTelemetry({
+          operation: options.operation,
+          model,
+          latencyMs: Date.now() - started,
+          status: "ok",
+          tokenUsage: res.tokenUsage,
+        });
+        return { ok: true, data: validated.data };
+      }
+
+      logAiTelemetry({
+        operation: options.operation,
+        model,
+        latencyMs: Date.now() - started,
+        status: "error",
+        errorCode: "SCHEMA_VALIDATION_FAILED",
+      });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "UNKNOWN_GEMINI_ERROR";
+      logAiTelemetry({
+        operation: options.operation,
+        model,
+        latencyMs: Date.now() - started,
+        status: "error",
+        errorCode: code.slice(0, 60),
+      });
+      if (code === "GEMINI_API_KEY_MISSING") {
+        return { ok: false, errorCode: code };
+      }
+    }
+  }
+
+  return { ok: false, errorCode: "GEMINI_FAILED_AFTER_RETRY" };
+}
+
+export async function analyzeClothingImageWithGemini(options: {
+  mimeType: string;
+  base64Data: string;
+  hintName?: string;
+}): Promise<ClothingAnalysisResult> {
+  const result = await callStructuredJson({
+    operation: "clothing_analysis",
+    systemInstruction:
+      "You are Stylo's fashion cataloguing assistant. Return strictly JSON matching the requested schema. Support Indian ethnic and western clothing categories accurately. If uncertain, set confidence to 'low' and explain uncertainty in notes.",
+    prompt: `Analyze this clothing image and extract JSON with keys: name, category (one of: ${WARDROBE_CATEGORIES.join(", ")}), subcategory (string or null), color, pattern, style, fit, occasions (array from college, office, internship, casual, party, date, wedding, festive, traditional_day, travel), confidence ("high"|"medium"|"low"), notes.${options.hintName ? ` User hint: ${options.hintName}` : ""}`,
+    schema: clothingAnalysisOutputSchema,
+    image: { mimeType: options.mimeType, base64Data: options.base64Data },
+  });
+
+  if (result.ok) {
+    return {
+      ...result.data,
+      subcategory: result.data.subcategory ?? null,
+    };
+  }
+
+  return {
+    name: options.hintName?.trim() || "New Wardrobe Item",
+    category: "tops",
+    subcategory: null,
+    color: "neutral",
+    pattern: "solid",
+    style: "minimal",
+    fit: "regular",
+    occasions: ["casual"],
+    confidence: "low",
+    notes:
+      "Automatic image analysis is currently unavailable. Please review and fill in the item details manually before saving.",
+    isFallback: true,
+  };
+}
+
+export async function reasonOutfitsWithGemini(options: {
+  candidates: CandidateCombination[];
+  eligibleItems: WardrobeItem[];
+  context: RecommendationContext;
+  styleProfile: StyleProfile | null;
+  limit: number;
+}): Promise<{ outfits: GeminiOutfitCandidate[]; usedFallback: boolean }> {
+  if (options.candidates.length === 0) {
+    return { outfits: [], usedFallback: false };
+  }
+
+  const cacheKey = crypto
+    .createHash("sha256")
+    .update(
+      JSON.stringify({
+        op: "recommend",
+        context: options.context,
+        limit: options.limit,
+        candidateIds: options.candidates.map((c) => c.itemIds),
+        style: options.styleProfile?.updatedAt ?? "none",
+      })
+    )
+    .digest("hex");
+
+  const cached = getCache<{ outfits: GeminiOutfitCandidate[]; usedFallback: boolean }>(
+    cacheKey
+  );
+  if (cached) return cached;
+
+  const compactCandidates = options.candidates.map((c) => ({
+    candidateId: c.id,
+    itemIds: c.itemIds,
+    items: c.items.map((i) => ({
+      id: i.id,
+      name: i.name,
+      category: i.category,
+      color: i.color,
+      style: i.style,
+      fit: i.fit,
+    })),
+    ruleScore: c.score,
+  }));
+
+  const prompt = JSON.stringify({
+    instruction: `Select up to ${options.limit} best outfits strictly using ONLY the provided itemIds. NEVER invent new item IDs. Return JSON matching { "outfits": [{ "name", "itemIds", "occasion", "style", "explanation", "stylingTip" }] }.`,
+    context: options.context,
+    stylePreferences: options.styleProfile
+      ? {
+          preferredStyles: options.styleProfile.preferredStyles,
+          preferredColors: options.styleProfile.preferredColors,
+          preferredFits: options.styleProfile.preferredFits,
+          comfortPreferences: options.styleProfile.comfortPreferences,
+          dislikedStyles: options.styleProfile.dislikedStyles,
+        }
+      : null,
+    validCandidates: compactCandidates,
+  });
+
+  // Up to 2 attempts if Gemini hallucinates any item ID
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await callStructuredJson({
+      operation: "outfit_recommendation",
+      systemInstruction:
+        "You are Stylo's personal fashion stylist. Only reference itemIds present in validCandidates. Provide clear, honest explanations.",
+      prompt,
+      schema: geminiOutfitResponseSchema,
+      maxRetries: 0,
+    });
+
+    if (!result.ok) break;
+
+    const verified = validateRecommendedOutfits(
+      result.data.outfits,
+      options.eligibleItems
+    ).slice(0, options.limit);
+
+    if (verified.length > 0) {
+      const payload = { outfits: verified, usedFallback: false };
+      setCache(cacheKey, payload);
+      return payload;
+    }
+  }
+
+  const fallback = {
+    outfits: buildDeterministicFallbackOutfits(
+      options.candidates,
+      options.context,
+      options.limit
+    ),
+    usedFallback: true,
+  };
+  return fallback;
+}
+
+const rescueOutputSchema = z.object({
+  summary: z.string().trim().min(4).max(500),
+  wardrobeSuggestions: z
+    .array(
+      z.object({
+        title: z.string().trim().min(2).max(120),
+        itemIds: z.array(z.string().trim().min(1)).min(1).max(6),
+        explanation: z.string().trim().min(4).max(500),
+        tradeOff: z.string().trim().min(2).max(300),
+      })
+    )
+    .max(3),
+  generalSuggestions: z
+    .array(
+      z.object({
+        title: z.string().trim().min(2).max(120),
+        explanation: z.string().trim().min(4).max(500),
+        tradeOff: z.string().trim().min(2).max(300),
+      })
+    )
+    .max(3),
+  followUpPrompt: z.string().trim().max(240),
+});
+
+export async function runOutfitRescueWithGemini(options: {
+  question: string;
+  occasion?: string | null;
+  anchorItem?: WardrobeItem | null;
+  availableItems: WardrobeItem[];
+  followUpContext?: string | null;
+}): Promise<OutfitRescueResult> {
+  const byId = new Map(options.availableItems.map((i) => [i.id, i]));
+
+  const result = await callStructuredJson({
+    operation: "outfit_rescue",
+    systemInstruction:
+      "You are Stylo's Outfit Rescue assistant. Always separate wardrobeSuggestions (using ONLY itemIds from availableWardrobe) from generalSuggestions (general styling advice not from the user's closet). Return strictly JSON.",
+    prompt: JSON.stringify({
+      question: options.question,
+      occasion: options.occasion ?? null,
+      followUpContext: options.followUpContext ?? null,
+      anchorItemId: options.anchorItem?.id ?? null,
+      availableWardrobe: options.availableItems.map((i) => ({
+        id: i.id,
+        name: i.name,
+        category: i.category,
+        color: i.color,
+        style: i.style,
+      })),
+    }),
+    schema: rescueOutputSchema,
+  });
+
+  if (result.ok) {
+    const validWardrobeSuggestions = result.data.wardrobeSuggestions
+      .map((s) => {
+        const items = s.itemIds
+          .map((id) => byId.get(id))
+          .filter((x): x is WardrobeItem => Boolean(x));
+        if (items.length === 0) return null;
+        return {
+          title: s.title,
+          itemIds: items.map((i) => i.id),
+          items,
+          explanation: s.explanation,
+          tradeOff: s.tradeOff,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    return {
+      summary: result.data.summary,
+      wardrobeSuggestions: validWardrobeSuggestions,
+      generalSuggestions: result.data.generalSuggestions,
+      followUpPrompt:
+        result.data.followUpPrompt ||
+        "Add a follow-up constraint if you'd like to refine these options.",
+    };
+  }
+
+  // Honest deterministic fallback
+  const fallbackItems = [
+    options.anchorItem,
+    ...options.availableItems.filter((i) => i.id !== options.anchorItem?.id),
+  ]
+    .filter((x): x is WardrobeItem => Boolean(x))
+    .slice(0, 3);
+
+  return {
+    summary: `Rule-based rescue options for "${options.question}" (AI reasoning temporarily unavailable).`,
+    wardrobeSuggestions:
+      fallbackItems.length > 0
+        ? [
+            {
+              title: options.anchorItem
+                ? `Styled around your ${options.anchorItem.name}`
+                : "Available items from your wardrobe",
+              itemIds: fallbackItems.map((i) => i.id),
+              items: fallbackItems,
+              explanation: `Pairs your owned ${fallbackItems.map((i) => i.name).join(" + ")}.`,
+              tradeOff:
+                "Generated with deterministic fallback rules while Gemini is unavailable.",
+            },
+          ]
+        : [],
+    generalSuggestions: [
+      {
+        title: "Keep balance and comfort first",
+        explanation:
+          "Pair one focal piece with clean neutral staples and comfortable footwear suited to your schedule.",
+        tradeOff: "General styling guidance rather than AI-personalized advice.",
+      },
+    ],
+    followUpPrompt: "Refine your question or retry once AI connectivity is available.",
+    isFallback: true,
+  };
+}
+
+const outfitCheckOutputSchema = z.object({
+  suitabilitySummary: z.string().trim().min(4).max(500),
+  coordinationNotes: z.array(z.string().trim().min(2).max(240)).min(1).max(5),
+  practicalityNotes: z.array(z.string().trim().min(2).max(240)).min(1).max(5),
+  suggestedAdjustments: z.array(z.string().trim().min(2).max(240)).min(1).max(5),
+  uncertaintyNotes: z.string().trim().min(4).max(300),
+});
+
+export async function evaluateOutfitCheckWithGemini(options: {
+  occasion: string;
+  contextNotes?: string;
+  image?: { mimeType: string; base64Data: string };
+}): Promise<OutfitCheckResult> {
+  const result = await callStructuredJson({
+    operation: "outfit_reality_check",
+    systemInstruction:
+      "You are Stylo's respectful Outfit Reality Check assistant. Give constructive feedback ONLY on visible clothing coordination, practicality, and occasion dress-code suitability. NEVER rate attractiveness, body shape, or personal worth. Explicitly state uncertainty when image details are unclear. Return strictly JSON.",
+    prompt: `Evaluate this planned outfit for occasion: ${options.occasion}. Context notes: ${options.contextNotes || "none"}. Return JSON with keys: suitabilitySummary, coordinationNotes (array), practicalityNotes (array), suggestedAdjustments (array), uncertaintyNotes.`,
+    schema: outfitCheckOutputSchema,
+    image: options.image,
+  });
+
+  const disclaimer =
+    "Outfit Reality Check provides constructive coordination and practicality feedback — never attractiveness or body-worth ratings — and is not an objective guarantee.";
+
+  if (result.ok) {
+    return {
+      ...result.data,
+      occasion: options.occasion,
+      disclaimer,
+    };
+  }
+
+  return {
+    occasion: options.occasion,
+    suitabilitySummary: `General checklist for a ${options.occasion.replaceAll("_", " ")} outfit (AI visual review is temporarily unavailable).`,
+    coordinationNotes: [
+      "Check that colors harmonize and one focal element anchors the look.",
+    ],
+    practicalityNotes: [
+      "Verify footwear comfort, breathable fabrics, and ease of movement for your commute.",
+    ],
+    suggestedAdjustments: [
+      "Keep a lightweight layer handy if indoor AC or evening temperatures drop.",
+    ],
+    uncertaintyNotes:
+      "Visual image analysis could not run right now, so these are general context checks only.",
+    disclaimer,
+    isFallback: true,
+  };
+}
+
+const smartBuyNarrativeSchema = z.object({
+  reasoning: z.string().trim().min(4).max(600),
+  pattern: z.string().trim().min(1).max(40).default("solid"),
+  style: z.string().trim().min(1).max(60).default("minimal"),
+});
+
+export async function enrichSmartBuyReportWithGemini(options: {
+  baseReport: SmartBuyReport;
+  image?: { mimeType: string; base64Data: string };
+}): Promise<SmartBuyReport> {
+  const result = await callStructuredJson({
+    operation: "smart_buy_reasoning",
+    systemInstruction:
+      "You are Stylo's intentional shopping advisor. Explain wardrobe compatibility and duplication clearly without pressuring the user to buy and without inventing prices. Return strictly JSON with keys: reasoning, pattern, style.",
+    prompt: JSON.stringify({
+      productName: options.baseReport.productName,
+      category: options.baseReport.detectedAttributes.category,
+      color: options.baseReport.detectedAttributes.color,
+      possibleDuplicates: options.baseReport.possibleDuplicates.map(
+        (d) => d.itemName
+      ),
+      estimatedCombinationsUnlocked:
+        options.baseReport.estimatedCombinationsUnlocked,
+      budgetSummary: options.baseReport.budgetAssessment.summary,
+    }),
+    schema: smartBuyNarrativeSchema,
+    image: options.image,
+  });
+
+  if (result.ok) {
+    return {
+      ...options.baseReport,
+      detectedAttributes: {
+        ...options.baseReport.detectedAttributes,
+        pattern: result.data.pattern,
+        style: result.data.style,
+      },
+      reasoning: result.data.reasoning,
+    };
+  }
+
+  return { ...options.baseReport, isFallback: true };
+}
+
+const chatReplySchema = z.object({
+  reply: z.string().trim().min(2).max(1200),
+  referencedItemIds: z.array(z.string().trim().min(1)).max(6).default([]),
+  suggestionKind: z
+    .enum(["owned_wardrobe", "general_advice", "mixed"])
+    .default("mixed"),
+});
+
+export async function generateChatReplyWithGemini(options: {
+  message: string;
+  history: { role: string; content: string }[];
+  availableItems: WardrobeItem[];
+  styleProfile: StyleProfile | null;
+}): Promise<{
+  reply: string;
+  referencedItems: WardrobeItem[];
+  suggestionKind: "owned_wardrobe" | "general_advice" | "mixed";
+}> {
+  const byId = new Map(options.availableItems.map((i) => [i.id, i]));
+
+  const result = await callStructuredJson({
+    operation: "stylo_chat",
+    systemInstruction:
+      "You are Stylo, a supportive personal fashion companion. Strictly distinguish items from the user's authorized wardrobe (only use IDs from availableWardrobe) vs general styling suggestions. Never claim an item is owned unless its ID is in availableWardrobe. Return strictly JSON with keys: reply, referencedItemIds, suggestionKind.",
+    prompt: JSON.stringify({
+      latestMessage: options.message,
+      recentHistory: options.history.slice(-6),
+      styleDNA: options.styleProfile
+        ? {
+            preferredStyles: options.styleProfile.preferredStyles,
+            preferredColors: options.styleProfile.preferredColors,
+            comfortPreferences: options.styleProfile.comfortPreferences,
+          }
+        : null,
+      availableWardrobe: options.availableItems.map((i) => ({
+        id: i.id,
+        name: i.name,
+        category: i.category,
+        color: i.color,
+        style: i.style,
+      })),
+    }),
+    schema: chatReplySchema,
+  });
+
+  if (result.ok) {
+    const referencedItems = result.data.referencedItemIds
+      .map((id) => byId.get(id))
+      .filter((x): x is WardrobeItem => Boolean(x));
+
+    return {
+      reply: result.data.reply,
+      referencedItems,
+      suggestionKind:
+        referencedItems.length > 0
+          ? result.data.suggestionKind
+          : "general_advice",
+    };
+  }
+
+  const fallbackItems = options.availableItems.slice(0, 2);
+  return {
+    reply:
+      fallbackItems.length > 0
+        ? `AI chat is temporarily offline, so here is a quick wardrobe-based note: you currently have ${fallbackItems.map((i) => i.name).join(" and ")} available in your closet. Try AI Stylist for deterministic outfit combinations.`
+        : "AI chat is temporarily offline. Add items to your wardrobe to explore combinations when connectivity returns.",
+    referencedItems: fallbackItems,
+    suggestionKind: fallbackItems.length > 0 ? "owned_wardrobe" : "general_advice",
+  };
+}
