@@ -5,45 +5,65 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Bookmark,
   CalendarDays,
+  Camera,
   Compass,
+  Dna,
+  History,
   LayoutDashboard,
+  LifeBuoy,
   Menu,
+  MessageCircle,
   Settings,
   Shirt,
   ShoppingBag,
   Sparkles,
   TrendingUp,
   User,
+  Wand2,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { LogoutButton } from "@/features/authentication/components/logout-button";
 import { cn } from "@/utils/cn";
 
 interface NavItem {
   label: string;
-  href?: string;
+  href: string;
   icon: LucideIcon;
-  comingSoon?: boolean;
 }
 
+/**
+ * Primary navigation focused on the 5 core areas (PRD §11.3).
+ */
 const PRIMARY_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Wardrobe", icon: Shirt, comingSoon: true },
-  { label: "AI Stylist", icon: Sparkles, comingSoon: true },
-  { label: "Discover", icon: Compass, comingSoon: true },
+  { label: "Wardrobe", href: "/wardrobe", icon: Shirt },
+  { label: "AI Stylist", href: "/stylist", icon: Sparkles },
+  { label: "Discover", href: "/discover", icon: Compass },
   { label: "Profile", href: "/profile", icon: User },
 ];
 
-const SECONDARY_NAV_ITEMS: NavItem[] = [
-  { label: "Smart Buy", icon: ShoppingBag, comingSoon: true },
-  { label: "Outfit Calendar", icon: CalendarDays, comingSoon: true },
-  { label: "Wardrobe Insights", icon: BarChart3, comingSoon: true },
-  { label: "Style Evolution", icon: TrendingUp, comingSoon: true },
+/**
+ * Clearly grouped secondary navigation (PRD §11.3 + docs/DECISIONS.md).
+ */
+const STYLING_TOOLS_NAV: NavItem[] = [
+  { label: "Style DNA", href: "/style-dna", icon: Dna },
+  { label: "Saved Outfits", href: "/outfits", icon: Bookmark },
+  { label: "Outfit Rescue", href: "/outfit-rescue", icon: LifeBuoy },
+  { label: "Reality Check", href: "/outfit-check", icon: Camera },
+  { label: "Stylo Chat", href: "/chat", icon: MessageCircle },
+];
+
+const PLANNING_INSIGHTS_NAV: NavItem[] = [
+  { label: "Smart Buy", href: "/smart-buy", icon: ShoppingBag },
+  { label: "Outfit Calendar", href: "/calendar", icon: CalendarDays },
+  { label: "Outfit History", href: "/history", icon: History },
+  { label: "Wardrobe Insights", href: "/wardrobe-insights", icon: BarChart3 },
+  { label: "Style Evolution", href: "/style-evolution", icon: TrendingUp },
 ];
 
 interface DashboardShellProps {
@@ -68,31 +88,11 @@ function NavList({
     <ul className="space-y-1">
       {items.map((item) => {
         const Icon = item.icon;
-
-        if (item.comingSoon || !item.href) {
-          return (
-            <li key={item.label}>
-              <span
-                aria-disabled="true"
-                className="flex cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-sm text-muted-foreground/70"
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </span>
-                <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                  Soon
-                </Badge>
-              </span>
-            </li>
-          );
-        }
-
         const isActive =
           pathname === item.href || pathname.startsWith(`${item.href}/`);
 
         return (
-          <li key={item.label}>
+          <li key={item.href}>
             <Link
               href={item.href}
               onClick={onNavigate}
@@ -156,10 +156,10 @@ export function DashboardShell({
         ) : null}
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
         <nav aria-label="Primary workspace navigation">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Workspace
+          <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Primary
           </p>
           <NavList
             items={PRIMARY_NAV_ITEMS}
@@ -170,19 +170,40 @@ export function DashboardShell({
 
         <Separator />
 
-        <nav aria-label="Secondary upcoming tools">
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            More Tools
+        <nav aria-label="Styling tools navigation">
+          <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Styling &amp; Help
           </p>
           <NavList
-            items={SECONDARY_NAV_ITEMS}
+            items={STYLING_TOOLS_NAV}
+            pathname={pathname}
+            onNavigate={onNavigate}
+          />
+        </nav>
+
+        <Separator />
+
+        <nav aria-label="Planning and insights navigation">
+          <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Planning &amp; Insights
+          </p>
+          <NavList
+            items={PLANNING_INSIGHTS_NAV}
             pathname={pathname}
             onNavigate={onNavigate}
           />
         </nav>
       </div>
 
-      <div className="border-t border-border p-3 space-y-1">
+      <div className="space-y-1 border-t border-border p-3">
+        <Link
+          href="/onboarding"
+          onClick={onNavigate}
+          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Wand2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Style Setup</span>
+        </Link>
         <Link
           href="/settings"
           onClick={onNavigate}
@@ -211,12 +232,10 @@ export function DashboardShell({
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         {sidebarContent()}
       </aside>
 
-      {/* Mobile slide-over drawer */}
       {drawerOpen ? (
         <div
           className="fixed inset-0 z-50 lg:hidden"
@@ -234,7 +253,6 @@ export function DashboardShell({
         </div>
       ) : null}
 
-      {/* Main content area */}
       <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">

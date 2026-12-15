@@ -7,7 +7,25 @@ import {
 } from "@/lib/auth/demo-session";
 import { isSupabaseConfigured } from "./env";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/profile", "/settings"] as const;
+const PROTECTED_PREFIXES = [
+  "/onboarding",
+  "/dashboard",
+  "/discover",
+  "/style-dna",
+  "/wardrobe",
+  "/stylist",
+  "/outfits",
+  "/calendar",
+  "/outfit-check",
+  "/outfit-rescue",
+  "/smart-buy",
+  "/wardrobe-insights",
+  "/style-evolution",
+  "/history",
+  "/chat",
+  "/profile",
+  "/settings",
+] as const;
 const AUTH_GUEST_ONLY_ROUTES = ["/login", "/signup"] as const;
 
 export function isProtectedRoute(pathname: string): boolean {
