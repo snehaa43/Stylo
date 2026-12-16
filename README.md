@@ -51,3 +51,5 @@ npm run build        # Production Next.js build
 npm run test         # Vitest unit, mocked-Gemini, acceptance & security tests
 npm run test:e2e     # Playwright end-to-end tests
 ```
+
+
