@@ -2,57 +2,58 @@
 
 /* ============================================================================
  * Stylo Design Tokens (PRD §11.1 & §19.3)
- * Palette: Sage green, warm off-white, and tomato red CTA highlights.
+ * Editorial Palette: Warm Alabaster Cream, Rich Espresso, Slate Denim,
+ * Antique Brass, and Deep Burgundy Wine CTA highlights.
  * ============================================================================ */
 :root {
-  /* Core surfaces (Off-white & deep sage-charcoal ink) */
-  --background: #f6f4ec;
-  --foreground: #1e2a21;
-  --card: #fdfcf8;
-  --card-foreground: #1e2a21;
-  --popover: #fdfcf8;
-  --popover-foreground: #1e2a21;
+  /* Core surfaces */
+  --background: #faf7f2;
+  --foreground: #1f1714;
+  --card: #fffdfa;
+  --card-foreground: #1f1714;
+  --popover: #fffdfa;
+  --popover-foreground: #1f1714;
 
   /* Brand & interactive tokens */
-  --primary: #26382b;
-  --primary-foreground: #f6f4ec;
-  --secondary: #e7ede4;
-  --secondary-foreground: #213125;
+  --primary: #241915;
+  --primary-foreground: #faf7f2;
+  --secondary: #efe9de;
+  --secondary-foreground: #2b1e18;
 
-  /* Sage green & off-white palette tokens */
-  --offwhite: #f6f4ec;
-  --offwhite-soft: #efede3;
-  --sage-mist: #dce6d9;
-  --sage-mid: #6b836c;
-  --sage-deep: #26382b;
-  --sage-obsidian: #1c2a20;
+  /* Editorial accent tokens */
+  --cream: #faf7f2;
+  --champagne: #efe9de;
+  --slate-denim: #202b38;
+  --espresso: #231814;
+  --oxblood-noir: #1a1113;
+  --brass: #c8a26a;
 
-  /* Tomato red highlight for important CTA buttons & active accents */
-  --tomato: #df4329;
-  --tomato-hover: #c5341c;
-  --tomato-foreground: #faf9f4;
+  /* Primary highlight CTA (Deep Burgundy / Crimson Wine) */
+  --cta: #9b2335;
+  --cta-hover: #7f1b2a;
+  --cta-foreground: #faf7f2;
 
-  /* Soft pastel & muted surfaces */
-  --muted: #ecebe1;
-  --muted-foreground: #506053;
-  --accent: #dce6d9;
-  --accent-foreground: #233827;
-  --pastel-sage: #dce6d9;
-  --pastel-sage-foreground: #233827;
-  --pastel-blush: #fbe7e2;
-  --pastel-blush-foreground: #8f2a19;
+  /* Soft muted surfaces */
+  --muted: #f2ece2;
+  --muted-foreground: #665850;
+  --accent: #f6e7e9;
+  --accent-foreground: #7a1c2b;
+  --pastel-sage: #e8efe9;
+  --pastel-sage-foreground: #264230;
+  --pastel-blush: #f7e6e9;
+  --pastel-blush-foreground: #7f1b2a;
 
   /* Feedback states */
-  --destructive: #c5341c;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --destructive-surface: #fef3f2;
-  --success: #235334;
+  --success: #1f5c39;
   --success-surface: #edf7f0;
 
   /* Borders & rings */
-  --border: #d9dfd4;
-  --input: #cad3c5;
-  --ring: #df4329;
+  --border: #e4dbd0;
+  --input: #d6cabd;
+  --ring: #9b2335;
 
   /* Radii & motion */
   --radius: 0.75rem;
@@ -87,13 +88,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-tomato: var(--tomato);
-  --color-tomato-hover: var(--tomato-hover);
-  --color-tomato-foreground: var(--tomato-foreground);
-  --color-sage-mist: var(--sage-mist);
-  --color-sage-mid: var(--sage-mid);
-  --color-sage-deep: var(--sage-deep);
-  --color-sage-obsidian: var(--sage-obsidian);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-display);
   --font-mono: var(--font-mono);

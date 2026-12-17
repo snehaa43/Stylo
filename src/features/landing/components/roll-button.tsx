@@ -7,31 +7,31 @@ import { cn } from "@/utils/cn";
 interface RollButtonProps {
   href: string;
   label: string;
-  variant?: "tomato" | "outline-dark" | "outline-light";
+  variant?: "primary" | "outline-dark" | "outline-light";
   size?: "sm" | "md" | "lg";
   showArrow?: boolean;
   className?: string;
 }
 
 /**
- * Salterne-inspired pill CTA with vertical text-roll / slot-swap hover effect.
- * Important buttons use the vibrant Tomato Red highlight (--tomato).
+ * Editorial pill CTA with Salterne's vertical text-roll hover micro-interaction.
+ * Important buttons highlight in Deep Burgundy Wine (--cta).
  */
 export function RollButton({
   href,
   label,
-  variant = "tomato",
+  variant = "primary",
   size = "md",
   showArrow = true,
   className,
 }: RollButtonProps) {
   const variantClasses = {
-    tomato:
-      "border border-[var(--tomato)] bg-[var(--tomato)] text-[var(--tomato-foreground)] shadow-[0_8px_24px_-8px_rgba(223,67,41,0.55)] hover:bg-[var(--tomato-hover)] hover:border-[var(--tomato-hover)]",
+    primary:
+      "border border-[var(--cta)] bg-[var(--cta)] text-[var(--cta-foreground)] shadow-[0_10px_26px_-8px_rgba(155,35,53,0.6)] hover:bg-[var(--cta-hover)] hover:border-[var(--cta-hover)]",
     "outline-dark":
-      "border border-[#1e2a21]/30 bg-transparent text-[#1e2a21] hover:border-[#1e2a21] hover:bg-[#1e2a21]/6",
+      "border border-[#1f1714]/25 bg-transparent text-[#1f1714] hover:border-[#1f1714] hover:bg-[#1f1714]/5",
     "outline-light":
-      "border border-[#f6f4ec]/35 bg-transparent text-[#f6f4ec] hover:border-[#f6f4ec] hover:bg-[#f6f4ec]/10",
+      "border border-[#faf7f2]/30 bg-transparent text-[#faf7f2] hover:border-[#faf7f2] hover:bg-[#faf7f2]/10",
   }[variant];
 
   const sizeClasses = {
@@ -44,7 +44,7 @@ export function RollButton({
     <Link
       href={href}
       className={cn(
-        "group relative inline-flex items-center justify-center gap-2 rounded-full font-mono font-medium uppercase tracking-[0.16em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tomato)] focus-visible:ring-offset-2",
+        "group relative inline-flex items-center justify-center gap-2 rounded-full font-mono font-medium uppercase tracking-[0.14em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cta)] focus-visible:ring-offset-2",
         variantClasses,
         sizeClasses,
         className

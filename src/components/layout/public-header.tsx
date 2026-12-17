@@ -45,78 +45,66 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
   return (
     <header
       className={cn(
-        "z-40 transition-colors duration-300",
-        isLanding
-          ? "fixed inset-x-0 top-0 bg-transparent"
-          : "sticky top-0 border-b border-border/80 bg-background/90 backdrop-blur-md",
-        darkHeader ? "text-[#f6f4ec]" : "text-[#1e2a21]"
+        "z-40 border-b backdrop-blur-md transition-colors duration-300",
+        isLanding ? "fixed inset-x-0 top-0" : "sticky top-0",
+        darkHeader
+          ? "border-[#faf7f2]/10 bg-[#1a1113]/65 text-[#faf7f2]"
+          : "border-[#231814]/8 bg-[#faf7f2]/85 text-[#1f1714]"
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-10 lg:px-16">
-        <div className="flex items-center gap-10">
+      <div className="mx-auto grid h-16 max-w-7xl grid-cols-2 items-center px-5 sm:px-8 md:grid-cols-3 lg:px-12">
+        {/* Left: clean wordmark */}
+        <div className="flex items-center">
           <Link
             href="/"
-            className="flex flex-col leading-none"
+            className="font-editorial text-2xl font-semibold tracking-tight"
             onClick={() => setMobileMenuOpen(false)}
           >
-            <span className="font-editorial text-2xl font-semibold tracking-tight">
-              stylo.
-            </span>
-            <span
-              className={cn(
-                "mt-0.5 hidden font-mono text-[8px] uppercase tracking-[0.22em] sm:inline",
-                darkHeader ? "text-[#dce6d9]/75" : "text-[#506053]"
-              )}
-            >
-              WARDROBE · STYLE DNA · STYLIST
-            </span>
+            stylo.
           </Link>
-
-          <nav
-            aria-label="Primary"
-            className="hidden items-center gap-7 md:flex"
-          >
-            {PUBLIC_NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "font-mono text-[11px] uppercase tracking-[0.18em] transition-opacity hover:opacity-100",
-                  pathname === link.href ? "opacity-100 font-semibold" : "opacity-75"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
         </div>
 
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Center: uncluttered nav links */}
+        <nav
+          aria-label="Primary"
+          className="hidden items-center justify-center gap-8 md:flex"
+        >
+          {PUBLIC_NAV_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                "text-sm font-medium transition-opacity hover:opacity-100",
+                pathname === link.href ? "opacity-100" : "opacity-70"
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Right: clean Sign in + Burgundy CTA */}
+        <div className="hidden items-center justify-end gap-4 md:flex">
           {isAuthenticated ? (
             <Button
               asChild
               size="sm"
-              className="rounded-full bg-[var(--tomato)] px-5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--tomato-foreground)] hover:bg-[var(--tomato-hover)]"
+              className="rounded-full bg-[var(--cta)] px-5 text-xs font-medium text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
             >
-              <Link href="/dashboard">Go to Dashboard</Link>
+              <Link href="/dashboard">Dashboard</Link>
             </Button>
           ) : (
             <>
               <Link
                 href="/login"
-                className={cn(
-                  "rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors",
-                  darkHeader
-                    ? "text-[#f6f4ec]/90 hover:bg-[#f6f4ec]/10"
-                    : "text-[#1e2a21]/85 hover:bg-[#1e2a21]/6"
-                )}
+                className="text-sm font-medium opacity-80 transition-opacity hover:opacity-100"
               >
                 Sign in
               </Link>
               <Button
                 asChild
                 size="sm"
-                className="rounded-full bg-[var(--tomato)] px-5 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--tomato-foreground)] shadow-[0_6px_18px_-6px_rgba(223,67,41,0.55)] hover:bg-[var(--tomato-hover)]"
+                className="rounded-full bg-[var(--cta)] px-5 text-xs font-medium text-[var(--cta-foreground)] shadow-[0_6px_18px_-6px_rgba(155,35,53,0.55)] hover:bg-[var(--cta-hover)]"
               >
                 <Link href="/signup">Get started</Link>
               </Button>
@@ -124,32 +112,35 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
           )}
         </div>
 
-        <button
-          type="button"
-          className={cn(
-            "inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors md:hidden",
-            darkHeader
-              ? "border-[#f6f4ec]/30 bg-[#1c2a20]/70 text-[#f6f4ec]"
-              : "border-[#1e2a21]/20 bg-[#fdfcf8]/90 text-[#1e2a21]"
-          )}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="public-mobile-nav"
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
-        >
-          {mobileMenuOpen ? (
-            <X className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          )}
-        </button>
+        {/* Mobile menu button */}
+        <div className="flex justify-end md:hidden">
+          <button
+            type="button"
+            className={cn(
+              "inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors",
+              darkHeader
+                ? "border-[#faf7f2]/25 bg-[#1a1113]/70 text-[#faf7f2]"
+                : "border-[#231814]/15 bg-[#fffdfa] text-[#1f1714]"
+            )}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="public-mobile-nav"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {mobileMenuOpen ? (
         <nav
           id="public-mobile-nav"
           aria-label="Mobile navigation"
-          className="border-t border-border bg-[#f6f4ec] px-5 py-4 text-[#1e2a21] shadow-lg md:hidden"
+          className="border-t border-border bg-[#faf7f2] px-5 py-4 text-[#1f1714] shadow-lg md:hidden"
         >
           <div className="flex flex-col space-y-2">
             {PUBLIC_NAV_LINKS.map((link) => (
@@ -171,7 +162,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
               {isAuthenticated ? (
                 <Button
                   asChild
-                  className="w-full rounded-full bg-[var(--tomato)] text-[var(--tomato-foreground)] hover:bg-[var(--tomato-hover)]"
+                  className="w-full rounded-full bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
                 >
                   <Link
                     href="/dashboard"
@@ -192,7 +183,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
                   </Button>
                   <Button
                     asChild
-                    className="w-full rounded-full bg-[var(--tomato)] text-[var(--tomato-foreground)] hover:bg-[var(--tomato-hover)]"
+                    className="w-full rounded-full bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
                   >
                     <Link
                       href="/signup"

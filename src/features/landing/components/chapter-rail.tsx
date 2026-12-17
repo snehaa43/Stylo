@@ -22,33 +22,35 @@ function RailDash({
   total,
   progress,
   active,
+  isDarkTheme,
 }: {
   index: number;
   total: number;
   progress: MotionValue<number>;
   active: boolean;
+  isDarkTheme: boolean;
 }) {
   const start = index / total;
   const end = (index + 1) / total;
   const scaleX = useTransform(progress, [start, end], [0, 1]);
 
   return (
-    <span className="relative block h-[2px] w-8 overflow-hidden rounded-full bg-current/20">
+    <span className="relative block h-[2px] w-7 overflow-hidden rounded-full bg-current/20">
       <motion.span
         style={{ scaleX, transformOrigin: "0% 50%" }}
         className={cn(
           "absolute inset-0 block rounded-full",
-          active ? "bg-[var(--tomato)]" : "bg-current/60"
+          active
+            ? isDarkTheme
+              ? "bg-[#c8a26a]"
+              : "bg-[var(--cta)]"
+            : "bg-current/55"
         )}
       />
     </span>
   );
 }
 
-/**
- * Salterne's fixed right-edge chapter progress rail.
- * Active numeral highlights in Tomato Red; dash fills smoothly with scroll.
- */
 export function ChapterRail({
   chapters,
   activeIndex,
@@ -57,17 +59,15 @@ export function ChapterRail({
 }: ChapterRailProps) {
   function scrollToChapter(id: string) {
     const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
     <nav
       aria-label="Story chapters"
       className={cn(
-        "fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-end gap-3.5 transition-colors duration-300 xl:flex",
-        isDarkTheme ? "text-[#f6f4ec]" : "text-[#1e2a21]"
+        "fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-end gap-3.5 transition-colors duration-300 2xl:flex",
+        isDarkTheme ? "text-[#faf7f2]" : "text-[#1f1714]"
       )}
     >
       {chapters.map((ch, idx) => {
@@ -79,24 +79,28 @@ export function ChapterRail({
             onClick={() => scrollToChapter(ch.id)}
             aria-current={active ? "step" : undefined}
             className={cn(
-              "group flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.2em] transition-opacity duration-200 cursor-pointer",
-              active ? "opacity-100" : "opacity-40 hover:opacity-80"
+              "group flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] transition-opacity duration-200 cursor-pointer",
+              active ? "opacity-100" : "opacity-35 hover:opacity-75"
             )}
           >
             <span
               className={cn(
-                "font-semibold tabular-nums transition-colors",
-                active ? "text-[var(--tomato)]" : "text-current"
+                "font-semibold tabular-nums",
+                active
+                  ? isDarkTheme
+                    ? "text-[#c8a26a]"
+                    : "text-[var(--cta)]"
+                  : "text-current"
               )}
             >
               {ch.num}
             </span>
-            <span className="hidden 2xl:inline">{ch.label}</span>
             <RailDash
               index={idx}
               total={chapters.length}
               progress={progress}
               active={active}
+              isDarkTheme={isDarkTheme}
             />
           </button>
         );
