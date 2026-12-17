@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
-import { motion, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
+import {
+  motion,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import { Box, Check, Sparkles } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -13,13 +17,14 @@ interface PinnedWardrobeStageProps {
 }
 
 /**
- * Sticky/pinned 3D-tilted centerpiece stage inspired by Salterne's floating bar.
- * Scrubs reversibly across all 5 Stylo chapters:
- *   01 STYLE DNA  -> Closed linen & sage Atelier Lookbook Folio
- *   02 WARDROBE   -> Folio cover lifts off the top edge, revealing owned SVG garments
- *   03 AI STYLIST -> Garments lock into a coordinated 3-piece outfit + context pills
- *   04 SMART BUY  -> Candidate tote descends with duplicate/budget clarity badge
- *   05 STYLO      -> Pedestal rises; lookbook snaps open into a 3-look fashion triad
+ * Floating garment centerpiece inspired by Salterne's scroll-scrubbed object:
+ * Starts as a single minimalist Ivory Linen Shirt floating freely with no card
+ * box, then progressively assembles real outfit elements onto it on scroll:
+ *   01 STYLE DNA  -> Standalone sculpted Ivory Linen Shirt + tailor seam tags
+ *   02 WARDROBE   -> Indigo Straight Trousers + woven leather belt snap on
+ *   03 AI STYLIST -> Botanical Sage Overshirt drapes over shoulders + White Sneakers land below
+ *   04 SMART BUY  -> Structured Leather Tote + minimal watch/sunglasses glide in + clarity badge
+ *   05 STYLO      -> Runway pedestal rises + woven Tomato/Ivory Stole drapes diagonally + sparkle motes
  */
 export function PinnedWardrobeStage({
   progress,
@@ -30,52 +35,77 @@ export function PinnedWardrobeStage({
   const [inspectMode, setInspectMode] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
-  // Overall subtle floating orientation scrubbed by scroll
+  // Overall floating posture scrubbed gently across the 5 chapters
   const stageRotateZ = useTransform(
     progress,
-    [0, 0.22, 0.45, 0.68, 0.88, 1],
-    [-6, -2, 2, -3, 0, 0]
+    [0, 0.2, 0.45, 0.7, 0.9, 1],
+    [-4, -1.5, 1.5, -2, 0, 0]
   );
   const stageY = useTransform(
     progress,
-    [0, 0.25, 0.5, 0.75, 1],
-    [0, -10, 4, -8, -4]
+    [0, 0.22, 0.5, 0.75, 1],
+    [16, -4, -12, -14, -18]
   );
   const stageScale = useTransform(
     progress,
-    [0, 0.2, 0.5, 0.8, 0.94, 1],
-    [1, 1.03, 1.02, 1, 1.06, 1.04]
+    [0, 0.2, 0.48, 0.75, 0.94, 1],
+    [1.06, 0.96, 0.94, 0.95, 1.0, 1.0]
   );
 
-  // Ch 01 -> 02: Lookbook folio lid lifts straight up off the top edge (like Salterne's lid!)
-  const lidY = useTransform(progress, [0.12, 0.26, 0.68, 0.78], [0, -440, -440, -240]);
-  const lidOpacity = useTransform(progress, [0.16, 0.25, 0.68, 0.78], [1, 0, 0, 0]);
+  // Ch 01: Base shirt sits centered early, then nudges up slightly to make room for trousers
+  const shirtY = useTransform(progress, [0, 0.16, 0.28], [46, 36, 0]);
 
-  // Ch 02 -> 03: Wardrobe garments spread & align into outfit stack
-  const shirtX = useTransform(progress, [0.18, 0.34, 0.52, 0.84, 0.94], [0, -56, -68, -74, -124]);
-  const shirtY = useTransform(progress, [0.18, 0.34, 0.52, 0.84, 0.94], [12, -26, -28, -22, -16]);
-  const shirtRotate = useTransform(progress, [0.18, 0.34, 0.84, 0.94], [0, -8, -6, -12]);
+  // Ch 01 -> 02: Tailor measurement pin fades out as wardrobe assembly starts
+  const dnaPinOpacity = useTransform(progress, [0, 0.14, 0.22], [1, 1, 0]);
 
-  const kurtiX = useTransform(progress, [0.18, 0.34, 0.52, 0.84, 0.94], [0, 56, 68, 70, 124]);
-  const kurtiY = useTransform(progress, [0.18, 0.34, 0.52, 0.84, 0.94], [16, -18, -14, -16, -12]);
-  const kurtiRotate = useTransform(progress, [0.18, 0.34, 0.84, 0.94], [0, 8, 5, 12]);
+  // Ch 02: Straight Indigo Trousers glide up from below to snap under shirt hem
+  const trousersY = useTransform(progress, [0.14, 0.28], [220, 0]);
+  const trousersOpacity = useTransform(progress, [0.14, 0.25], [0, 1]);
 
-  const bottomY = useTransform(progress, [0.18, 0.36, 0.54, 0.84, 0.94], [24, 48, 54, 46, 26]);
-  const bottomScale = useTransform(progress, [0.18, 0.38, 0.88], [0.92, 1, 1.05]);
+  // Ch 02: Woven Belt slides in across the waist
+  const beltScaleX = useTransform(progress, [0.22, 0.31], [0.2, 1]);
+  const beltOpacity = useTransform(progress, [0.22, 0.29], [0, 1]);
 
-  // Ch 03: Context chips fade/unblur in around the assembled outfit
-  const contextOpacity = useTransform(progress, [0.38, 0.46, 0.58, 0.65], [0, 1, 1, 0]);
-  const contextY = useTransform(progress, [0.38, 0.46, 0.65], [18, 0, -14]);
+  // Ch 03: Botanical Sage Overshirt sweeps down from above & drapes open over the shirt
+  const overshirtY = useTransform(progress, [0.34, 0.48], [-240, 0]);
+  const overshirtOpacity = useTransform(progress, [0.35, 0.46], [0, 1]);
+  const overshirtScale = useTransform(progress, [0.34, 0.48], [1.08, 1]);
 
-  // Ch 04: Smart Buy candidate tote descends from above & seals with clarity badge
-  const smartBuyY = useTransform(progress, [0.58, 0.68, 0.78, 0.85], [-260, -8, -8, -180]);
-  const smartBuyOpacity = useTransform(progress, [0.59, 0.66, 0.78, 0.84], [0, 1, 1, 0]);
+  // Ch 03: Minimal White Sneakers glide up beneath trouser cuffs
+  const sneakersY = useTransform(progress, [0.4, 0.52], [140, 0]);
+  const sneakersOpacity = useTransform(progress, [0.4, 0.5], [0, 1]);
 
-  // Ch 05: Climax botanical pedestal glides up from bottom + festive saree centerpiece fans open
-  const pedestalY = useTransform(progress, [0.78, 0.9], [160, 0]);
-  const pedestalOpacity = useTransform(progress, [0.79, 0.88], [0, 1]);
-  const sareeScale = useTransform(progress, [0.8, 0.92], [0.85, 1.06]);
-  const sareeOpacity = useTransform(progress, [0.8, 0.88], [0, 1]);
+  // Ch 03: Context badge floats in briefly during AI Stylist chapter
+  const stylistChipOpacity = useTransform(
+    progress,
+    [0.44, 0.5, 0.6, 0.66],
+    [0, 1, 1, 0]
+  );
+  const stylistChipY = useTransform(progress, [0.44, 0.5, 0.66], [14, 0, -10]);
+
+  // Ch 04: Structured Leather Tote descends smoothly on the right + minimalist watch/shades on left
+  const toteX = useTransform(progress, [0.57, 0.7], [130, 0]);
+  const toteY = useTransform(progress, [0.57, 0.7], [-90, 0]);
+  const toteOpacity = useTransform(progress, [0.58, 0.68], [0, 1]);
+
+  const watchX = useTransform(progress, [0.6, 0.72], [-110, 0]);
+  const watchOpacity = useTransform(progress, [0.6, 0.7], [0, 1]);
+
+  const smartBuyBadgeOpacity = useTransform(
+    progress,
+    [0.64, 0.71, 0.8, 0.86],
+    [0, 1, 1, 0]
+  );
+
+  // Ch 05: Runway Pedestal rises + Woven Tomato/Ivory Stole drapes diagonally + sparkle motes
+  const pedestalY = useTransform(progress, [0.78, 0.9], [110, 0]);
+  const pedestalOpacity = useTransform(progress, [0.78, 0.88], [0, 1]);
+
+  const stoleY = useTransform(progress, [0.8, 0.92], [-140, 0]);
+  const stoleOpacity = useTransform(progress, [0.8, 0.9], [0, 1]);
+
+  const motesOpacity = useTransform(progress, [0.84, 0.93], [0, 1]);
+  const motesScale = useTransform(progress, [0.84, 0.96], [0.75, 1.08]);
 
   function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
     if (!inspectMode || reduced) return;
@@ -111,15 +141,15 @@ export function PinnedWardrobeStage({
               : { rotateX: 0, rotateY: 0 }
           }
           transition={{ type: "spring", stiffness: 180, damping: 20 }}
-          className="relative flex h-[280px] w-[260px] items-center justify-center sm:h-[360px] sm:w-[340px] lg:h-[400px] lg:w-[400px]"
+          className="relative flex h-[340px] w-[320px] items-center justify-center sm:h-[450px] sm:w-[420px] lg:h-[510px] lg:w-[480px]"
         >
-          {/* Soft elliptical floor shadow */}
+          {/* Soft elliptical floor shadow beneath the floating garment */}
           <div
             aria-hidden="true"
-            className="absolute -bottom-8 h-9 w-[72%] rounded-full bg-[#131d16]/30 blur-xl"
+            className="absolute bottom-2 h-8 w-[52%] rounded-full bg-[#131d16]/32 blur-xl"
           />
 
-          {/* Chapter 05 Climax Pedestal rising from below */}
+          {/* CH 05: Dark botanical sage runway pedestal rising beneath sneakers */}
           <motion.div
             aria-hidden="true"
             style={
@@ -127,185 +157,527 @@ export function PinnedWardrobeStage({
                 ? { opacity: 0 }
                 : { y: pedestalY, opacity: pedestalOpacity }
             }
-            className="absolute -bottom-3 h-20 w-[86%] rounded-2xl border border-[#dce6d9]/25 bg-gradient-to-b from-[#334b39] to-[#1e2d23] shadow-2xl"
+            className="absolute bottom-1 h-11 w-[58%] rounded-full border border-[#dce6d9]/25 bg-gradient-to-b from-[#344c3a] to-[#1b291f] shadow-2xl"
           />
 
-          {/* Base Closet Tray (visible underneath once folio cover lifts) */}
-          <div className="relative h-[220px] w-[210px] rounded-2xl border border-[#dce6d9]/50 bg-[#f6f4ec]/95 p-3 shadow-[0_28px_60px_-18px_rgba(18,28,21,0.38)] sm:h-[268px] sm:w-[258px]">
-            <div className="flex items-center justify-between border-b border-[#d9dfd4] pb-2 font-mono text-[9px] uppercase tracking-[0.18em] text-[#506053]">
-              <span>STYLO CLOSET</span>
-              <span className="text-[var(--tomato)]">0{activeIndex + 1} / 05</span>
-            </div>
+          {/* CH 05: Radiant sage & tomato-red tailoring motes around completed look */}
+          <motion.svg
+            aria-hidden="true"
+            viewBox="0 0 460 500"
+            style={
+              reduced
+                ? { opacity: 0 }
+                : { opacity: motesOpacity, scale: motesScale }
+            }
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <circle cx="88" cy="112" r="4" fill="#df4329" opacity="0.9" />
+            <circle cx="378" cy="94" r="3.5" fill="#dce6d9" opacity="0.85" />
+            <circle cx="64" cy="272" r="3" fill="#dce6d9" opacity="0.7" />
+            <circle cx="398" cy="252" r="4.5" fill="#df4329" opacity="0.85" />
+            <circle cx="116" cy="404" r="3" fill="#f6f4ec" opacity="0.75" />
+            <circle cx="352" cy="392" r="3.5" fill="#dce6d9" opacity="0.8" />
+            <path
+              d="M358 140 L362 150 L372 154 L362 158 L358 168 L354 158 L344 154 L354 150 Z"
+              fill="#df4329"
+              opacity="0.9"
+            />
+            <path
+              d="M96 178 L99 185 L106 188 L99 191 L96 198 L93 191 L86 188 L93 185 Z"
+              fill="#f6f4ec"
+              opacity="0.8"
+            />
+          </motion.svg>
 
-            {/* Layered Garment Cards inside/expanding out of the closet */}
-            <div className="relative mt-2 flex h-[168px] items-center justify-center sm:h-[212px]">
-              {/* Left card: Ivory Linen Shirt */}
-              <motion.div
-                style={
-                  reduced
-                    ? undefined
-                    : { x: shirtX, y: shirtY, rotate: shirtRotate }
-                }
-                className="absolute h-28 w-24 overflow-hidden rounded-xl border border-[#d9dfd4] bg-[#fdfcf8] shadow-md sm:h-36 sm:w-32"
-              >
-                <Image
-                  src="/images/wardrobe/ivory-linen-shirt.svg"
-                  alt="Ivory Linen Shirt"
-                  fill
-                  sizes="140px"
-                  className="object-cover"
-                />
-              </motion.div>
+          {/* ==============================================================
+              MAIN SCULPTED FLOATING GARMENT ASSEMBLY (NO CARD BOX!)
+              All coordinates live inside a unified 460x500 fashion canvas so
+              every element snaps onto exact anatomical garment landmarks.
+              ============================================================== */}
+          <div className="relative h-full w-full">
+            {/* LAYER 1 (Ch 02): Tailored Indigo Straight Trousers */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              role="img"
+              aria-label="Tailored indigo straight trousers"
+              style={
+                reduced
+                  ? { opacity: 1 }
+                  : { y: trousersY, opacity: trousersOpacity }
+              }
+              className="absolute inset-0 h-full w-full drop-shadow-[0_18px_28px_rgba(18,28,21,0.28)]"
+            >
+              {/* Trousers silhouette */}
+              <path
+                d="M174 218 L286 218 L296 426 L246 426 L230 296 L214 426 L164 426 Z"
+                fill="#2F4258"
+                stroke="#1E2C3B"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              {/* Subtle vertical crease highlights */}
+              <path
+                d="M196 246 L188 418 M264 246 L272 418"
+                stroke="#5A728F"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                opacity="0.55"
+              />
+              {/* Pocket stitch & fly detail */}
+              <path
+                d="M178 228 Q194 246 196 262 M282 228 Q266 246 264 262"
+                fill="none"
+                stroke="#6C85A3"
+                strokeWidth="1.4"
+                opacity="0.65"
+              />
+              <line
+                x1="230"
+                y1="220"
+                x2="230"
+                y2="270"
+                stroke="#1E2C3B"
+                strokeWidth="2"
+              />
+              {/* Clean rolled ankle cuffs */}
+              <rect
+                x="163"
+                y="414"
+                width="52"
+                height="13"
+                rx="3"
+                fill="#3B526C"
+                stroke="#1E2C3B"
+                strokeWidth="1.8"
+              />
+              <rect
+                x="245"
+                y="414"
+                width="52"
+                height="13"
+                rx="3"
+                fill="#3B526C"
+                stroke="#1E2C3B"
+                strokeWidth="1.8"
+              />
+            </motion.svg>
 
-              {/* Right card: Black Cotton Kurti */}
-              <motion.div
-                style={
-                  reduced
-                    ? undefined
-                    : { x: kurtiX, y: kurtiY, rotate: kurtiRotate }
-                }
-                className="absolute h-28 w-24 overflow-hidden rounded-xl border border-[#d9dfd4] bg-[#fdfcf8] shadow-md sm:h-36 sm:w-32"
-              >
-                <Image
-                  src="/images/wardrobe/black-kurti.svg"
-                  alt="Black Cotton Kurti"
-                  fill
-                  sizes="140px"
-                  className="object-cover"
-                />
-              </motion.div>
+            {/* LAYER 2 (Ch 01 — HERO BASE CLOTHING ITEM): Sculpted Ivory Linen Shirt */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              role="img"
+              aria-label="Ivory linen shirt"
+              style={reduced ? undefined : { y: shirtY }}
+              className="absolute inset-0 h-full w-full drop-shadow-[0_22px_34px_rgba(18,28,21,0.22)]"
+            >
+              {/* Shirt body & relaxed sleeves */}
+              <path
+                d="M150 92 L196 76 L230 96 L264 76 L310 92 L352 174 L314 192 L294 146 L290 238 C264 246 196 246 170 238 L166 146 L146 192 L108 174 Z"
+                fill="#FCFBF6"
+                stroke="#C9C5B7"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              {/* Tailored mandarin / spread collar */}
+              <path
+                d="M196 76 L230 112 L264 76 L250 68 Q230 78 210 68 Z"
+                fill="#F1EFE4"
+                stroke="#B8B3A3"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              {/* Center placket & natural coconut/wood buttons */}
+              <line
+                x1="230"
+                y1="110"
+                x2="230"
+                y2="241"
+                stroke="#DDD8C9"
+                strokeWidth="2"
+              />
+              <circle cx="230" cy="134" r="3.2" fill="#8C7A65" />
+              <circle cx="230" cy="164" r="3.2" fill="#8C7A65" />
+              <circle cx="230" cy="194" r="3.2" fill="#8C7A65" />
+              <circle cx="230" cy="222" r="3.2" fill="#8C7A65" />
+              {/* Chest pocket & soft linen drape folds */}
+              <path
+                d="M250 132 L278 132 L278 160 L264 166 L250 160 Z"
+                fill="#F5F3E9"
+                stroke="#CCC7B8"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M188 148 Q192 184 184 228 M274 176 Q270 202 274 230"
+                fill="none"
+                stroke="#E4DFD1"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+              {/* Sleeve cuff folds */}
+              <path
+                d="M114 166 L151 183 M346 166 L309 183"
+                stroke="#C9C5B7"
+                strokeWidth="2"
+              />
+            </motion.svg>
 
-              {/* Bottom anchor card: Indigo Straight Jeans */}
-              <motion.div
-                style={
-                  reduced ? undefined : { y: bottomY, scale: bottomScale }
-                }
-                className="absolute h-28 w-28 overflow-hidden rounded-xl border border-[#6b836c]/40 bg-[#fdfcf8] shadow-lg sm:h-36 sm:w-36"
-              >
-                <Image
-                  src="/images/wardrobe/indigo-straight-jeans.svg"
-                  alt="Indigo Straight Jeans"
-                  fill
-                  sizes="160px"
-                  className="object-cover"
-                />
-              </motion.div>
+            {/* LAYER 2b (Ch 01): Subtle Style DNA tailoring pin floating on base shirt */}
+            <motion.div
+              style={reduced ? { opacity: 0 } : { opacity: dnaPinOpacity }}
+              className="pointer-events-none absolute left-[58%] top-[34%] flex items-center gap-1.5 rounded-full border border-[#1e2a21]/15 bg-[#fdfcf8]/95 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#1e2a21] shadow-md"
+            >
+              <span className="h-2 w-2 rounded-full bg-[var(--tomato)]" />
+              Ivory Linen · Relaxed
+            </motion.div>
 
-              {/* Ch 05 Climax Center Card: Pastel Blush Linen Saree */}
-              <motion.div
-                style={
-                  reduced
-                    ? { opacity: 0 }
-                    : { scale: sareeScale, opacity: sareeOpacity }
-                }
-                className="absolute z-10 h-32 w-28 overflow-hidden rounded-xl border-2 border-[var(--tomato)]/80 bg-[#fdfcf8] shadow-2xl sm:h-40 sm:w-36"
-              >
-                <Image
-                  src="/images/wardrobe/pastel-saree.svg"
-                  alt="Pastel Blush Linen Saree"
-                  fill
-                  sizes="160px"
-                  className="object-cover"
-                />
-              </motion.div>
-            </div>
+            {/* LAYER 3 (Ch 02): Woven Espresso Leather Belt with Brass Buckle */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              aria-hidden="true"
+              style={
+                reduced
+                  ? { opacity: 1 }
+                  : {
+                      scaleX: beltScaleX,
+                      opacity: beltOpacity,
+                      transformOrigin: "50% 45%",
+                    }
+              }
+              className="absolute inset-0 h-full w-full"
+            >
+              <rect
+                x="170"
+                y="214"
+                width="120"
+                height="13"
+                rx="3"
+                fill="#5A3E2B"
+                stroke="#3A271B"
+                strokeWidth="1.8"
+              />
+              {/* Brass buckle */}
+              <rect
+                x="220"
+                y="211.5"
+                width="20"
+                height="18"
+                rx="3"
+                fill="none"
+                stroke="#D4AF6A"
+                strokeWidth="3"
+              />
+              <line
+                x1="230"
+                y1="213"
+                x2="230"
+                y2="228"
+                stroke="#D4AF6A"
+                strokeWidth="2"
+              />
+            </motion.svg>
 
-            {/* Ch 03 Floating Context Chips */}
+            {/* LAYER 4 (Ch 03): Open Botanical Sage Structured Overshirt draping over shoulders */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              role="img"
+              aria-label="Botanical sage structured overshirt layer"
+              style={
+                reduced
+                  ? { opacity: 1 }
+                  : {
+                      y: overshirtY,
+                      opacity: overshirtOpacity,
+                      scale: overshirtScale,
+                    }
+              }
+              className="absolute inset-0 h-full w-full drop-shadow-[0_18px_26px_rgba(18,28,21,0.28)]"
+            >
+              {/* Left open lapel & sleeve */}
+              <path
+                d="M196 76 L142 92 L94 188 L134 206 L156 154 L154 274 L208 270 L204 118 Z"
+                fill="#5D775F"
+                stroke="#384B3A"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              {/* Right open lapel & sleeve */}
+              <path
+                d="M264 76 L318 92 L366 188 L326 206 L304 154 L306 274 L252 270 L256 118 Z"
+                fill="#5D775F"
+                stroke="#384B3A"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              {/* Structured collar fold & utility pockets */}
+              <path
+                d="M196 76 L180 124 L204 118 M264 76 L280 124 L256 118"
+                fill="#4D664F"
+                stroke="#384B3A"
+                strokeWidth="1.8"
+              />
+              <rect
+                x="166"
+                y="188"
+                width="30"
+                height="34"
+                rx="4"
+                fill="#516A53"
+                stroke="#384B3A"
+                strokeWidth="1.5"
+              />
+              <rect
+                x="264"
+                y="188"
+                width="30"
+                height="34"
+                rx="4"
+                fill="#516A53"
+                stroke="#384B3A"
+                strokeWidth="1.5"
+              />
+              {/* Rolled sage cuffs showing ivory lining */}
+              <path
+                d="M99 178 L138 196 M361 178 L322 196"
+                stroke="#DCE6D9"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+            </motion.svg>
+
+            {/* LAYER 5 (Ch 03): Minimal Off-White Sneakers beneath trouser cuffs */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              role="img"
+              aria-label="Minimal off-white sneakers"
+              style={
+                reduced
+                  ? { opacity: 1 }
+                  : { y: sneakersY, opacity: sneakersOpacity }
+              }
+              className="absolute inset-0 h-full w-full drop-shadow-[0_12px_18px_rgba(18,28,21,0.28)]"
+            >
+              {/* Left sneaker */}
+              <path
+                d="M158 432 C164 416 196 416 212 432 L214 446 C214 452 208 456 200 456 L146 456 C138 456 134 450 138 442 Z"
+                fill="#FAF9F4"
+                stroke="#BFC4B9"
+                strokeWidth="2"
+              />
+              <rect
+                x="137"
+                y="451"
+                width="77"
+                height="7"
+                rx="3"
+                fill="#E5E3D8"
+                stroke="#BFC4B9"
+                strokeWidth="1.5"
+              />
+              {/* Right sneaker */}
+              <path
+                d="M302 432 C296 416 264 416 248 432 L246 446 C246 452 252 456 260 456 L314 456 C322 456 326 450 322 442 Z"
+                fill="#FAF9F4"
+                stroke="#BFC4B9"
+                strokeWidth="2"
+              />
+              <rect
+                x="246"
+                y="451"
+                width="77"
+                height="7"
+                rx="3"
+                fill="#E5E3D8"
+                stroke="#BFC4B9"
+                strokeWidth="1.5"
+              />
+              {/* Subtle tomato-red heel tab accents */}
+              <rect x="202" y="434" width="6" height="8" rx="2" fill="#df4329" />
+              <rect x="252" y="434" width="6" height="8" rx="2" fill="#df4329" />
+            </motion.svg>
+
+            {/* LAYER 6 (Ch 04): Structured Tan Leather Tote Bag gliding in on the right */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              role="img"
+              aria-label="Structured tan leather tote bag"
+              style={
+                reduced
+                  ? { opacity: 1 }
+                  : { x: toteX, y: toteY, opacity: toteOpacity }
+              }
+              className="absolute inset-0 h-full w-full drop-shadow-[0_20px_28px_rgba(18,28,21,0.34)]"
+            >
+              {/* Handle */}
+              <path
+                d="M352 254 C352 216 396 216 396 254"
+                fill="none"
+                stroke="#8A5739"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+              {/* Tote body */}
+              <path
+                d="M328 254 L420 254 L412 344 C411 350 406 354 400 354 L348 354 C342 354 337 350 336 344 Z"
+                fill="#BC7E58"
+                stroke="#7A4C30"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+              />
+              {/* Subtle gold clasp & stitch line */}
+              <line
+                x1="334"
+                y1="266"
+                x2="414"
+                y2="266"
+                stroke="#E5C09D"
+                strokeWidth="1.4"
+                strokeDasharray="4 3"
+              />
+              <circle cx="374" cy="276" r="3.5" fill="#F2D7A4" />
+            </motion.svg>
+
+            {/* LAYER 7 (Ch 04): Minimal Watch & Sunglasses gliding in on the left */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              aria-hidden="true"
+              style={
+                reduced
+                  ? { opacity: 1 }
+                  : { x: watchX, opacity: watchOpacity }
+              }
+              className="absolute inset-0 h-full w-full drop-shadow-[0_14px_22px_rgba(18,28,21,0.28)]"
+            >
+              {/* Classic minimalist watch floating near left wrist */}
+              <rect
+                x="78"
+                y="214"
+                width="14"
+                height="58"
+                rx="4"
+                fill="#4E3829"
+                stroke="#2C1E15"
+                strokeWidth="1.5"
+              />
+              <circle
+                cx="85"
+                cy="243"
+                r="14"
+                fill="#FAF9F4"
+                stroke="#C9B27D"
+                strokeWidth="3"
+              />
+              <line
+                x1="85"
+                y1="243"
+                x2="85"
+                y2="234"
+                stroke="#1e2a21"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <line
+                x1="85"
+                y1="243"
+                x2="92"
+                y2="246"
+                stroke="#df4329"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </motion.svg>
+
+            {/* LAYER 8 (Ch 05 Climax): Woven Tomato-Terracotta & Cream Accent Stole / Scarf */}
+            <motion.svg
+              viewBox="0 0 460 500"
+              role="img"
+              aria-label="Woven tomato red and ivory silk stole accent"
+              style={
+                reduced
+                  ? { opacity: 0 }
+                  : { y: stoleY, opacity: stoleOpacity }
+              }
+              className="absolute inset-0 h-full w-full drop-shadow-[0_14px_24px_rgba(18,28,21,0.34)]"
+            >
+              <path
+                d="M192 84 C204 102 226 112 248 106 C264 102 276 90 284 82 L302 98 C288 118 266 128 242 132 L256 266 L224 274 L214 132 C196 126 184 112 178 96 Z"
+                fill="#df4329"
+                stroke="#a52b17"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                opacity="0.95"
+              />
+              {/* Cream woven border stripes along stole */}
+              <path
+                d="M230 132 L238 268 M242 130 L250 264"
+                stroke="#f6f4ec"
+                strokeWidth="2"
+                opacity="0.7"
+              />
+              {/* Delicate fringe */}
+              <path
+                d="M226 274 L225 284 M234 272 L233 283 M242 270 L242 281 M250 268 L250 279"
+                stroke="#f6f4ec"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
+            </motion.svg>
+
+            {/* CH 03 Floating AI Stylist Context Pill */}
             <motion.div
               style={
                 reduced
                   ? { opacity: 0 }
-                  : { opacity: contextOpacity, y: contextY }
+                  : { opacity: stylistChipOpacity, y: stylistChipY }
               }
-              className="pointer-events-none absolute -bottom-6 inset-x-0 flex justify-center gap-1.5"
+              className="pointer-events-none absolute -top-2 inset-x-0 flex justify-center gap-2"
             >
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#26382b]/20 bg-[#26382b] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#f6f4ec] shadow-md">
-                <Sparkles className="h-2.5 w-2.5 text-[var(--tomato)]" />
-                100% Owned
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#26382b]/20 bg-[#26382b] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#f6f4ec] shadow-lg">
+                <Sparkles className="h-3 w-3 text-[var(--tomato)]" />
+                100% Owned Pieces
               </span>
-              <span className="inline-flex items-center rounded-full border border-[#d9dfd4] bg-[#fdfcf8] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#1e2a21] shadow-md">
-                College · Linen
+              <span className="inline-flex items-center rounded-full border border-[#d9dfd4] bg-[#fdfcf8]/95 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#1e2a21] shadow-lg">
+                Sage Layer · Breathable
               </span>
             </motion.div>
 
-            {/* Ch 04 Smart Buy Candidate Card descending from top */}
+            {/* CH 04 Floating Smart Buy Check Pill near Tote */}
             <motion.div
-              style={
-                reduced
-                  ? { opacity: 0 }
-                  : { y: smartBuyY, opacity: smartBuyOpacity }
-              }
-              className="absolute inset-x-3 top-6 z-20 overflow-hidden rounded-xl border border-[#dce6d9] bg-[#fdfcf8] p-2.5 shadow-2xl"
+              style={reduced ? { opacity: 0 } : { opacity: smartBuyBadgeOpacity }}
+              className="pointer-events-none absolute bottom-[22%] right-0 flex items-center gap-1.5 rounded-full border border-[#dce6d9]/40 bg-[#fdfcf8] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-[#1e2a21] shadow-xl"
             >
-              <div className="flex items-center gap-3">
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[#d9dfd4]">
-                  <Image
-                    src="/images/wardrobe/product-tote.svg"
-                    alt="Smart Buy candidate tote"
-                    fill
-                    sizes="64px"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="min-w-0 flex-1 text-left">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.15em] text-[var(--tomato)]">
-                    SMART BUY CHECK
-                  </p>
-                  <p className="truncate text-xs font-semibold text-[#1e2a21]">
-                    Structured Tan Tote
-                  </p>
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#235334]">
-                    <Check className="h-3 w-3" />0 duplicates · +5 outfits
-                  </p>
-                </div>
-              </div>
+              <Check className="h-3 w-3 text-[var(--tomato)]" />
+              0 Duplicates · +5 Outfits
             </motion.div>
 
-            {/* Ch 01 Lookbook Folio Cover (lifts away upward on scroll!) */}
-            <motion.div
-              style={
-                reduced
-                  ? undefined
-                  : { y: lidY, opacity: lidOpacity }
-              }
-              className="absolute inset-0 z-30 flex flex-col justify-between rounded-2xl border border-[#9ab099]/40 bg-gradient-to-br from-[#2b3f30] via-[#243629] to-[#1b291f] p-5 text-[#f6f4ec] shadow-2xl"
+            {/* Subtle chapter progress micro-tag on bottom edge */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-7 inset-x-0 flex justify-center"
             >
-              <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.22em] text-[#dce6d9]/80">
-                <span>EDITION 01</span>
-                <span>STYLE DNA</span>
-              </div>
-
-              <div className="space-y-1 text-center">
-                <p className="font-editorial text-4xl font-medium tracking-tight text-[#f6f4ec] sm:text-5xl">
-                  stylo.
-                </p>
-                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-[#dce6d9]/75">
-                  WARDROBE · LIFESTYLE · STYLIST
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-[#dce6d9]/20 pt-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-3 w-3 rounded-full bg-[#f6f4ec]" />
-                  <span className="h-3 w-3 rounded-full bg-[#6b836c]" />
-                  <span className="h-3 w-3 rounded-full bg-[#dce6d9]" />
-                  <span className="h-3 w-3 rounded-full bg-[var(--tomato)]" />
-                </div>
-                <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#dce6d9]/75">
-                  SCROLL ↓
-                </span>
-              </div>
-            </motion.div>
+              <span
+                className={cn(
+                  "font-mono text-[9px] uppercase tracking-[0.22em] transition-colors duration-300",
+                  isDarkTheme ? "text-[#dce6d9]/65" : "text-[#506053]/70"
+                )}
+              >
+                {activeIndex === 0 && "BASE PIECE · IVORY LINEN SHIRT"}
+                {activeIndex === 1 && "+ INDIGO TROUSERS & LEATHER BELT"}
+                {activeIndex === 2 && "+ SAGE OVERSHIRT & WHITE SNEAKERS"}
+                {activeIndex === 3 && "+ TAN TOTE & MINIMAL WATCH"}
+                {activeIndex === 4 && "+ WOVEN STOLE · COMPLETE LOOK"}
+              </span>
+            </div>
           </div>
         </motion.div>
       </div>
 
-      {/* Bottom-right floating 3D inspect utility button (Salterne signature detail) */}
+      {/* Bottom-right floating 3D inspect utility button */}
       <button
         type="button"
         onClick={() => setInspectMode((v) => !v)}
         aria-pressed={inspectMode}
-        title={inspectMode ? "Exit 3D inspect mode" : "Inspect lookbook in 3D"}
+        title={inspectMode ? "Exit 3D inspect mode" : "Inspect outfit in 3D"}
         className={cn(
           "fixed bottom-5 right-5 z-40 hidden h-11 w-11 items-center justify-center rounded-full border shadow-lg transition-all duration-200 sm:inline-flex cursor-pointer",
           inspectMode
