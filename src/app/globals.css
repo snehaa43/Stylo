@@ -2,56 +2,69 @@
 
 /* ============================================================================
  * Stylo Design Tokens (PRD §11.1 & §19.3)
- * Central token definitions so final visual identity can be adjusted in one place.
- * Palette: warm neutral, soft pastel accents, crisp monochrome typography.
+ * Palette: Sage green, warm off-white, and tomato red CTA highlights.
  * ============================================================================ */
 :root {
-  /* Core surfaces */
-  --background: #faf8f5;
-  --foreground: #1c1917;
-  --card: #ffffff;
-  --card-foreground: #1c1917;
-  --popover: #ffffff;
-  --popover-foreground: #1c1917;
+  /* Core surfaces (Off-white & deep sage-charcoal ink) */
+  --background: #f6f4ec;
+  --foreground: #1e2a21;
+  --card: #fdfcf8;
+  --card-foreground: #1e2a21;
+  --popover: #fdfcf8;
+  --popover-foreground: #1e2a21;
 
   /* Brand & interactive tokens */
-  --primary: #1c1917;
-  --primary-foreground: #faf8f5;
-  --secondary: #f2ede6;
-  --secondary-foreground: #292524;
+  --primary: #26382b;
+  --primary-foreground: #f6f4ec;
+  --secondary: #e7ede4;
+  --secondary-foreground: #213125;
+
+  /* Sage green & off-white palette tokens */
+  --offwhite: #f6f4ec;
+  --offwhite-soft: #efede3;
+  --sage-mist: #dce6d9;
+  --sage-mid: #6b836c;
+  --sage-deep: #26382b;
+  --sage-obsidian: #1c2a20;
+
+  /* Tomato red highlight for important CTA buttons & active accents */
+  --tomato: #df4329;
+  --tomato-hover: #c5341c;
+  --tomato-foreground: #faf9f4;
 
   /* Soft pastel & muted surfaces */
-  --muted: #f4f0ea;
-  --muted-foreground: #665f59;
-  --accent: #f6ebe6;
-  --accent-foreground: #5c372d;
-  --pastel-sage: #e9f0eb;
-  --pastel-sage-foreground: #2f4a37;
-  --pastel-blush: #f7ece8;
-  --pastel-blush-foreground: #6e3f34;
+  --muted: #ecebe1;
+  --muted-foreground: #506053;
+  --accent: #dce6d9;
+  --accent-foreground: #233827;
+  --pastel-sage: #dce6d9;
+  --pastel-sage-foreground: #233827;
+  --pastel-blush: #fbe7e2;
+  --pastel-blush-foreground: #8f2a19;
 
   /* Feedback states */
-  --destructive: #b42318;
+  --destructive: #c5341c;
   --destructive-foreground: #ffffff;
   --destructive-surface: #fef3f2;
-  --success: #166534;
-  --success-surface: #f0fdf4;
+  --success: #235334;
+  --success-surface: #edf7f0;
 
   /* Borders & rings */
-  --border: #e6dfd6;
-  --input: #dcd4ca;
-  --ring: #1c1917;
+  --border: #d9dfd4;
+  --input: #cad3c5;
+  --ring: #df4329;
 
   /* Radii & motion */
   --radius: 0.75rem;
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Typography tokens (offline-safe editorial + geometric sans stacks;
-     update here when final §19.3 brand fonts are confirmed) */
+  /* Typography tokens */
   --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif;
   --font-display: "Playfair Display", "Iowan Old Style", "Palatino Linotype",
     Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas,
+    monospace;
 }
 
 @theme inline {
@@ -74,8 +87,16 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-tomato: var(--tomato);
+  --color-tomato-hover: var(--tomato-hover);
+  --color-tomato-foreground: var(--tomato-foreground);
+  --color-sage-mist: var(--sage-mist);
+  --color-sage-mid: var(--sage-mid);
+  --color-sage-deep: var(--sage-deep);
+  --color-sage-obsidian: var(--sage-obsidian);
   --font-sans: var(--font-sans);
   --font-serif: var(--font-display);
+  --font-mono: var(--font-mono);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -103,7 +124,7 @@
   h2,
   .font-editorial {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
