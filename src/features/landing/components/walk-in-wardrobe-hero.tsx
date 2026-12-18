@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,7 +11,7 @@ import {
   useTransform,
 } from "framer-motion";
 import {
-  ArrowRight,
+  ArrowDown,
   ArrowUp,
   ChevronDown,
   Lock,
@@ -19,6 +19,15 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+
+export type LandingSectionId = "top" | "features" | "about" | "privacy" | "cta";
+
+const SECTION_SCROLL_RATIOS: Record<Exclude<LandingSectionId, "cta">, number> = {
+  top: 0,
+  features: 0.36,
+  about: 0.62,
+  privacy: 0.88,
+};
 
 interface WalkInWardrobeHeroProps {
   isAuthenticated?: boolean;
@@ -82,6 +91,7 @@ export function WalkInWardrobeHero({
   isAuthenticated = false,
 }: WalkInWardrobeHeroProps) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
@@ -170,8 +180,76 @@ export function WalkInWardrobeHero({
 
   const primaryHref = isAuthenticated ? "/dashboard" : "/signup";
 
+  const scrollToSection = useCallback(
+    (section: LandingSectionId) => {
+      const behavior: ScrollBehavior = reduced ? "auto" : "smooth";
+
+      if (section === "top") {
+        window.scrollTo({ top: 0, behavior });
+        return;
+      }
+
+      if (section === "cta") {
+        closingRef.current?.scrollIntoView({ behavior, block: "start" });
+        return;
+      }
+
+      if (reduced) {
+        document
+          .getElementById(section)
+          ?.scrollIntoView({ behavior, block: "start" });
+        return;
+      }
+
+      const trackEl = trackRef.current;
+      if (!trackEl) return;
+
+      const trackTop = trackEl.getBoundingClientRect().top + window.scrollY;
+      const scrollable = Math.max(1, trackEl.scrollHeight - window.innerHeight);
+      const ratio = SECTION_SCROLL_RATIOS[section];
+      window.scrollTo({
+        top: Math.round(trackTop + scrollable * ratio),
+        behavior,
+      });
+    },
+    [reduced]
+  );
+
+  useEffect(() => {
+    function handleSectionEvent(event: Event) {
+      const detail = (event as CustomEvent<{ section?: LandingSectionId }>).detail;
+      if (detail?.section) {
+        scrollToSection(detail.section);
+      }
+    }
+
+    function handleHash() {
+      const raw = window.location.hash.replace(/^#/, "");
+      if (raw === "features" || raw === "about" || raw === "privacy") {
+        scrollToSection(raw);
+      }
+    }
+
+    window.addEventListener("stylo:scroll-section", handleSectionEvent);
+    window.addEventListener("hashchange", handleHash);
+
+    if (window.location.hash) {
+      const timer = window.setTimeout(handleHash, 120);
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("stylo:scroll-section", handleSectionEvent);
+        window.removeEventListener("hashchange", handleHash);
+      };
+    }
+
+    return () => {
+      window.removeEventListener("stylo:scroll-section", handleSectionEvent);
+      window.removeEventListener("hashchange", handleHash);
+    };
+  }, [scrollToSection]);
+
   function handleScrollBackUp() {
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    scrollToSection("top");
   }
 
   // Accessible non-motion fallback shows all 4 chapters cleanly stacked
@@ -216,7 +294,7 @@ export function WalkInWardrobeHero({
         </section>
 
         <section className="mx-auto max-w-6xl space-y-16 px-6 py-20 sm:px-10">
-          <div className="space-y-4">
+          <div id="features" className="scroll-mt-24 space-y-4">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
               01 · Features
             </p>
@@ -235,7 +313,7 @@ export function WalkInWardrobeHero({
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div id="about" className="scroll-mt-24 space-y-3">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
               02 · About Stylo
             </p>
@@ -249,7 +327,7 @@ export function WalkInWardrobeHero({
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div id="privacy" className="scroll-mt-24 space-y-4">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
               03 · Privacy &amp; Control
             </p>
@@ -426,12 +504,13 @@ export function WalkInWardrobeHero({
                 >
                   {isAuthenticated ? "Open Dashboard" : "Create your account"}
                 </Link>
-                <Link
-                  href="/features"
-                  className="inline-flex items-center justify-center rounded-full border border-white/20 bg-black/30 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("features")}
+                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/30 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
                 >
                   Explore features
-                </Link>
+                </button>
               </div>
             </div>
           </motion.div>
@@ -485,13 +564,14 @@ export function WalkInWardrobeHero({
               </div>
 
               <div className="pt-1">
-                <Link
-                  href="/features"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("about")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
-                  Explore full feature roadmap
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                  Next: About Stylo
+                  <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
             </div>
           </motion.div>
@@ -543,13 +623,14 @@ export function WalkInWardrobeHero({
               </div>
 
               <div className="pt-1">
-                <Link
-                  href="/about"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("privacy")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
-                  Read more about Stylo
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                  Next: Privacy &amp; Control
+                  <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
             </div>
           </motion.div>
@@ -595,13 +676,14 @@ export function WalkInWardrobeHero({
               </div>
 
               <div className="pt-1">
-                <Link
-                  href="/privacy"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("cta")}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
-                  Read Privacy Policy
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                  Continue to get started
+                  <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
             </div>
           </motion.div>
@@ -611,7 +693,10 @@ export function WalkInWardrobeHero({
       {/* =====================================================================
           POST-HERO OBSIDIAN CLOSING SECTION (Unpins cleanly into #070606)
           ===================================================================== */}
-      <section className="relative flex min-h-[82vh] items-center justify-center bg-[#070606] px-6 py-28 text-center">
+      <section
+        ref={closingRef}
+        className="relative flex min-h-[82vh] items-center justify-center bg-[#070606] px-6 py-28 text-center"
+      >
         <div className="mx-auto flex max-w-2xl flex-col items-center space-y-6">
           <div className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5">
             <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#EBE1CC]">

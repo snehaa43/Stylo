@@ -171,7 +171,7 @@ export function StyloScrollStory({
                 baseDelay={0.24}
                 className="max-w-[380px] space-y-1 text-sm leading-[1.65] text-[#453832]"
                 lines={[
-                  "Start with one staple — a white ribbed tank.",
+                  "Start with one staple — a clean white tee.",
                   "Stylo learns your colors, fits, and comfort",
                   "across western, ethnic, and Indo-western wear.",
                 ]}

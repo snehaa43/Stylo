@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 
 const PUBLIC_NAV_LINKS = [
-  { href: "/features", label: "Features" },
-  { href: "/about", label: "About" },
-  { href: "/privacy", label: "Privacy" },
+  { id: "features", href: "/#features", label: "Features" },
+  { id: "about", href: "/#about", label: "About" },
+  { id: "privacy", href: "/#privacy", label: "Privacy" },
 ] as const;
 
 interface PublicHeaderProps {
@@ -22,6 +22,18 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isLanding = pathname === "/";
+
+  function handleSectionClick(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: "top" | "features" | "about" | "privacy"
+  ) {
+    setMobileMenuOpen(false);
+    if (!isLanding) return;
+    e.preventDefault();
+    window.dispatchEvent(
+      new CustomEvent("stylo:scroll-section", { detail: { section: sectionId } })
+    );
+  }
 
   return (
     <header
@@ -38,28 +50,29 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
           <Link
             href="/"
             className="font-editorial text-2xl font-semibold tracking-tight"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={(e) => handleSectionClick(e, "top")}
           >
             stylo.
           </Link>
         </div>
 
-        {/* Center: minimal wide-tracked nav links (exact Scrolltide House cadence on /) */}
+        {/* Center: minimal wide-tracked nav links that scroll smoothly on home page */}
         <nav
           aria-label="Primary"
           className="hidden items-center justify-center gap-8 md:flex"
         >
           {PUBLIC_NAV_LINKS.map((link) => (
             <Link
-              key={link.href}
+              key={link.id}
               href={link.href}
+              onClick={(e) => handleSectionClick(e, link.id)}
               className={cn(
                 "transition-opacity hover:opacity-100",
                 isLanding
                   ? "text-[11px] font-medium uppercase tracking-[0.2em] text-white/80 hover:text-white"
                   : cn(
                       "text-sm font-medium",
-                      pathname === link.href ? "opacity-100" : "opacity-70"
+                      pathname === `/${link.id}` ? "opacity-100" : "opacity-70"
                     )
               )}
             >
@@ -68,7 +81,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
           ))}
         </nav>
 
-        {/* Right: Sign in + Warm Champagne CTA on landing (or Burgundy pill on inner light pages) */}
+        {/* Right: Sign in + Warm Champagne CTA on landing */}
         <div className="hidden items-center justify-end gap-5 md:flex">
           {isAuthenticated ? (
             <Link
@@ -146,14 +159,14 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
           <div className="flex flex-col space-y-2">
             {PUBLIC_NAV_LINKS.map((link) => (
               <Link
-                key={link.href}
+                key={link.id}
                 href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={(e) => handleSectionClick(e, link.id)}
                 className={cn(
                   "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isLanding
                     ? "text-white/80 hover:bg-white/10 hover:text-white"
-                    : pathname === link.href
+                    : pathname === `/${link.id}`
                       ? "bg-muted text-foreground"
                       : "text-muted-foreground hover:bg-muted"
                 )}

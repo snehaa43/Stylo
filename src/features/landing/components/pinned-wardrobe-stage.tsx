@@ -18,7 +18,7 @@ interface PinnedWardrobeStageProps {
 }
 
 const STAGE_CAPTIONS = [
-  "01 · WHITE RIBBED TANK",
+  "01 · WHITE CREW-NECK T-SHIRT",
   "02 · + WIDE-LEG JEANS & BELT",
   "03 · + ESPRESSO CARDIGAN & NECKLACE",
   "04 · + LEATHER BAG & TAUPE SNEAKERS",
@@ -28,10 +28,10 @@ const STAGE_CAPTIONS = [
 /**
  * Desktop sticky centerpiece stage that assembles the user's exact final outfit
  * garment-by-garment across all 5 scroll chapters:
- *   01 -> White Ribbed Square-Neck Tank floats centered
- *   02 -> Wide-Leg Medium-Wash Jeans glide up + Espresso Leather Belt snaps onto waist
- *   03 -> Chunky Dark Chocolate Ribbed Cardigan sweeps over tank + Silver Butterfly Necklace settles at neckline
- *   04 -> Chocolate Leather Shoulder Bag glides onto shoulder + Cream & Taupe Suede Sneakers tuck beneath denim cuffs
+ *   01 -> White crew-neck t-shirt floats centered
+ *   02 -> Wide-leg medium-wash jeans glide up + espresso leather belt snaps onto waist
+ *   03 -> Chunky dark chocolate ribbed cardigan sweeps over tee + silver butterfly necklace settles at neckline
+ *   04 -> Chocolate leather shoulder bag glides onto shoulder + cream & taupe suede sneakers tuck beneath denim cuffs
  *   05 -> Seamless cross-resolve into the exact uploaded final outfit cutout over a subtle oxblood & brass glow
  *
  * Lives strictly inside the unobstructed center runway lane on `lg+` so text in
@@ -58,16 +58,16 @@ export function PinnedWardrobeStage({
     [1.03, 0.99, 0.99, 0.99, 1.03, 1.03]
   );
 
-  // Ch 01 -> 02: White ribbed tank begins centered & hero-scaled, then settles into upper torso
-  const tankY = useTransform(progress, [0, 0.12, 0.24], [150, 125, 0]);
-  const tankScale = useTransform(progress, [0, 0.12, 0.24], [1.75, 1.62, 1]);
+  // Ch 01 -> 02: White crew-neck t-shirt begins centered & hero-scaled, then settles into upper torso
+  const topY = useTransform(progress, [0, 0.12, 0.24], [145, 118, 0]);
+  const topScale = useTransform(progress, [0, 0.12, 0.24], [1.55, 1.42, 1]);
 
-  // Ch 02: Wide-leg medium-wash jeans glide smoothly up beneath the white tank
+  // Ch 02: Wide-leg medium-wash jeans glide smoothly up beneath the t-shirt
   const jeansY = useTransform(progress, [0.13, 0.25], [220, 0]);
   const jeansOpacity = useTransform(progress, [0.13, 0.22], [0, 1]);
 
   // Ch 02: Espresso leather belt snaps cleanly onto the jeans waistband
-  const beltScale = useTransform(progress, [0.16, 0.23], [0.65, 1]);
+  const beltScale = useTransform(progress, [0.16, 0.23], [0.72, 1]);
   const beltOpacity = useTransform(progress, [0.16, 0.23], [0, 1]);
 
   // Ch 03: Chunky espresso ribbed cardigan sweeps down over the tank (open front reveals tank)
@@ -161,7 +161,7 @@ export function PinnedWardrobeStage({
                   ? { opacity: 1 }
                   : { y: sneakersY, opacity: sneakersOpacity }
               }
-              className="absolute left-1/2 top-[83.5%] z-[5] h-[12%] w-[33%] -translate-x-1/2"
+              className="absolute left-1/2 top-[82.8%] z-[5] h-[12.5%] w-[38%] -translate-x-1/2"
             >
               <Image
                 src="/images/landing/sneakers-taupe.png"
@@ -179,7 +179,7 @@ export function PinnedWardrobeStage({
                   ? { opacity: 1 }
                   : { y: jeansY, opacity: jeansOpacity }
               }
-              className="absolute left-1/2 top-[25%] z-10 h-[66.5%] w-[56%] -translate-x-1/2"
+              className="absolute left-1/2 top-[28.8%] z-10 h-[60%] w-[56%] -translate-x-1/2"
             >
               <Image
                 src="/images/landing/jeans-wide.png"
@@ -191,22 +191,22 @@ export function PinnedWardrobeStage({
               />
             </motion.div>
 
-            {/* LAYER 2 (Ch 01 — HERO BASE GARMENT): White Ribbed Square-Neck Tank */}
+            {/* LAYER 2 (Ch 01 — HERO BASE GARMENT): White Crew-Neck T-Shirt */}
             <motion.div
               style={
                 reduced
                   ? undefined
-                  : { y: tankY, scale: tankScale }
+                  : { y: topY, scale: topScale }
               }
-              className="absolute left-1/2 top-[7%] z-20 h-[20.5%] w-[32%] -translate-x-1/2"
+              className="absolute left-1/2 top-[5.5%] z-20 h-[28.5%] w-[50%] -translate-x-1/2"
             >
               <Image
-                src="/images/landing/tank.png"
-                alt="White fine-ribbed square-neck cropped tank top"
+                src="/images/landing/tshirt.png"
+                alt="White crew-neck cotton t-shirt"
                 fill
                 sizes="220px"
                 priority
-                className="object-contain drop-shadow-[0_16px_24px_rgba(24,18,14,0.22)]"
+                className="object-contain drop-shadow-[0_16px_24px_rgba(24,18,14,0.2)]"
               />
             </motion.div>
 
@@ -217,7 +217,7 @@ export function PinnedWardrobeStage({
                   ? { opacity: 1 }
                   : { scale: beltScale, opacity: beltOpacity }
               }
-              className="absolute left-1/2 top-[25.1%] z-30 h-[4.8%] w-[24.5%] -translate-x-1/2"
+              className="absolute left-1/2 top-[30.8%] z-30 h-[4.6%] w-[28%] -translate-x-1/2"
             >
               <Image
                 src="/images/landing/belt.png"
@@ -235,7 +235,7 @@ export function PinnedWardrobeStage({
                   ? { opacity: 1 }
                   : { y: cardiganY, opacity: cardiganOpacity, scale: cardiganScale }
               }
-              className="absolute left-1/2 top-[4%] z-40 h-[37.5%] w-[70%] -translate-x-1/2"
+              className="absolute left-1/2 top-[2.5%] z-40 h-[39%] w-[74%] -translate-x-1/2"
             >
               <Image
                 src="/images/landing/cardigan.png"
@@ -253,7 +253,7 @@ export function PinnedWardrobeStage({
                   ? { opacity: 1 }
                   : { y: necklaceY, opacity: necklaceOpacity }
               }
-              className="absolute left-1/2 top-[5.8%] z-[45] h-[8.5%] w-[11.5%] -translate-x-1/2"
+              className="absolute left-1/2 top-[10.2%] z-[45] h-[7.5%] w-[10.5%] -translate-x-1/2"
             >
               <Image
                 src="/images/landing/necklace.png"
@@ -271,7 +271,7 @@ export function PinnedWardrobeStage({
                   ? { opacity: 1 }
                   : { x: bagX, opacity: bagOpacity }
               }
-              className="absolute left-[54.5%] top-[4.8%] z-[48] h-[24.5%] w-[24%]"
+              className="absolute left-[55.5%] top-[6.5%] z-[48] h-[23%] w-[24%]"
             >
               <Image
                 src="/images/landing/bag.png"
@@ -292,13 +292,13 @@ export function PinnedWardrobeStage({
                 ? { opacity: 1 }
                 : { opacity: finalOutfitOpacity }
             }
-            className="absolute left-1/2 top-[4.5%] z-50 h-[90.5%] w-[78%] -translate-x-1/2"
+            className="absolute left-1/2 top-[3.5%] z-50 h-[92%] w-[82%] -translate-x-1/2"
           >
             <Image
               src="/images/landing/outfit-final.png"
-              alt="Complete styled outfit with white ribbed tank, wide-leg blue jeans, espresso belt, chunky chocolate cardigan, silver butterfly necklace, brown leather shoulder bag, and cream taupe sneakers"
+              alt="Complete styled outfit with white t-shirt, wide-leg blue jeans, espresso belt, chunky chocolate cardigan, silver butterfly necklace, brown leather shoulder bag, and cream taupe sneakers"
               fill
-              sizes="300px"
+              sizes="320px"
               priority
               className="object-contain drop-shadow-[0_26px_36px_rgba(8,6,6,0.52)]"
             />
@@ -345,38 +345,38 @@ export function PinnedWardrobeStage({
  */
 export function MobileOutfitPreview({ stage }: { stage: 0 | 1 | 2 | 3 | 4 }) {
   return (
-    <div className="relative mx-auto my-6 h-[300px] w-[230px] sm:h-[350px] sm:w-[265px] lg:hidden">
+    <div className="relative mx-auto my-6 h-[320px] w-[240px] sm:h-[360px] sm:w-[270px] lg:hidden">
       <div
         aria-hidden="true"
         className="absolute bottom-2 left-1/2 h-6 w-[56%] -translate-x-1/2 rounded-full bg-black/25 blur-lg"
       />
 
       {stage === 4 ? (
-        <div className="absolute left-1/2 top-[4%] z-30 h-[91%] w-[80%] -translate-x-1/2">
+        <div className="absolute left-1/2 top-[3.5%] z-30 h-[92%] w-[82%] -translate-x-1/2">
           <Image
             src="/images/landing/outfit-final.png"
             alt="Complete styled outfit"
             fill
-            sizes="210px"
+            sizes="220px"
             className="object-contain drop-shadow-[0_18px_26px_rgba(8,6,6,0.45)]"
           />
         </div>
       ) : (
         <>
           {stage >= 3 ? (
-            <div className="absolute left-1/2 top-[83.5%] z-[5] h-[12%] w-[33%] -translate-x-1/2">
+            <div className="absolute left-1/2 top-[82.8%] z-[5] h-[12.5%] w-[38%] -translate-x-1/2">
               <Image
                 src="/images/landing/sneakers-taupe.png"
                 alt="Cream and taupe suede sneakers"
                 fill
-                sizes="90px"
+                sizes="100px"
                 className="object-contain drop-shadow-md"
               />
             </div>
           ) : null}
 
           {stage >= 1 ? (
-            <div className="absolute left-1/2 top-[25%] z-10 h-[66.5%] w-[56%] -translate-x-1/2">
+            <div className="absolute left-1/2 top-[28.8%] z-10 h-[60%] w-[56%] -translate-x-1/2">
               <Image
                 src="/images/landing/jeans-wide.png"
                 alt="High-waisted wide-leg blue denim jeans"
@@ -390,20 +390,20 @@ export function MobileOutfitPreview({ stage }: { stage: 0 | 1 | 2 | 3 | 4 }) {
           <div
             className={cn(
               "absolute left-1/2 z-20 -translate-x-1/2",
-              stage === 0 ? "top-[20%] h-[58%] w-[64%]" : "top-[7%] h-[20.5%] w-[32%]"
+              stage === 0 ? "top-[18%] h-[52%] w-[72%]" : "top-[5.5%] h-[28.5%] w-[50%]"
             )}
           >
             <Image
-              src="/images/landing/tank.png"
-              alt="White ribbed square-neck tank top"
+              src="/images/landing/tshirt.png"
+              alt="White crew-neck t-shirt"
               fill
-              sizes="160px"
-              className="object-contain drop-shadow-[0_14px_20px_rgba(24,18,14,0.22)]"
+              sizes="170px"
+              className="object-contain drop-shadow-[0_14px_20px_rgba(24,18,14,0.2)]"
             />
           </div>
 
           {stage >= 1 ? (
-            <div className="absolute left-1/2 top-[25.1%] z-30 h-[4.8%] w-[24.5%] -translate-x-1/2">
+            <div className="absolute left-1/2 top-[30.8%] z-30 h-[4.6%] w-[28%] -translate-x-1/2">
               <Image
                 src="/images/landing/belt.png"
                 alt="Espresso leather belt"
@@ -416,7 +416,7 @@ export function MobileOutfitPreview({ stage }: { stage: 0 | 1 | 2 | 3 | 4 }) {
 
           {stage >= 2 ? (
             <>
-              <div className="absolute left-1/2 top-[4%] z-40 h-[37.5%] w-[70%] -translate-x-1/2">
+              <div className="absolute left-1/2 top-[2.5%] z-40 h-[39%] w-[74%] -translate-x-1/2">
                 <Image
                   src="/images/landing/cardigan.png"
                   alt="Chunky dark chocolate ribbed cardigan"
@@ -425,7 +425,7 @@ export function MobileOutfitPreview({ stage }: { stage: 0 | 1 | 2 | 3 | 4 }) {
                   className="object-contain drop-shadow-[0_18px_24px_rgba(10,8,8,0.4)]"
                 />
               </div>
-              <div className="absolute left-1/2 top-[5.8%] z-[45] h-[8.5%] w-[11.5%] -translate-x-1/2">
+              <div className="absolute left-1/2 top-[10.2%] z-[45] h-[7.5%] w-[10.5%] -translate-x-1/2">
                 <Image
                   src="/images/landing/necklace.png"
                   alt="Silver butterfly pendant necklace"
@@ -438,7 +438,7 @@ export function MobileOutfitPreview({ stage }: { stage: 0 | 1 | 2 | 3 | 4 }) {
           ) : null}
 
           {stage >= 3 ? (
-            <div className="absolute left-[54.5%] top-[4.8%] z-[48] h-[24.5%] w-[24%]">
+            <div className="absolute left-[55.5%] top-[6.5%] z-[48] h-[23%] w-[24%]">
               <Image
                 src="/images/landing/bag.png"
                 alt="Chocolate brown leather shoulder bag"

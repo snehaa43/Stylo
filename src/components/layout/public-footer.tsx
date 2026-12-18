@@ -1,6 +1,23 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export function PublicFooter() {
+  const pathname = usePathname();
+  const isLanding = pathname === "/";
+
+  function handleSectionClick(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: "top" | "features" | "about" | "privacy"
+  ) {
+    if (!isLanding) return;
+    e.preventDefault();
+    window.dispatchEvent(
+      new CustomEvent("stylo:scroll-section", { detail: { section: sectionId } })
+    );
+  }
+
   return (
     <footer className="border-t border-white/10 bg-[#070606] text-white">
       <div className="mx-auto max-w-6xl px-6 py-12 sm:px-10 lg:px-14">
@@ -8,6 +25,7 @@ export function PublicFooter() {
           <div className="space-y-3 sm:col-span-2">
             <Link
               href="/"
+              onClick={(e) => handleSectionClick(e, "top")}
               className="font-editorial text-2xl font-semibold tracking-tight text-white"
             >
               stylo.
@@ -25,12 +43,20 @@ export function PublicFooter() {
             </h2>
             <ul className="space-y-2 text-sm text-white/65">
               <li>
-                <Link href="/features" className="hover:text-white">
+                <Link
+                  href="/#features"
+                  onClick={(e) => handleSectionClick(e, "features")}
+                  className="hover:text-white"
+                >
                   Features
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-white">
+                <Link
+                  href="/#about"
+                  onClick={(e) => handleSectionClick(e, "about")}
+                  className="hover:text-white"
+                >
                   About Stylo
                 </Link>
               </li>
@@ -56,7 +82,11 @@ export function PublicFooter() {
             </h2>
             <ul className="space-y-2 text-sm text-white/65">
               <li>
-                <Link href="/privacy" className="hover:text-white">
+                <Link
+                  href="/#privacy"
+                  onClick={(e) => handleSectionClick(e, "privacy")}
+                  className="hover:text-white"
+                >
                   Privacy Policy (Draft)
                 </Link>
               </li>
