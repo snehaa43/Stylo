@@ -267,26 +267,37 @@ export function WalkInWardrobeHero({
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/20" />
           <div className="relative z-10 mx-auto w-full max-w-7xl">
-            <div className="max-w-md space-y-5">
+            <div className="max-w-lg space-y-5">
               <div className="inline-flex items-center rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5">
                 <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#EBE1CC]">
-                  Your Private Atelier
+                  Personal AI Stylist
                 </span>
               </div>
               <h1 className="font-sans text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
-                A Walk-In Closet,
+                Your Style,
                 <br />
-                One Scroll Away
+                Decided for You
               </h1>
-              <h2 className="text-base font-medium text-white/90">
-                Your wardrobe. Your lifestyle. Your personal stylist.
-              </h2>
+              <p className="max-w-md text-base font-medium leading-relaxed text-white/90">
+                Your personal AI-powered stylist that turns everyday outfit
+                decisions into effortless style.
+              </p>
+              <p className="max-w-md text-sm leading-relaxed text-white/75">
+                Stylo learns your Style DNA and builds outfits from the clothes
+                you already own, tailored to your weather, occasion, and plans.
+              </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   href={primaryHref}
                   className="inline-flex items-center rounded-full bg-[#EBE1CC] px-6 py-3 text-xs font-semibold text-[#141210]"
                 >
                   {isAuthenticated ? "Open Dashboard" : "Create your account"}
+                </Link>
+                <Link
+                  href="/features"
+                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/30 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
+                >
+                  Explore features
                 </Link>
               </div>
             </div>
@@ -296,10 +307,10 @@ export function WalkInWardrobeHero({
         <section className="mx-auto max-w-6xl space-y-16 px-6 py-20 sm:px-10">
           <div id="features" className="scroll-mt-24 space-y-4">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
-              01 · Features
+              Features
             </p>
             <h2 className="text-3xl font-semibold">
-              Everything your closet was missing.
+              Everything your wardrobe needs, in one place.
             </h2>
             <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-2">
               {FEATURE_HIGHLIGHTS.map((item) => (
@@ -315,24 +326,24 @@ export function WalkInWardrobeHero({
 
           <div id="about" className="scroll-mt-24 space-y-3">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
-              02 · About Stylo
+              About Stylo
             </p>
             <h2 className="text-3xl font-semibold">
-              Understanding both the person and the closet.
+              Built around you and your wardrobe.
             </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-white/75">
-              Stylo helps you decide what to wear, make better use of the
-              clothes you already own, and shop with intention — built from day
-              one for Indian and global wardrobes.
+              Stylo helps you decide what to wear, make better use of the clothes
+              you already own, and shop with intention—built from day one for
+              Indian and global wardrobes.
             </p>
           </div>
 
           <div id="privacy" className="scroll-mt-24 space-y-4">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
-              03 · Privacy &amp; Control
+              Privacy &amp; Control
             </p>
             <h2 className="text-3xl font-semibold">
-              Your wardrobe stays strictly yours.
+              Your wardrobe stays private and yours.
             </h2>
             <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-3">
               {PRIVACY_PILLARS.map((item) => (
@@ -460,7 +471,7 @@ export function WalkInWardrobeHero({
           <motion.div
             aria-hidden="true"
             style={{ opacity: aboutOpacity }}
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-full bg-gradient-to-l from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
           />
           <motion.div
             aria-hidden="true"
@@ -475,26 +486,27 @@ export function WalkInWardrobeHero({
             style={{ opacity: heroOpacity, y: heroY }}
             className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center px-6 sm:px-10 lg:px-14"
           >
-            <div className="pointer-events-auto max-w-md translate-y-4 space-y-5">
+            <div className="pointer-events-auto max-w-lg space-y-5">
               <div className="inline-flex items-center rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 backdrop-blur-md">
                 <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#EBE1CC]">
-                  Your Private Atelier
+                  Personal AI Stylist
                 </span>
               </div>
 
               <h1 className="font-sans text-4xl font-semibold leading-[1.04] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.5rem]">
-                A Walk-In Closet,
+                Your Style,
                 <br />
-                One Scroll Away
+                Decided for You
               </h1>
 
-              <h2 className="text-sm font-medium leading-relaxed text-white/90 sm:text-base">
-                Your wardrobe. Your lifestyle. Your personal stylist.
-              </h2>
+              <p className="max-w-md text-sm font-medium leading-relaxed text-white/90 sm:text-base">
+                Your personal AI-powered stylist that turns everyday outfit
+                decisions into effortless style.
+              </p>
 
-              <p className="max-w-sm text-sm leading-relaxed text-white/75">
-                Step through your digital wardrobe — discover what Stylo builds
-                for your closet, our vision, and how your data stays private.
+              <p className="max-w-md text-sm leading-relaxed text-white/75">
+                Stylo learns your Style DNA and builds outfits from the clothes
+                you already own, tailored to your weather, occasion, and plans.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -504,13 +516,12 @@ export function WalkInWardrobeHero({
                 >
                   {isAuthenticated ? "Open Dashboard" : "Create your account"}
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("features")}
+                <Link
+                  href="/features"
                   className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/30 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
                 >
                   Explore features
-                </button>
+                </Link>
               </div>
             </div>
           </motion.div>
@@ -540,14 +551,14 @@ export function WalkInWardrobeHero({
               <div className="inline-flex items-center gap-2 text-[#EBE1CC]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
-                  01 · Features
+                  Features
                 </span>
               </div>
 
               <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
-                Everything your closet
+                Everything your wardrobe
                 <br />
-                was missing.
+                needs, in one place.
               </h2>
 
               <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-2">
@@ -581,24 +592,24 @@ export function WalkInWardrobeHero({
               ================================================================= */}
           <motion.div
             style={{ opacity: aboutOpacity, y: aboutY }}
-            className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-end px-6 sm:px-10 lg:px-14"
+            className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14"
           >
             <div className="pointer-events-auto max-w-lg space-y-6">
               <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
-                02 · About Stylo
+                About Stylo
               </p>
 
               <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
-                Understanding both the
+                Built around you
                 <br />
-                person and their wardrobe.
+                and your wardrobe.
               </h2>
 
-              <p className="text-sm leading-relaxed text-white/82 sm:text-base">
-                Stylo is a personal fashion companion built to help you decide
-                what to wear, make better use of clothes you already own, and
-                make more intentional shopping choices — without pushing
-                unnecessary purchases or generic advice.
+              <p className="max-w-md text-sm leading-relaxed text-white/82 sm:text-base">
+                Stylo is a personal fashion companion that helps you decide
+                what to wear, make better use of the clothes you already own,
+                and shop with intention—without generic advice or unnecessary
+                purchases.
               </p>
 
               <div className="grid gap-x-8 gap-y-4 border-t border-white/15 pt-5 sm:grid-cols-2">
@@ -644,13 +655,13 @@ export function WalkInWardrobeHero({
           >
             <div className="pointer-events-auto max-w-lg space-y-6">
               <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
-                03 · Privacy &amp; Control
+                Privacy &amp; Control
               </p>
 
               <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
                 Your wardrobe stays
                 <br />
-                strictly yours.
+                private and yours.
               </h2>
 
               <div className="space-y-4 border-t border-white/15 pt-5">
@@ -700,7 +711,7 @@ export function WalkInWardrobeHero({
         <div className="mx-auto flex max-w-2xl flex-col items-center space-y-6">
           <div className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5">
             <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#EBE1CC]">
-              Stylo · Personal Fashion Companion
+              Stylo · Your Personal AI Stylist
             </span>
           </div>
 
