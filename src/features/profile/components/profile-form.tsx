@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
+  GENDER_OPTIONS,
+  REFERRAL_SOURCE_OPTIONS,
   profileFormSchema,
   type ProfileFormInput,
 } from "@/lib/validations/profile";
@@ -18,9 +20,16 @@ import { updateProfileAction } from "@/features/profile/actions";
 interface ProfileFormProps {
   email: string;
   initialName: string;
+  initialAge: string;
+  initialCity: string;
+  initialGender: string;
+  initialReferralSource: string;
   initialAvatarUrl: string;
   initialBudget: string;
 }
+
+const SELECT_CLASS =
+  "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive";
 
 function initialsFromText(text: string): string {
   const parts = text.trim().split(/\s+/).filter(Boolean);
@@ -32,6 +41,10 @@ function initialsFromText(text: string): string {
 export function ProfileForm({
   email,
   initialName,
+  initialAge,
+  initialCity,
+  initialGender,
+  initialReferralSource,
   initialAvatarUrl,
   initialBudget,
 }: ProfileFormProps) {
@@ -45,11 +58,16 @@ export function ProfileForm({
     register,
     handleSubmit,
     watch,
+    reset,
     formState: { errors, isDirty },
   } = useForm<ProfileFormInput>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       name: initialName,
+      age: initialAge,
+      city: initialCity,
+      gender: initialGender,
+      referralSource: initialReferralSource,
       avatarUrl: initialAvatarUrl,
       budget: initialBudget,
     },
@@ -57,6 +75,7 @@ export function ProfileForm({
 
   const watchedName = watch("name");
   const watchedAvatar = watch("avatarUrl");
+  const watchedCity = watch("city");
 
   function onSubmit(values: ProfileFormInput) {
     setFeedback(null);
@@ -66,6 +85,9 @@ export function ProfileForm({
         type: result.status,
         message: result.message,
       });
+      if (result.status === "success") {
+        reset(values);
+      }
     });
   }
 
@@ -92,18 +114,20 @@ export function ProfileForm({
           <p className="truncate text-sm font-semibold text-foreground">
             {watchedName?.trim() || "Your name"}
           </p>
-          <p className="truncate text-xs text-muted-foreground">{email}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {watchedCity?.trim() ? `${email} · ${watchedCity.trim()}` : email}
+          </p>
         </div>
       </div>
 
       <div className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="profile-name">Display name</Label>
+          <Label htmlFor="profile-name">Full name</Label>
           <Input
             id="profile-name"
             type="text"
             autoComplete="name"
-            placeholder="Aanya Sharma"
+            placeholder="e.g. Aanya Sharma"
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "profile-name-error" : undefined}
             {...register("name")}
@@ -115,6 +139,131 @@ export function ProfileForm({
               role="alert"
             >
               {errors.name.message}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="profile-age">
+              Age{" "}
+              <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            <Input
+              id="profile-age"
+              type="number"
+              inputMode="numeric"
+              min="13"
+              max="120"
+              step="1"
+              placeholder="e.g. 22"
+              aria-invalid={Boolean(errors.age)}
+              aria-describedby={errors.age ? "profile-age-error" : undefined}
+              {...register("age")}
+            />
+            {errors.age ? (
+              <p
+                id="profile-age-error"
+                className="text-xs text-destructive"
+                role="alert"
+              >
+                {errors.age.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="profile-gender">
+              Gender{" "}
+              <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
+            <select
+              id="profile-gender"
+              className={SELECT_CLASS}
+              aria-invalid={Boolean(errors.gender)}
+              aria-describedby={
+                errors.gender ? "profile-gender-error" : undefined
+              }
+              {...register("gender")}
+            >
+              <option value="">Select gender</option>
+              {GENDER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            {errors.gender ? (
+              <p
+                id="profile-gender-error"
+                className="text-xs text-destructive"
+                role="alert"
+              >
+                {errors.gender.message}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="profile-city">
+            City{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Input
+            id="profile-city"
+            type="text"
+            autoComplete="address-level2"
+            placeholder="e.g. Bengaluru, Mumbai, Delhi"
+            aria-invalid={Boolean(errors.city)}
+            aria-describedby={
+              errors.city ? "profile-city-error" : "profile-city-hint"
+            }
+            {...register("city")}
+          />
+          {errors.city ? (
+            <p
+              id="profile-city-error"
+              className="text-xs text-destructive"
+              role="alert"
+            >
+              {errors.city.message}
+            </p>
+          ) : (
+            <p id="profile-city-hint" className="text-xs text-muted-foreground">
+              Helps personalize local weather context and seasonal outfit advice.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="profile-referral">
+            How did you come to know about Stylo?{" "}
+            <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <select
+            id="profile-referral"
+            className={SELECT_CLASS}
+            aria-invalid={Boolean(errors.referralSource)}
+            aria-describedby={
+              errors.referralSource ? "profile-referral-error" : undefined
+            }
+            {...register("referralSource")}
+          >
+            <option value="">Select an option</option>
+            {REFERRAL_SOURCE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {errors.referralSource ? (
+            <p
+              id="profile-referral-error"
+              className="text-xs text-destructive"
+              role="alert"
+            >
+              {errors.referralSource.message}
             </p>
           ) : null}
         </div>
@@ -144,8 +293,7 @@ export function ProfileForm({
             </p>
           ) : (
             <p id="profile-avatar-hint" className="text-xs text-muted-foreground">
-              Leave blank to use your initials placeholder. Direct image upload
-              arrives with Supabase Storage in Phase 3.
+              Leave blank to display your initials placeholder.
             </p>
           )}
         </div>
@@ -178,8 +326,8 @@ export function ProfileForm({
             </p>
           ) : (
             <p id="profile-budget-hint" className="text-xs text-muted-foreground">
-              Stored as a numeric amount for future Smart Buy budget checks
-              (Phase 6). Leave blank if you prefer not to set one now.
+              Used for Smart Buy budget comparisons. Leave blank if you prefer
+              not to set one.
             </p>
           )}
         </div>

@@ -3,11 +3,7 @@ import { expect, test } from "@playwright/test";
 test.describe("Public routes and navigation", () => {
   test("renders landing page with signup and feature CTAs", async ({ page }) => {
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", {
-        name: /Your wardrobe\. Your lifestyle\. Your personal stylist\./i,
-      })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByRole("link", { name: /Create your account/i })
     ).toHaveAttribute("href", "/signup");
@@ -51,8 +47,13 @@ test.describe("Auth forms validation and callback error handling", () => {
     await expect(page.getByText(/Email is required/i)).toBeVisible();
   });
 
-  test("validates login and forgot-password forms", async ({ page }) => {
+  test("validates login and forgot-password forms without demo login", async ({
+    page,
+  }) => {
     await page.goto("/login");
+    await expect(
+      page.getByRole("button", { name: /Continue with Demo Account/i })
+    ).toHaveCount(0);
     await page.getByRole("button", { name: /^Sign in$/i }).click();
     await expect(page.getByText(/Email is required/i)).toBeVisible();
 

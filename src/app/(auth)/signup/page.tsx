@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/card";
 import { getAuthenticatedUser } from "@/features/authentication/queries";
 import { SignupForm } from "@/features/authentication/components/signup-form";
-import { isDemoModeEnabled } from "@/lib/auth/demo";
 
 export const metadata: Metadata = {
   title: "Create account",
@@ -33,7 +32,7 @@ export default async function SignupPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <SignupForm showDemoLogin={isDemoModeEnabled()} />
+        <SignupForm />
       </CardContent>
     </Card>
   );

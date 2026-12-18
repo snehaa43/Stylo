@@ -13,6 +13,10 @@ export type Database = {
         Row: {
           id: string;
           name: string | null;
+          age: number | null;
+          city: string | null;
+          gender: string | null;
+          referral_source: string | null;
           avatar_url: string | null;
           budget: number | null;
           created_at: string;
@@ -21,6 +25,10 @@ export type Database = {
         Insert: {
           id: string;
           name?: string | null;
+          age?: number | null;
+          city?: string | null;
+          gender?: string | null;
+          referral_source?: string | null;
           avatar_url?: string | null;
           budget?: number | null;
           created_at?: string;
@@ -29,6 +37,10 @@ export type Database = {
         Update: {
           id?: string;
           name?: string | null;
+          age?: number | null;
+          city?: string | null;
+          gender?: string | null;
+          referral_source?: string | null;
           avatar_url?: string | null;
           budget?: number | null;
           created_at?: string;

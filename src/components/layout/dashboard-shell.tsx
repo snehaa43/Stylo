@@ -71,7 +71,6 @@ interface DashboardShellProps {
   email: string;
   avatarUrl: string | null;
   initials: string;
-  isDemo?: boolean;
   children: React.ReactNode;
 }
 
@@ -119,7 +118,6 @@ export function DashboardShell({
   email,
   avatarUrl,
   initials,
-  isDemo = false,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -293,17 +291,6 @@ export function DashboardShell({
             </div>
           </Link>
         </header>
-
-        {isDemo ? (
-          <div
-            role="status"
-            className="border-b border-border bg-[var(--pastel-blush)]/75 px-4 py-2 text-center text-xs text-[var(--pastel-blush-foreground)] sm:px-6"
-          >
-            <strong>Local Demo Mode</strong> — Previewing Stylo without
-            Supabase. Profile edits stay in a temporary browser cookie and demo
-            mode is disabled in production.
-          </div>
-        ) : null}
 
         <main
           id="dashboard-main"

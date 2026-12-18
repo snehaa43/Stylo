@@ -28,7 +28,6 @@ export default async function DashboardLayout({
       email={session.user.email ?? ""}
       avatarUrl={session.profile?.avatar_url ?? null}
       initials={initials}
-      isDemo={session.isDemo}
     >
       {children}
     </DashboardShell>

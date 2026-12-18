@@ -62,20 +62,32 @@ describe("Profile validation schema", () => {
   it("accepts valid profile data and normalizes optional fields", () => {
     const parsed = profileFormSchema.parse({
       name: "  Rohan Verma  ",
+      age: "24",
+      city: "  Pune  ",
+      gender: "man",
+      referralSource: "friend_or_family",
       avatarUrl: "",
       budget: "4500.5",
     });
 
     expect(normalizeProfileInput(parsed)).toEqual({
       name: "Rohan Verma",
+      age: 24,
+      city: "Pune",
+      gender: "man",
+      referral_source: "friend_or_family",
       avatar_url: null,
       budget: 4500.5,
     });
   });
 
-  it("rejects unsafe avatar URLs and negative budgets", () => {
+  it("rejects unsafe avatar URLs, invalid age/select options, and negative budgets", () => {
     const xssAvatar = profileFormSchema.safeParse({
       name: "Rohan Verma",
+      age: "",
+      city: "",
+      gender: "",
+      referralSource: "",
       avatarUrl: "javascript:alert(1)",
       budget: "",
     });
@@ -83,10 +95,36 @@ describe("Profile validation schema", () => {
 
     const negativeBudget = profileFormSchema.safeParse({
       name: "Rohan Verma",
+      age: "",
+      city: "",
+      gender: "",
+      referralSource: "",
       avatarUrl: "https://example.com/avatar.png",
       budget: "-500",
     });
     expect(negativeBudget.success).toBe(false);
+
+    const invalidAge = profileFormSchema.safeParse({
+      name: "Rohan Verma",
+      age: "9",
+      city: "",
+      gender: "",
+      referralSource: "",
+      avatarUrl: "",
+      budget: "",
+    });
+    expect(invalidAge.success).toBe(false);
+
+    const invalidReferral = profileFormSchema.safeParse({
+      name: "Rohan Verma",
+      age: "22",
+      city: "Mumbai",
+      gender: "invalid_gender",
+      referralSource: "unknown_source",
+      avatarUrl: "",
+      budget: "",
+    });
+    expect(invalidReferral.success).toBe(false);
   });
 });
 

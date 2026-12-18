@@ -15,7 +15,6 @@ Follow these steps **in order**. None of the external cloud projects, OAuth clie
 | `GEMINI_API_KEY` | **SECRET (server-only)** | `src/lib/gemini/service.ts` | Dev, Preview, Production |
 | `GEMINI_MODEL` | Server config | `src/lib/gemini/service.ts` | Dev, Preview, Production (verify current model name in Step 6) |
 | `WEATHER_API_KEY` | **SECRET (server-only)** | `src/lib/weather/provider.ts` (`/api/weather`) | Optional (recommended for Phase 5 weather styling) |
-| `ENABLE_DEMO_LOGIN` | Server config | `src/lib/auth/demo-session.ts` | Dev only (`false` or unset in Production; hard-disabled when `VERCEL_ENV=production`) |
 | `SUPABASE_TEST_URL` / `SUPABASE_TEST_ANON_KEY` / `SUPABASE_TEST_SERVICE_ROLE_KEY` | **SECRET (CI/local test only)** | `tests/integration/supabase-rls.live.test.ts` | Optional (dedicated dev/test project only — **never** production) |
 
 > **Security rule (PRD §12.1):** Never prefix `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, or `WEATHER_API_KEY` with `NEXT_PUBLIC_`, and never commit `.env.local`.
@@ -73,6 +72,7 @@ Follow these steps **in order**. None of the external cloud projects, OAuth clie
   1. `supabase/migrations/20261215000001_create_profiles.sql`
   2. `supabase/migrations/20261215000002_create_core_tables.sql`
   3. `supabase/migrations/20261215000003_create_storage_buckets.sql`
+  4. `supabase/migrations/20261218000001_add_profile_fields.sql`
 - **How to verify:**
   Run this query in Supabase **SQL Editor**:
   ```sql
@@ -164,7 +164,7 @@ Follow these steps **in order**. None of the external cloud projects, OAuth clie
        - `GEMINI_MODEL` (verified model ID)
        - `WEATHER_API_KEY` (secret)
      - **Production** (points to `stylo-prod` after migrations & Auth setup are applied to `stylo-prod`):
-       - Same keys pointing to `stylo-prod`! Never set `ENABLE_DEMO_LOGIN=true` in Production (it is also hard-blocked in code whenever `VERCEL_ENV=production`).
+       - Same keys pointing to `stylo-prod`.
   4. Deploy a **Preview** branch first, verify all flows, then promote to **Production**.
 - **How to verify:** Visit your preview URL, confirm landing page loads over HTTPS, and `/dashboard` redirects signed-out visitors to `/login`.
 
@@ -211,7 +211,7 @@ Follow these steps **in order**. None of the external cloud projects, OAuth clie
 | Symptom | Likely Cause | Fix |
 |---|---|---|
 | Google login redirects back to `/login?error=oauth_error` or `redirect_uri_mismatch` | Callback URL not whitelisted in Google Cloud or Supabase | Add `https://<project-ref>.supabase.co/auth/v1/callback` in Google Cloud Console and `https://<your-domain>/auth/callback` in Supabase **Auth → URL Configuration**. |
-| Supabase query returns empty array (`[]`) or `0 rows` unexpectedly | RLS is active and user is unauthenticated, or `user_id` doesn't match `auth.uid()` | Verify user is signed in (`supabase.auth.getUser()`), confirm all 3 migrations were applied, and verify `profiles` row exists for the user. |
+| Supabase query returns empty array (`[]`) or `0 rows` unexpectedly | RLS is active and user is unauthenticated, or `user_id` doesn't match `auth.uid()` | Verify user is signed in (`supabase.auth.getUser()`), confirm all 4 migrations were applied, and verify `profiles` row exists for the user. |
 | AI features always show fallback / "temporarily unavailable" | Missing `GEMINI_API_KEY`, invalid/deprecated `GEMINI_MODEL`, or quota exceeded | Check Vercel Runtime Logs for `errorCode`, verify `GEMINI_MODEL` against official Gemini docs, and check AI Studio quotas. |
 | Uploaded wardrobe images show broken/placeholder after upload | `stylo-media` bucket missing or storage RLS policy missing | Re-run `supabase/migrations/20261215000003_create_storage_buckets.sql` and verify the bucket is named `stylo-media` with `SELECT`/`INSERT` policies for `{auth.uid()}/`. |
 | `DELETE /api/account` returns HTTP 503 | `SUPABASE_SERVICE_ROLE_KEY` not set on server | Add `SUPABASE_SERVICE_ROLE_KEY` (non-`NEXT_PUBLIC_`) to `.env.local` / Vercel env vars. |

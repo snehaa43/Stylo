@@ -1,15 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
-import {
-  DEMO_PROFILE_COOKIE,
-  DEMO_SESSION_COOKIE,
-  getDemoCookieOptions,
-  isDemoSessionCookieValid,
-  parseDemoProfileCookie,
-  serializeDemoProfileCookie,
-} from "@/lib/auth/demo";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -25,12 +16,13 @@ export interface ProfileActionResult {
   profile?: Profile;
 }
 
+const PROFILE_SELECT_COLUMNS =
+  "id, name, age, city, gender, referral_source, avatar_url, budget, created_at, updated_at";
+
 /**
  * Updates the authenticated user's profile row in `public.profiles`.
  * Never accepts or trusts a user ID from client input; always derives `id`
  * from `supabase.auth.getUser()` on the server (PRD §6.5, §12.1).
- * In local demo mode (disabled in production), stores edits in an HTTP-only
- * cookie for UI preview without requiring Supabase.
  */
 export async function updateProfileAction(
   input: ProfileFormInput
@@ -45,23 +37,6 @@ export async function updateProfileAction(
   }
 
   const payload = normalizeProfileInput(parsed.data);
-
-  const cookieStore = await cookies();
-  if (isDemoSessionCookieValid(cookieStore.get(DEMO_SESSION_COOKIE)?.value)) {
-    const serialized = serializeDemoProfileCookie(payload);
-    cookieStore.set(DEMO_PROFILE_COOKIE, serialized, getDemoCookieOptions());
-    const updatedDemoProfile = parseDemoProfileCookie(serialized);
-
-    revalidatePath("/profile");
-    revalidatePath("/dashboard");
-
-    return {
-      status: "success",
-      message:
-        "Demo profile saved locally in your browser cookie (not persisted to Supabase).",
-      profile: updatedDemoProfile,
-    };
-  }
 
   if (!isSupabaseConfigured()) {
     return {
@@ -90,18 +65,23 @@ export async function updateProfileAction(
       {
         id: user.id,
         name: payload.name,
+        age: payload.age,
+        city: payload.city,
+        gender: payload.gender,
+        referral_source: payload.referral_source,
         avatar_url: payload.avatar_url,
         budget: payload.budget,
       },
       { onConflict: "id" }
     )
-    .select("id, name, avatar_url, budget, created_at, updated_at")
+    .select(PROFILE_SELECT_COLUMNS)
     .single();
 
   if (error || !data) {
     return {
       status: "error",
-      message: "We could not save your profile right now. Please try again.",
+      message:
+        "We could not save your profile right now. Make sure the latest database migration has been applied and try again.",
     };
   }
 
@@ -111,6 +91,79 @@ export async function updateProfileAction(
   return {
     status: "success",
     message: "Your profile has been saved.",
+    profile: data,
+  };
+}
+
+/**
+ * Updates only the authenticated user's optional monthly clothing budget
+ * without overwriting other personal profile fields (used during onboarding).
+ */
+export async function updateProfileBudgetAction(
+  budgetInput: string
+): Promise<ProfileActionResult> {
+  const trimmed = budgetInput.trim();
+  const parsedBudget =
+    trimmed === "" ? null : Math.round(Number(trimmed) * 100) / 100;
+
+  if (
+    parsedBudget !== null &&
+    (!Number.isFinite(parsedBudget) ||
+      parsedBudget < 0 ||
+      parsedBudget > 10_000_000)
+  ) {
+    return {
+      status: "error",
+      message: "Enter a valid non-negative budget amount.",
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      status: "error",
+      message:
+        "Database connection is not configured. Set Supabase environment variables first.",
+    };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      status: "error",
+      message: "You must be signed in to update your budget.",
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .upsert(
+      {
+        id: user.id,
+        budget: parsedBudget,
+      },
+      { onConflict: "id" }
+    )
+    .select(PROFILE_SELECT_COLUMNS)
+    .single();
+
+  if (error || !data) {
+    return {
+      status: "error",
+      message: "We could not save your budget right now. Please try again.",
+    };
+  }
+
+  revalidatePath("/profile");
+  revalidatePath("/dashboard");
+
+  return {
+    status: "success",
+    message: "Your clothing budget has been saved.",
     profile: data,
   };
 }

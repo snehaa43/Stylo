@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const revalidatePathMock = vi.fn();
-const cookieStoreMock = {
-  get: vi.fn(),
-  set: vi.fn(),
-  delete: vi.fn(),
-};
 const getUserMock = vi.fn();
 const singleMock = vi.fn();
 const selectMock = vi.fn(() => ({ single: singleMock }));
@@ -14,10 +9,6 @@ const fromMock = vi.fn(() => ({ upsert: upsertMock }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: (path: string) => revalidatePathMock(path),
-}));
-
-vi.mock("next/headers", () => ({
-  cookies: async () => cookieStoreMock,
 }));
 
 vi.mock("@/lib/supabase/env", () => ({
@@ -31,9 +22,12 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { updateProfileAction } from "@/features/profile/actions";
+import {
+  updateProfileAction,
+  updateProfileBudgetAction,
+} from "@/features/profile/actions";
 
-describe("Profile server action", () => {
+describe("Profile server actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -43,6 +37,10 @@ describe("Profile server action", () => {
 
     const res = await updateProfileAction({
       name: "Aanya Sharma",
+      age: "22",
+      city: "Bengaluru",
+      gender: "woman",
+      referralSource: "instagram",
       avatarUrl: "",
       budget: "3000",
     });
@@ -51,7 +49,7 @@ describe("Profile server action", () => {
     expect(fromMock).not.toHaveBeenCalled();
   });
 
-  it("always derives profile id from the authenticated server session", async () => {
+  it("derives profile id from the authenticated server session and saves personal fields", async () => {
     getUserMock.mockResolvedValue({
       data: { user: { id: "server-verified-user-id" } },
       error: null,
@@ -60,16 +58,24 @@ describe("Profile server action", () => {
       data: {
         id: "server-verified-user-id",
         name: "Aanya Sharma",
+        age: 23,
+        city: "Bengaluru",
+        gender: "woman",
+        referral_source: "instagram",
         avatar_url: "https://example.com/aanya.png",
         budget: 5000,
         created_at: "2026-12-15T00:00:00Z",
-        updated_at: "2026-12-15T00:00:00Z",
+        updated_at: "2026-12-18T00:00:00Z",
       },
       error: null,
     });
 
     const res = await updateProfileAction({
       name: "Aanya Sharma",
+      age: "23",
+      city: "Bengaluru",
+      gender: "woman",
+      referralSource: "instagram",
       avatarUrl: "https://example.com/aanya.png",
       budget: "5000",
     });
@@ -79,6 +85,10 @@ describe("Profile server action", () => {
       {
         id: "server-verified-user-id",
         name: "Aanya Sharma",
+        age: 23,
+        city: "Bengaluru",
+        gender: "woman",
+        referral_source: "instagram",
         avatar_url: "https://example.com/aanya.png",
         budget: 5000,
       },
@@ -88,5 +98,38 @@ describe("Profile server action", () => {
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard");
     expect(res.status).toBe("success");
     expect(res.profile?.id).toBe("server-verified-user-id");
+  });
+
+  it("updates only budget in updateProfileBudgetAction without overwriting profile fields", async () => {
+    getUserMock.mockResolvedValue({
+      data: { user: { id: "server-verified-user-id" } },
+      error: null,
+    });
+    singleMock.mockResolvedValue({
+      data: {
+        id: "server-verified-user-id",
+        name: "Aanya Sharma",
+        age: 23,
+        city: "Bengaluru",
+        gender: "woman",
+        referral_source: "instagram",
+        avatar_url: null,
+        budget: 6500,
+        created_at: "2026-12-15T00:00:00Z",
+        updated_at: "2026-12-18T00:00:00Z",
+      },
+      error: null,
+    });
+
+    const res = await updateProfileBudgetAction("6500");
+
+    expect(upsertMock).toHaveBeenCalledWith(
+      {
+        id: "server-verified-user-id",
+        budget: 6500,
+      },
+      { onConflict: "id" }
+    );
+    expect(res.status).toBe("success");
   });
 });

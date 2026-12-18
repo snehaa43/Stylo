@@ -33,7 +33,7 @@ Set `NEXT_PUBLIC_USE_MOCKS=true` in `.env.local` and run:
 npm run dev
 ```
 
-Visit [http://localhost:3000/login](http://localhost:3000/login) and click **Continue with Demo Account** (local demo login is enabled in `npm run dev` and strictly disabled in production).
+Visit [http://localhost:3000/signup](http://localhost:3000/signup) to create your account with email/password or Google OAuth (see `docs/MANUAL_SETUP.md` for Supabase setup).
 
 ### Option 2: Connect real Supabase, Gemini, and Weather services
 

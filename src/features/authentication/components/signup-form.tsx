@@ -12,14 +12,9 @@ import { Alert } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { signupSchema, type SignupInput } from "@/lib/validations/auth";
 import { signUpAction } from "@/features/authentication/actions";
-import { DemoLoginButton } from "./demo-login-button";
 import { GoogleAuthButton } from "./google-auth-button";
 
-interface SignupFormProps {
-  showDemoLogin?: boolean;
-}
-
-export function SignupForm({ showDemoLogin = false }: SignupFormProps) {
+export function SignupForm() {
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
@@ -58,7 +53,6 @@ export function SignupForm({ showDemoLogin = false }: SignupFormProps) {
 
       <div className="space-y-3">
         <GoogleAuthButton label="Sign up with Google" />
-        {showDemoLogin ? <DemoLoginButton /> : null}
       </div>
 
       <div className="relative flex items-center gap-3">

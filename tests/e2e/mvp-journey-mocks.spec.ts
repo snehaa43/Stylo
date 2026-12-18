@@ -1,23 +1,23 @@
 import { expect, test } from "@playwright/test";
 
-const demoAndMocksEnabled =
-  process.env.ENABLE_DEMO_LOGIN === "true" &&
+const liveCredsAndMocksEnabled =
+  Boolean(process.env.E2E_TEST_EMAIL && process.env.E2E_TEST_PASSWORD) &&
   process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
 test.describe("Stage A MVP journey on mock data", () => {
   test.skip(
-    !demoAndMocksEnabled,
-    "Run with ENABLE_DEMO_LOGIN=true and NEXT_PUBLIC_USE_MOCKS=true to click through the protected MVP journey on mock data."
+    !liveCredsAndMocksEnabled,
+    "Set E2E_TEST_EMAIL, E2E_TEST_PASSWORD, and NEXT_PUBLIC_USE_MOCKS=true to run the authenticated mock-data MVP journey."
   );
 
   test("clicks through onboarding, Style DNA, wardrobe add, AI Stylist, saved outfits, and secondary tools", async ({
     page,
   }) => {
-    // 1. Sign in via local demo account
+    // 1. Sign in via Supabase test credentials
     await page.goto("/login");
-    await page
-      .getByRole("button", { name: /Continue with Demo Account/i })
-      .click();
+    await page.getByLabel(/Email/i).fill(process.env.E2E_TEST_EMAIL!);
+    await page.getByLabel(/^Password$/i).fill(process.env.E2E_TEST_PASSWORD!);
+    await page.getByRole("button", { name: /^Sign in$/i }).click();
     await expect(page).toHaveURL(/\/dashboard/);
 
     // 2. Onboarding flow

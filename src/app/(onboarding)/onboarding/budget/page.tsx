@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getStyleDnaService } from "@/features/style-dna/services/styleDnaService";
-import { updateProfileAction } from "@/features/profile/actions";
+import { updateProfileBudgetAction } from "@/features/profile/actions";
 
 export default function OnboardingBudgetPage() {
   const router = useRouter();
@@ -46,11 +46,7 @@ export default function OnboardingBudgetPage() {
             setError("Enter a valid non-negative budget amount.");
             return;
           }
-          await updateProfileAction({
-            name: "Stylo Member",
-            avatarUrl: "",
-            budget: budget.trim(),
-          }).catch(() => undefined);
+          await updateProfileBudgetAction(budget.trim()).catch(() => undefined);
         }
 
         router.push("/onboarding/complete");
