@@ -223,16 +223,13 @@ export function WalkInWardrobeHero({
             <h2 className="text-3xl font-semibold">
               Everything your closet was missing.
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-2">
               {FEATURE_HIGHLIGHTS.map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-white/10 bg-white/5 p-5"
-                >
-                  <h3 className="text-sm font-semibold text-white">
+                <div key={item.title} className="space-y-1">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-sm text-white/70">{item.detail}</p>
+                  <p className="text-sm text-white/75">{item.detail}</p>
                 </div>
               ))}
             </div>
@@ -259,16 +256,13 @@ export function WalkInWardrobeHero({
             <h2 className="text-3xl font-semibold">
               Your wardrobe stays strictly yours.
             </h2>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-3">
               {PRIVACY_PILLARS.map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-white/10 bg-white/5 p-5"
-                >
-                  <h3 className="text-sm font-semibold text-white">
+                <div key={item.title} className="space-y-1">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-sm text-white/70">{item.detail}</p>
+                  <p className="text-sm text-white/75">{item.detail}</p>
                 </div>
               ))}
             </div>
@@ -374,10 +368,26 @@ export function WalkInWardrobeHero({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-44 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
           />
+          {/* Soft directional atmospheric scrims so cardless typography stays crisp */}
           <motion.div
             aria-hidden="true"
             style={{ opacity: heroOpacity }}
-            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/78 via-black/38 to-transparent sm:w-3/4 lg:w-3/5"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/80 via-black/40 to-transparent sm:w-3/4 lg:w-3/5"
+          />
+          <motion.div
+            aria-hidden="true"
+            style={{ opacity: featuresOpacity }}
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
+          />
+          <motion.div
+            aria-hidden="true"
+            style={{ opacity: aboutOpacity }}
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-full bg-gradient-to-l from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
+          />
+          <motion.div
+            aria-hidden="true"
+            style={{ opacity: privacyOpacity }}
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
           />
 
           {/* =================================================================
@@ -441,46 +451,43 @@ export function WalkInWardrobeHero({
           </motion.div>
 
           {/* =================================================================
-              STOP 2: FEATURES (22% -> 49%, Left architectural glass panel)
+              STOP 2: FEATURES (22% -> 49%, Open left editorial typography — no cards)
               ================================================================= */}
           <motion.div
             style={{ opacity: featuresOpacity, y: featuresY }}
             className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14"
           >
-            <div className="pointer-events-auto max-w-lg rounded-3xl border border-white/14 bg-[#0d0a08]/68 p-6 backdrop-blur-xl sm:p-8">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1">
-                <Sparkles className="h-3 w-3 text-[#EBE1CC]" aria-hidden="true" />
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#EBE1CC]">
+            <div className="pointer-events-auto max-w-lg space-y-6">
+              <div className="inline-flex items-center gap-2 text-[#EBE1CC]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
                   01 · Features
                 </span>
               </div>
 
-              <h2 className="mt-4 font-sans text-3xl font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl">
+              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
                 Everything your closet
                 <br />
                 was missing.
               </h2>
 
-              <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+              <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-2">
                 {FEATURE_HIGHLIGHTS.map((item) => (
-                  <div
-                    key={item.title}
-                    className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5"
-                  >
-                    <h3 className="text-xs font-semibold tracking-wide text-[#EBE1CC]">
+                  <div key={item.title} className="space-y-1">
+                    <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
                       {item.title}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-white/72">
+                    <p className="text-xs leading-relaxed text-white/80 sm:text-[13px]">
                       {item.detail}
                     </p>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-5">
+              <div className="pt-1">
                 <Link
                   href="/features"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EBE1CC] transition-opacity hover:opacity-80"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
                   Explore full feature roadmap
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -490,57 +497,55 @@ export function WalkInWardrobeHero({
           </motion.div>
 
           {/* =================================================================
-              STOP 3: ABOUT STYLO (50% -> 75%, Right architectural glass panel)
+              STOP 3: ABOUT STYLO (50% -> 75%, Open right editorial typography — no cards)
               ================================================================= */}
           <motion.div
             style={{ opacity: aboutOpacity, y: aboutY }}
             className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-end px-6 sm:px-10 lg:px-14"
           >
-            <div className="pointer-events-auto max-w-lg rounded-3xl border border-white/14 bg-[#0d0a08]/68 p-6 backdrop-blur-xl sm:p-8">
-              <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1">
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#EBE1CC]">
-                  02 · About Stylo
-                </span>
-              </div>
+            <div className="pointer-events-auto max-w-lg space-y-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
+                02 · About Stylo
+              </p>
 
-              <h2 className="mt-4 font-sans text-3xl font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl">
+              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
                 Understanding both the
                 <br />
                 person and their wardrobe.
               </h2>
 
-              <p className="mt-4 text-sm leading-relaxed text-white/78">
+              <p className="text-sm leading-relaxed text-white/82 sm:text-base">
                 Stylo is a personal fashion companion built to help you decide
                 what to wear, make better use of clothes you already own, and
                 make more intentional shopping choices — without pushing
                 unnecessary purchases or generic advice.
               </p>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
-                  <h3 className="text-xs font-semibold text-[#EBE1CC]">
+              <div className="grid gap-x-8 gap-y-4 border-t border-white/15 pt-5 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
                     Indian &amp; Global Wardrobes
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-white/72">
+                  <p className="text-xs leading-relaxed text-white/78 sm:text-[13px]">
                     First-class support for sarees, kurtas, kurtis, lehengas,
                     western, and Indo-western styling.
                   </p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5">
-                  <h3 className="text-xs font-semibold text-[#EBE1CC]">
+                <div className="space-y-1">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
                     Honest, Practical Guidance
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-white/72">
+                  <p className="text-xs leading-relaxed text-white/78 sm:text-[13px]">
                     Explains why outfits work, respects your budget and comfort,
                     and never fabricates wear data.
                   </p>
                 </div>
               </div>
 
-              <div className="mt-5">
+              <div className="pt-1">
                 <Link
                   href="/about"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EBE1CC] transition-opacity hover:opacity-80"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
                   Read more about Stylo
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -550,43 +555,37 @@ export function WalkInWardrobeHero({
           </motion.div>
 
           {/* =================================================================
-              STOP 4: PRIVACY & CONTROL (76% -> 99%, Left architectural glass panel)
-              Leaves the glowing full-length backlit mirror open on the right!
+              STOP 4: PRIVACY & CONTROL (76% -> 99%, Open left editorial typography — no cards)
               ================================================================= */}
           <motion.div
             style={{ opacity: privacyOpacity, y: privacyY }}
             className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14"
           >
-            <div className="pointer-events-auto max-w-lg rounded-3xl border border-white/14 bg-[#0d0a08]/72 p-6 backdrop-blur-xl sm:p-8">
-              <div className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1">
-                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#EBE1CC]">
-                  03 · Privacy &amp; Control
-                </span>
-              </div>
+            <div className="pointer-events-auto max-w-lg space-y-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
+                03 · Privacy &amp; Control
+              </p>
 
-              <h2 className="mt-4 font-sans text-3xl font-semibold leading-[1.08] tracking-[-0.025em] text-white sm:text-4xl">
+              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
                 Your wardrobe stays
                 <br />
                 strictly yours.
               </h2>
 
-              <div className="mt-5 space-y-3">
+              <div className="space-y-4 border-t border-white/15 pt-5">
                 {PRIVACY_PILLARS.map((pillar) => {
                   const Icon = pillar.icon;
                   return (
-                    <div
-                      key={pillar.title}
-                      className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3.5"
-                    >
+                    <div key={pillar.title} className="flex items-start gap-3.5">
                       <Icon
                         className="mt-0.5 h-4 w-4 shrink-0 text-[#EBE1CC]"
                         aria-hidden="true"
                       />
-                      <div>
-                        <h3 className="text-xs font-semibold text-white">
+                      <div className="space-y-0.5">
+                        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
                           {pillar.title}
                         </h3>
-                        <p className="mt-0.5 text-xs leading-relaxed text-white/72">
+                        <p className="text-xs leading-relaxed text-white/80 sm:text-[13px]">
                           {pillar.detail}
                         </p>
                       </div>
@@ -595,10 +594,10 @@ export function WalkInWardrobeHero({
                 })}
               </div>
 
-              <div className="mt-5">
+              <div className="pt-1">
                 <Link
                   href="/privacy"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#EBE1CC] transition-opacity hover:opacity-80"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
                   Read Privacy Policy
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
