@@ -63,8 +63,6 @@ export default function OnboardingProfilePage() {
         city: city.trim(),
         gender,
         referralSource,
-        avatarUrl: "",
-        budget: "",
       });
       if (result.status === "error") {
         setError(result.message);

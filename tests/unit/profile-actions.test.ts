@@ -41,8 +41,6 @@ describe("Profile server actions", () => {
       city: "Bengaluru",
       gender: "woman",
       referralSource: "instagram",
-      avatarUrl: "",
-      budget: "3000",
     });
 
     expect(res.status).toBe("error");
@@ -76,8 +74,6 @@ describe("Profile server actions", () => {
       city: "Bengaluru",
       gender: "woman",
       referralSource: "instagram",
-      avatarUrl: "https://example.com/aanya.png",
-      budget: "5000",
     });
 
     expect(fromMock).toHaveBeenCalledWith("profiles");
@@ -89,8 +85,6 @@ describe("Profile server actions", () => {
         city: "Bengaluru",
         gender: "woman",
         referral_source: "instagram",
-        avatar_url: "https://example.com/aanya.png",
-        budget: 5000,
       },
       { onConflict: "id" }
     );

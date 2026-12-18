@@ -34,11 +34,6 @@ export default async function ProfilePage() {
   const initialCity = session.profile?.city ?? "";
   const initialGender = session.profile?.gender ?? "";
   const initialReferralSource = session.profile?.referral_source ?? "";
-  const initialAvatarUrl = session.profile?.avatar_url ?? "";
-  const initialBudget =
-    session.profile?.budget !== null && session.profile?.budget !== undefined
-      ? String(session.profile.budget)
-      : "";
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -47,8 +42,7 @@ export default async function ProfilePage() {
           Your Profile
         </h1>
         <p className="text-sm text-muted-foreground">
-          Manage your personal details and preferences stored in your private
-          Stylo account.
+          Manage your personal details stored in your private Stylo account.
         </p>
       </div>
 
@@ -67,8 +61,6 @@ export default async function ProfilePage() {
             initialCity={initialCity}
             initialGender={initialGender}
             initialReferralSource={initialReferralSource}
-            initialAvatarUrl={initialAvatarUrl}
-            initialBudget={initialBudget}
           />
         </CardContent>
       </Card>

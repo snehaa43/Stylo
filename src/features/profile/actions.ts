@@ -69,8 +69,6 @@ export async function updateProfileAction(
         city: payload.city,
         gender: payload.gender,
         referral_source: payload.referral_source,
-        avatar_url: payload.avatar_url,
-        budget: payload.budget,
       },
       { onConflict: "id" }
     )

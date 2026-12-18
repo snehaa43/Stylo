@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   GENDER_OPTIONS,
   REFERRAL_SOURCE_OPTIONS,
@@ -24,19 +23,10 @@ interface ProfileFormProps {
   initialCity: string;
   initialGender: string;
   initialReferralSource: string;
-  initialAvatarUrl: string;
-  initialBudget: string;
 }
 
 const SELECT_CLASS =
   "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive";
-
-function initialsFromText(text: string): string {
-  const parts = text.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "ST";
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
-}
 
 export function ProfileForm({
   email,
@@ -45,8 +35,6 @@ export function ProfileForm({
   initialCity,
   initialGender,
   initialReferralSource,
-  initialAvatarUrl,
-  initialBudget,
 }: ProfileFormProps) {
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{
@@ -68,13 +56,10 @@ export function ProfileForm({
       city: initialCity,
       gender: initialGender,
       referralSource: initialReferralSource,
-      avatarUrl: initialAvatarUrl,
-      budget: initialBudget,
     },
   });
 
   const watchedName = watch("name");
-  const watchedAvatar = watch("avatarUrl");
   const watchedCity = watch("city");
 
   function onSubmit(values: ProfileFormInput) {
@@ -101,23 +86,13 @@ export function ProfileForm({
         </Alert>
       ) : null}
 
-      <div className="flex items-center gap-4 rounded-xl border border-border bg-muted/40 p-4">
-        <Avatar className="h-14 w-14">
-          {watchedAvatar ? (
-            <AvatarImage src={watchedAvatar} alt={watchedName || "Profile"} />
-          ) : null}
-          <AvatarFallback className="text-base">
-            {initialsFromText(watchedName || email)}
-          </AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground">
-            {watchedName?.trim() || "Your name"}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {watchedCity?.trim() ? `${email} · ${watchedCity.trim()}` : email}
-          </p>
-        </div>
+      <div className="rounded-xl border border-border bg-muted/40 p-4">
+        <p className="truncate text-sm font-semibold text-foreground">
+          {watchedName?.trim() || "Your name"}
+        </p>
+        <p className="truncate text-xs text-muted-foreground">
+          {watchedCity?.trim() ? `${email} · ${watchedCity.trim()}` : email}
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -266,70 +241,6 @@ export function ProfileForm({
               {errors.referralSource.message}
             </p>
           ) : null}
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="profile-avatar-url">
-            Avatar URL{" "}
-            <span className="font-normal text-muted-foreground">(optional)</span>
-          </Label>
-          <Input
-            id="profile-avatar-url"
-            type="url"
-            placeholder="https://example.com/your-photo.jpg"
-            aria-invalid={Boolean(errors.avatarUrl)}
-            aria-describedby={
-              errors.avatarUrl ? "profile-avatar-error" : "profile-avatar-hint"
-            }
-            {...register("avatarUrl")}
-          />
-          {errors.avatarUrl ? (
-            <p
-              id="profile-avatar-error"
-              className="text-xs text-destructive"
-              role="alert"
-            >
-              {errors.avatarUrl.message}
-            </p>
-          ) : (
-            <p id="profile-avatar-hint" className="text-xs text-muted-foreground">
-              Leave blank to display your initials placeholder.
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="profile-budget">
-            Monthly clothing budget{" "}
-            <span className="font-normal text-muted-foreground">(optional)</span>
-          </Label>
-          <Input
-            id="profile-budget"
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="any"
-            placeholder="e.g. 5000"
-            aria-invalid={Boolean(errors.budget)}
-            aria-describedby={
-              errors.budget ? "profile-budget-error" : "profile-budget-hint"
-            }
-            {...register("budget")}
-          />
-          {errors.budget ? (
-            <p
-              id="profile-budget-error"
-              className="text-xs text-destructive"
-              role="alert"
-            >
-              {errors.budget.message}
-            </p>
-          ) : (
-            <p id="profile-budget-hint" className="text-xs text-muted-foreground">
-              Used for Smart Buy budget comparisons. Leave blank if you prefer
-              not to set one.
-            </p>
-          )}
         </div>
       </div>
 
