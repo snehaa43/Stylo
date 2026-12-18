@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
 import { SampleDataBadge } from "@/components/shared/sample-data-badge";
+import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 
 const STEPS = [
   { href: "/onboarding", label: "Welcome" },
@@ -29,9 +30,10 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="font-editorial text-2xl font-semibold text-foreground"
+              aria-label="Stylo"
+              className="inline-flex items-center text-foreground transition-opacity hover:opacity-80"
             >
-              stylo.
+              <StyloWordmark sizeClassName="h-6" />
             </Link>
             <SampleDataBadge />
           </div>

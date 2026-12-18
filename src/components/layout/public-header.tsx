@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
+import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/utils/cn";
 
@@ -49,10 +50,11 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
         <div className="flex items-center">
           <Link
             href="/"
-            className="font-editorial text-2xl font-semibold tracking-tight"
+            aria-label="Stylo"
+            className="inline-flex items-center transition-opacity hover:opacity-85"
             onClick={(e) => handleSectionClick(e, "top")}
           >
-            stylo.
+            <StyloWordmark sizeClassName="h-6 sm:h-7" />
           </Link>
         </div>
 

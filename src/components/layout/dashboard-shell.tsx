@@ -24,6 +24,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { LogoutButton } from "@/features/authentication/components/logout-button";
@@ -136,10 +137,11 @@ export function DashboardShell({
       <div className="flex h-16 items-center justify-between border-b border-border px-5">
         <Link
           href="/dashboard"
+          aria-label="Stylo"
           onClick={onNavigate}
-          className="font-editorial text-2xl font-semibold tracking-tight text-foreground"
+          className="inline-flex items-center text-foreground transition-opacity hover:opacity-80"
         >
-          stylo.
+          <StyloWordmark sizeClassName="h-6" />
         </Link>
         {onNavigate ? (
           <button
@@ -256,9 +258,10 @@ export function DashboardShell({
             </button>
             <Link
               href="/dashboard"
-              className="font-editorial text-xl font-semibold text-foreground lg:hidden"
+              aria-label="Stylo"
+              className="inline-flex items-center text-foreground lg:hidden"
             >
-              stylo.
+              <StyloWordmark sizeClassName="h-5" />
             </Link>
           </div>
 

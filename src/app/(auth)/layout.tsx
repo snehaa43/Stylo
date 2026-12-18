@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +14,10 @@ export default function AuthLayout({
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="font-editorial text-2xl font-semibold tracking-tight text-foreground"
+            aria-label="Stylo"
+            className="inline-flex items-center text-foreground transition-opacity hover:opacity-80"
           >
-            stylo.
+            <StyloWordmark sizeClassName="h-6" />
           </Link>
           <Link
             href="/"

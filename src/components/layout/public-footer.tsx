@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 
 export function PublicFooter() {
   const pathname = usePathname();
@@ -25,10 +26,11 @@ export function PublicFooter() {
           <div className="space-y-3 sm:col-span-2">
             <Link
               href="/"
+              aria-label="Stylo"
               onClick={(e) => handleSectionClick(e, "top")}
-              className="font-editorial text-2xl font-semibold tracking-tight text-white"
+              className="inline-flex items-center text-white transition-opacity hover:opacity-85"
             >
-              stylo.
+              <StyloWordmark sizeClassName="h-7" />
             </Link>
             <p className="max-w-md text-sm leading-relaxed text-white/60">
               Your wardrobe. Your lifestyle. Your personal stylist. Built to
