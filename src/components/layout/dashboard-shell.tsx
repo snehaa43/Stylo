@@ -21,7 +21,6 @@ import {
   Sparkles,
   TrendingUp,
   User,
-  Wand2,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -194,14 +193,6 @@ export function DashboardShell({
       </div>
 
       <div className="space-y-1 border-t border-border p-3">
-        <Link
-          href="/onboarding"
-          onClick={onNavigate}
-          className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Wand2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Style Setup</span>
-        </Link>
         <Link
           href="/settings"
           onClick={onNavigate}
