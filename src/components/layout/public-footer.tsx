@@ -2,17 +2,17 @@ import Link from "next/link";
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-[#faf7f2]/12 bg-[#1a1113] text-[#faf7f2]">
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12">
+    <footer className="border-t border-white/10 bg-[#070606] text-white">
+      <div className="mx-auto max-w-6xl px-6 py-12 sm:px-10 lg:px-14">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3 sm:col-span-2">
             <Link
               href="/"
-              className="font-editorial text-2xl font-semibold tracking-tight text-[#faf7f2]"
+              className="font-editorial text-2xl font-semibold tracking-tight text-white"
             >
               stylo.
             </Link>
-            <p className="max-w-md text-sm leading-relaxed text-[#e8ddd3]/75">
+            <p className="max-w-md text-sm leading-relaxed text-white/60">
               Your wardrobe. Your lifestyle. Your personal stylist. Built to
               help you make better use of the clothes you already own and make
               more intentional fashion decisions.
@@ -20,30 +20,30 @@ export function PublicFooter() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c8a26a]">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#EBE1CC]/85">
               Product
             </h2>
-            <ul className="space-y-2 text-sm text-[#e8ddd3]/75">
+            <ul className="space-y-2 text-sm text-white/65">
               <li>
-                <Link href="/features" className="hover:text-[#faf7f2]">
+                <Link href="/features" className="hover:text-white">
                   Features
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-[#faf7f2]">
+                <Link href="/about" className="hover:text-white">
                   About Stylo
                 </Link>
               </li>
               <li>
                 <Link
                   href="/signup"
-                  className="font-medium text-[#f08a99] hover:underline"
+                  className="font-medium text-[#EBE1CC] hover:underline"
                 >
                   Create account
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-[#faf7f2]">
+                <Link href="/login" className="hover:text-white">
                   Sign in
                 </Link>
               </li>
@@ -51,17 +51,17 @@ export function PublicFooter() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c8a26a]">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#EBE1CC]/85">
               Legal
             </h2>
-            <ul className="space-y-2 text-sm text-[#e8ddd3]/75">
+            <ul className="space-y-2 text-sm text-white/65">
               <li>
-                <Link href="/privacy" className="hover:text-[#faf7f2]">
+                <Link href="/privacy" className="hover:text-white">
                   Privacy Policy (Draft)
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-[#faf7f2]">
+                <Link href="/terms" className="hover:text-white">
                   Terms of Service (Draft)
                 </Link>
               </li>
@@ -69,7 +69,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-10 border-t border-[#faf7f2]/12 pt-6 text-xs text-[#e8ddd3]/55">
+        <div className="mt-10 border-t border-white/10 pt-6 text-xs text-white/45">
           <p>© {new Date().getFullYear()} Stylo. All rights reserved.</p>
         </div>
       </div>

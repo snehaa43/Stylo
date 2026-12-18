@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { cn } from "@/utils/cn";
 const PUBLIC_NAV_LINKS = [
   { href: "/features", label: "Features" },
   { href: "/about", label: "About" },
+  { href: "/privacy", label: "Privacy" },
 ] as const;
 
 interface PublicHeaderProps {
@@ -19,40 +20,19 @@ interface PublicHeaderProps {
 export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [overDarkBand, setOverDarkBand] = useState(false);
 
   const isLanding = pathname === "/";
-
-  useEffect(() => {
-    if (!isLanding) {
-      setOverDarkBand(false);
-      return;
-    }
-
-    function onThemeChange(event: Event) {
-      const custom = event as CustomEvent<{ dark?: boolean }>;
-      setOverDarkBand(Boolean(custom.detail?.dark));
-    }
-
-    window.addEventListener("stylo:landing-theme", onThemeChange);
-    return () => {
-      window.removeEventListener("stylo:landing-theme", onThemeChange);
-    };
-  }, [isLanding]);
-
-  const darkHeader = isLanding && overDarkBand;
 
   return (
     <header
       className={cn(
-        "z-40 border-b backdrop-blur-md transition-colors duration-300",
-        isLanding ? "fixed inset-x-0 top-0" : "sticky top-0",
-        darkHeader
-          ? "border-[#faf7f2]/10 bg-[#1a1113]/65 text-[#faf7f2]"
-          : "border-[#231814]/8 bg-[#faf7f2]/85 text-[#1f1714]"
+        "z-40 transition-colors duration-300",
+        isLanding
+          ? "fixed inset-x-0 top-0 border-b border-transparent bg-gradient-to-b from-[#070606]/75 via-[#070606]/30 to-transparent text-white"
+          : "sticky top-0 border-b border-[#231814]/8 bg-[#faf7f2]/90 text-[#1f1714] backdrop-blur-md"
       )}
     >
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-2 items-center px-5 sm:px-8 md:grid-cols-3 lg:px-12">
+      <div className="mx-auto grid h-16 max-w-7xl grid-cols-2 items-center px-6 sm:px-10 md:grid-cols-3 lg:px-14">
         {/* Left: clean wordmark */}
         <div className="flex items-center">
           <Link
@@ -64,7 +44,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
           </Link>
         </div>
 
-        {/* Center: uncluttered nav links */}
+        {/* Center: minimal wide-tracked nav links (exact Scrolltide House cadence on /) */}
         <nav
           aria-label="Primary"
           className="hidden items-center justify-center gap-8 md:flex"
@@ -74,8 +54,13 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
               key={link.href}
               href={link.href}
               className={cn(
-                "text-sm font-medium transition-opacity hover:opacity-100",
-                pathname === link.href ? "opacity-100" : "opacity-70"
+                "transition-opacity hover:opacity-100",
+                isLanding
+                  ? "text-[11px] font-medium uppercase tracking-[0.2em] text-white/80 hover:text-white"
+                  : cn(
+                      "text-sm font-medium",
+                      pathname === link.href ? "opacity-100" : "opacity-70"
+                    )
               )}
             >
               {link.label}
@@ -83,31 +68,42 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
           ))}
         </nav>
 
-        {/* Right: clean Sign in + Burgundy CTA */}
-        <div className="hidden items-center justify-end gap-4 md:flex">
+        {/* Right: Sign in + Warm Champagne CTA on landing (or Burgundy pill on inner light pages) */}
+        <div className="hidden items-center justify-end gap-5 md:flex">
           {isAuthenticated ? (
-            <Button
-              asChild
-              size="sm"
-              className="rounded-full bg-[var(--cta)] px-5 text-xs font-medium text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
+            <Link
+              href="/dashboard"
+              className={cn(
+                "inline-flex items-center justify-center rounded-full px-5 py-2 text-xs font-semibold tracking-wide transition-all",
+                isLanding
+                  ? "bg-[#EBE1CC] text-[#141210] shadow-[0_8px_24px_-6px_rgba(235,225,204,0.4)] hover:bg-[#f6efe0]"
+                  : "bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
+              )}
             >
-              <Link href="/dashboard">Dashboard</Link>
-            </Button>
+              Dashboard
+            </Link>
           ) : (
             <>
               <Link
                 href="/login"
-                className="text-sm font-medium opacity-80 transition-opacity hover:opacity-100"
+                className={cn(
+                  "text-xs font-medium tracking-wide transition-opacity hover:opacity-100",
+                  isLanding ? "text-white/85" : "text-sm opacity-80"
+                )}
               >
                 Sign in
               </Link>
-              <Button
-                asChild
-                size="sm"
-                className="rounded-full bg-[var(--cta)] px-5 text-xs font-medium text-[var(--cta-foreground)] shadow-[0_6px_18px_-6px_rgba(155,35,53,0.55)] hover:bg-[var(--cta-hover)]"
+              <Link
+                href="/signup"
+                className={cn(
+                  "inline-flex items-center justify-center rounded-full px-5 py-2 text-xs font-semibold tracking-wide transition-all",
+                  isLanding
+                    ? "bg-[#EBE1CC] text-[#141210] shadow-[0_8px_24px_-6px_rgba(235,225,204,0.4)] hover:bg-[#f6efe0]"
+                    : "bg-[var(--cta)] text-[var(--cta-foreground)] shadow-[0_6px_18px_-6px_rgba(155,35,53,0.55)] hover:bg-[var(--cta-hover)]"
+                )}
               >
-                <Link href="/signup">Get started</Link>
-              </Button>
+                Get started
+              </Link>
             </>
           )}
         </div>
@@ -118,8 +114,8 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
             type="button"
             className={cn(
               "inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors",
-              darkHeader
-                ? "border-[#faf7f2]/25 bg-[#1a1113]/70 text-[#faf7f2]"
+              isLanding
+                ? "border-white/20 bg-black/45 text-white backdrop-blur-md"
                 : "border-[#231814]/15 bg-[#fffdfa] text-[#1f1714]"
             )}
             aria-expanded={mobileMenuOpen}
@@ -140,7 +136,12 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
         <nav
           id="public-mobile-nav"
           aria-label="Mobile navigation"
-          className="border-t border-border bg-[#faf7f2] px-5 py-4 text-[#1f1714] shadow-lg md:hidden"
+          className={cn(
+            "border-t px-6 py-5 shadow-xl md:hidden",
+            isLanding
+              ? "border-white/10 bg-[#0b0908]/95 text-white backdrop-blur-lg"
+              : "border-border bg-[#faf7f2] text-[#1f1714]"
+          )}
         >
           <div className="flex flex-col space-y-2">
             {PUBLIC_NAV_LINKS.map((link) => (
@@ -149,10 +150,12 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted",
-                  pathname === link.href
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground"
+                  "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  isLanding
+                    ? "text-white/80 hover:bg-white/10 hover:text-white"
+                    : pathname === link.href
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:bg-muted"
                 )}
               >
                 {link.label}
@@ -162,7 +165,12 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
               {isAuthenticated ? (
                 <Button
                   asChild
-                  className="w-full rounded-full bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
+                  className={cn(
+                    "w-full rounded-full",
+                    isLanding
+                      ? "bg-[#EBE1CC] text-[#141210] hover:bg-[#f6efe0]"
+                      : "bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
+                  )}
                 >
                   <Link
                     href="/dashboard"
@@ -173,7 +181,16 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
                 </Button>
               ) : (
                 <>
-                  <Button asChild variant="outline" className="w-full rounded-full">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className={cn(
+                      "w-full rounded-full",
+                      isLanding
+                        ? "border-white/25 bg-transparent text-white hover:bg-white/10"
+                        : ""
+                    )}
+                  >
                     <Link
                       href="/login"
                       onClick={() => setMobileMenuOpen(false)}
@@ -183,7 +200,12 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
                   </Button>
                   <Button
                     asChild
-                    className="w-full rounded-full bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
+                    className={cn(
+                      "w-full rounded-full",
+                      isLanding
+                        ? "bg-[#EBE1CC] text-[#141210] hover:bg-[#f6efe0]"
+                        : "bg-[var(--cta)] text-[var(--cta-foreground)] hover:bg-[var(--cta-hover)]"
+                    )}
                   >
                     <Link
                       href="/signup"
