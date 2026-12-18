@@ -14,6 +14,7 @@ import {
   LoadingCardGrid,
 } from "@/components/shared/states";
 import { WardrobeItemCard } from "@/components/wardrobe/wardrobe-item-card";
+import { WardrobeRail } from "@/components/wardrobe/wardrobe-rail";
 import { getWardrobeService } from "@/features/wardrobe/services/wardrobeService";
 import { useServiceQuery } from "@/hooks/use-service-query";
 import {
@@ -42,7 +43,7 @@ export default function WardrobePage() {
         status,
         favoritesOnly,
         page,
-        pageSize: 9,
+        pageSize: 12,
       }),
     [search, category, status, favoritesOnly, page]
   );
@@ -86,6 +87,16 @@ export default function WardrobePage() {
             </Button>
           </>
         }
+      />
+
+      {/* Interactive dynamic hanging clothing rail populated from user's wardrobe */}
+      <WardrobeRail
+        items={data?.items ?? []}
+        totalCount={data?.total ?? 0}
+        loading={loading}
+        activeCategory={category}
+        activeStatus={status}
+        favoritesOnly={favoritesOnly}
       />
 
       {/* Search & filter bar */}
