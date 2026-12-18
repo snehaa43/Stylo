@@ -171,7 +171,7 @@ export function StyloScrollStory({
                 baseDelay={0.24}
                 className="max-w-[380px] space-y-1 text-sm leading-[1.65] text-[#453832]"
                 lines={[
-                  "Start with one staple — a crisp linen shirt.",
+                  "Start with one staple — a white ribbed tank.",
                   "Stylo learns your colors, fits, and comfort",
                   "across western, ethnic, and Indo-western wear.",
                 ]}
@@ -315,7 +315,7 @@ export function StyloScrollStory({
                 baseDelay={0.24}
                 className="max-w-[380px] space-y-1 text-sm leading-[1.65] text-[#e2e8f0]/88"
                 lines={[
-                  "Layer an espresso jacket as the evening cools.",
+                  "Drape a ribbed brown cardigan as evenings cool.",
                   "Every look draws strictly from owned pieces —",
                   "with clear explanations, swaps, and Rescue.",
                 ]}
@@ -381,9 +381,9 @@ export function StyloScrollStory({
                 baseDelay={0.24}
                 className="max-w-[380px] space-y-1 text-sm leading-[1.65] text-[#ebe0d6]/85"
                 lines={[
-                  "Eyeing cream & burgundy Sambas? Check overlap",
-                  "and budget fit before buying — then plan looks",
-                  "on your calendar and track real cost per wear.",
+                  "Eyeing a brown leather bag or taupe sneakers?",
+                  "Check overlap and budget fit before buying —",
+                  "then plan looks and track real cost per wear.",
                 ]}
               />
 
