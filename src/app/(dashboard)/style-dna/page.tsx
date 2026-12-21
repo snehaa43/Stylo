@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { FadeIn } from "@/components/shared/motion-wrapper";
 import { PageHeader } from "@/components/shared/page-header";
 import { ErrorState, LoadingCardGrid } from "@/components/shared/states";
+import { StyleDnaInsightsReport } from "@/features/style-dna/components/style-dna-insights-report";
 import { getStyleDnaService } from "@/features/style-dna/services/styleDnaService";
 import { useServiceQuery } from "@/hooks/use-service-query";
 import {
@@ -134,9 +135,18 @@ export default function StyleDnaPage() {
         title="Your Style DNA"
         description="Your editable personal fashion identity. Recommendations respect your explicit choices and constraints."
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/onboarding">Re-run onboarding</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/discover">
+                {data.profile.questionnaireAnalysis
+                  ? "Update Style DNA Quiz"
+                  : "Take 10-Question Style Quiz"}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/onboarding">Re-run onboarding</Link>
+            </Button>
+          </div>
         }
       />
 
@@ -146,21 +156,28 @@ export default function StyleDnaPage() {
         </Alert>
       ) : null}
 
-      {/* Plain-language summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Plain-language style summary</CardTitle>
-          <CardDescription>
-            Updated {new Date(data.profile.updatedAt).toLocaleDateString()}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
-            {data.profile.summary ??
-              "No Style DNA summary yet. Choose your preferred styles, colors, and fits below and save to generate one."}
-          </p>
-        </CardContent>
-      </Card>
+      {/* Full AI-generated 7-section Style DNA Dossier when questionnaire is completed */}
+      {data.profile.questionnaireAnalysis ? (
+        <StyleDnaInsightsReport
+          analysis={data.profile.questionnaireAnalysis}
+          responses={data.profile.questionnaireResponses}
+        />
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Plain-language style summary</CardTitle>
+            <CardDescription>
+              Updated {new Date(data.profile.updatedAt).toLocaleDateString()}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
+              {data.profile.summary ??
+                "No Style DNA summary yet. Complete the 10-question Style DNA questionnaire or choose your preferences below."}
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Editable preferences */}
       <Card>

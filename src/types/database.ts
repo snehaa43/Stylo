@@ -59,6 +59,8 @@ export type Database = {
           comfort_preferences: string[];
           summary: string | null;
           onboarding_completed: boolean;
+          questionnaire_responses: Json | null;
+          questionnaire_analysis: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -72,6 +74,8 @@ export type Database = {
           comfort_preferences?: string[];
           summary?: string | null;
           onboarding_completed?: boolean;
+          questionnaire_responses?: Json | null;
+          questionnaire_analysis?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -85,6 +89,8 @@ export type Database = {
           comfort_preferences?: string[];
           summary?: string | null;
           onboarding_completed?: boolean;
+          questionnaire_responses?: Json | null;
+          questionnaire_analysis?: Json | null;
           created_at?: string;
           updated_at?: string;
         };

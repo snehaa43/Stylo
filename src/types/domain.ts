@@ -142,6 +142,116 @@ export const COMFORT_OPTIONS = [
   "low_maintenance",
 ] as const;
 
+export const QUESTIONNAIRE_AESTHETIC_IDS = [
+  "MINIMALIST",
+  "OLD_MONEY",
+  "STREETWEAR",
+  "BOHEMIAN_VINTAGE",
+] as const;
+export const QUESTIONNAIRE_COLOUR_IDS = [
+  "NEUTRAL",
+  "PASTEL",
+  "EARTHY",
+  "VIBRANT",
+] as const;
+export const QUESTIONNAIRE_FIT_IDS = [
+  "OVERSIZED",
+  "RELAXED",
+  "FITTED",
+  "STRUCTURED",
+] as const;
+export const QUESTIONNAIRE_LIFESTYLE_IDS = [
+  "COLLEGE_STUDENT",
+  "PROFESSIONAL",
+  "CASUAL_LIFESTYLE",
+  "SOCIAL_OCCASIONS",
+] as const;
+export const QUESTIONNAIRE_PRIORITY_IDS = [
+  "COMFORT",
+  "ELEGANCE",
+  "TRENDINESS",
+  "INDIVIDUALITY",
+] as const;
+export const QUESTIONNAIRE_EXPERIMENTATION_IDS = [
+  "CLASSIC",
+  "OCCASIONAL",
+  "EXPERIMENTAL",
+  "BOLD",
+] as const;
+export const QUESTIONNAIRE_OUTFIT_IDS = [
+  "TOPS_AND_JEANS",
+  "SHIRTS_AND_TROUSERS",
+  "DRESSES_AND_SKIRTS",
+  "COORDS_AND_LAYERS",
+] as const;
+export const QUESTIONNAIRE_INSPIRATION_IDS = [
+  "PINTEREST",
+  "SOCIAL_MEDIA",
+  "CELEBRITIES_MEDIA",
+  "PERSONAL_CREATIVITY",
+] as const;
+export const QUESTIONNAIRE_TREND_IDS = [
+  "TIMELESS",
+  "BALANCED",
+  "TREND_FOCUSED",
+  "UNIQUE",
+] as const;
+export const QUESTIONNAIRE_GOAL_IDS = [
+  "DISCOVER_STYLE",
+  "WARDROBE_STYLING",
+  "DAILY_RECOMMENDATIONS",
+  "OCCASION_STYLING",
+] as const;
+
+export interface StyleDnaQuestionnaireResponses {
+  fashionAesthetic: (typeof QUESTIONNAIRE_AESTHETIC_IDS)[number];
+  colourPreference: (typeof QUESTIONNAIRE_COLOUR_IDS)[number];
+  clothingFit: (typeof QUESTIONNAIRE_FIT_IDS)[number];
+  lifestyle: (typeof QUESTIONNAIRE_LIFESTYLE_IDS)[number];
+  stylingPriority: (typeof QUESTIONNAIRE_PRIORITY_IDS)[number];
+  experimentationLevel: (typeof QUESTIONNAIRE_EXPERIMENTATION_IDS)[number];
+  outfitPreference: (typeof QUESTIONNAIRE_OUTFIT_IDS)[number];
+  inspirationSource: (typeof QUESTIONNAIRE_INSPIRATION_IDS)[number];
+  trendApproach: (typeof QUESTIONNAIRE_TREND_IDS)[number];
+  primaryGoal: (typeof QUESTIONNAIRE_GOAL_IDS)[number];
+}
+
+export interface StyleDnaQuestionnairePayload {
+  questionnaireVersion: "1.0";
+  responses: StyleDnaQuestionnaireResponses;
+}
+
+export interface StyleDnaAiAnalysis {
+  primaryAesthetic: {
+    title: string;
+    description: string;
+  };
+  secondaryInfluences: string[];
+  preferredColourPalette: {
+    paletteName: string;
+    shades: string[];
+    guidance: string;
+  };
+  preferredSilhouettes: {
+    fitFocus: string;
+    shapes: string[];
+    guidance: string;
+  };
+  fashionPersonality: {
+    archetype: string;
+    summary: string;
+  };
+  stylingStrengths: string[];
+  outfitRecommendations: {
+    title: string;
+    occasion: string;
+    description: string;
+  }[];
+  overallSummary: string;
+  generatedAt: string;
+  source: "gemini" | "fallback";
+}
+
 export interface StyleProfile {
   id: string;
   userId: string;
@@ -152,6 +262,8 @@ export interface StyleProfile {
   comfortPreferences: string[];
   summary: string | null;
   onboardingCompleted: boolean;
+  questionnaireResponses?: StyleDnaQuestionnairePayload | null;
+  questionnaireAnalysis?: StyleDnaAiAnalysis | null;
   updatedAt: string;
 }
 

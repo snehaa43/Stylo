@@ -2,11 +2,16 @@ import crypto from "crypto";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import {
+  buildDeterministicStyleDnaAnalysis,
+  STYLE_DNA_QUESTIONS,
+} from "@/features/style-dna/questionnaire-data";
+import {
   buildDeterministicFallbackOutfits,
   validateRecommendedOutfits,
   type CandidateCombination,
   type RecommendationContext,
 } from "@/lib/recommendations/engine";
+import { styleDnaAiAnalysisOutputSchema } from "@/lib/validations/style-dna";
 import { geminiOutfitResponseSchema } from "@/lib/validations/stylist";
 import { clothingAnalysisOutputSchema } from "@/lib/validations/wardrobe";
 import {
@@ -16,6 +21,8 @@ import {
   type OutfitCheckResult,
   type OutfitRescueResult,
   type SmartBuyReport,
+  type StyleDnaAiAnalysis,
+  type StyleDnaQuestionnairePayload,
   type StyleProfile,
   type WardrobeItem,
 } from "@/types/domain";
@@ -634,4 +641,78 @@ export async function generateChatReplyWithGemini(options: {
     referencedItems: fallbackItems,
     suggestionKind: fallbackItems.length > 0 ? "owned_wardrobe" : "general_advice",
   };
+}
+
+export async function analyzeStyleDnaQuestionnaireWithGemini(
+  payload: StyleDnaQuestionnairePayload
+): Promise<StyleDnaAiAnalysis> {
+  const hash = crypto
+    .createHash("sha256")
+    .update(JSON.stringify(payload))
+    .digest("hex")
+    .slice(0, 16);
+  const cacheKey = `style-dna-q:${hash}`;
+  const cached = getCache<StyleDnaAiAnalysis>(cacheKey);
+  if (cached) return cached;
+
+  // Map option IDs to their exact official questionnaire definitions so Gemini
+  // reasons accurately from the user's real choices without inventing details.
+  const structuredAnswers = STYLE_DNA_QUESTIONS.map((q) => {
+    const selectedId = payload.responses[q.key];
+    const selectedOption = q.options.find((opt) => opt.id === selectedId);
+    return {
+      questionNumber: q.number,
+      category: q.category,
+      question: q.question,
+      selectedOptionId: selectedId,
+      selectedOptionDescription: selectedOption?.description ?? selectedId,
+    };
+  });
+
+  const result = await callStructuredJson({
+    operation: "style_dna_questionnaire",
+    systemInstruction:
+      "You are Stylo, an editorial personal fashion analyst. Analyse ONLY the user's 10 questionnaire answers to generate a refined, personalised Style DNA profile. STRICT RULES: Base every insight exclusively on the 10 provided answers. NEVER invent owned wardrobe items, physical attributes, body measurements, age, gender, skin tone, budget, or preferences the user did not provide. Frame outfitRecommendations as conceptual style formulas aligned with their answers, never claiming they own specific garments. Return strictly JSON matching the requested schema.",
+    prompt: JSON.stringify({
+      questionnaireVersion: payload.questionnaireVersion,
+      answers: structuredAnswers,
+      requiredJsonSchema: {
+        primaryAesthetic: { title: "string", description: "string" },
+        secondaryInfluences: ["2 to 4 concise influences derived from answers"],
+        preferredColourPalette: {
+          paletteName: "string",
+          shades: ["3 to 6 shades"],
+          guidance: "string",
+        },
+        preferredSilhouettes: {
+          fitFocus: "string",
+          shapes: ["2 to 4 silhouette notes"],
+          guidance: "string",
+        },
+        fashionPersonality: { archetype: "string", summary: "string" },
+        stylingStrengths: ["3 to 5 strengths grounded in the answers"],
+        outfitRecommendations: [
+          {
+            title: "string",
+            occasion: "string",
+            description: "Conceptual styling formula grounded in the 10 answers",
+          },
+        ],
+        overallSummary: "2-3 sentence editorial summary of their Style DNA",
+      },
+    }),
+    schema: styleDnaAiAnalysisOutputSchema,
+  });
+
+  if (result.ok) {
+    const analysis: StyleDnaAiAnalysis = {
+      ...result.data,
+      generatedAt: new Date().toISOString(),
+      source: "gemini",
+    };
+    setCache(cacheKey, analysis);
+    return analysis;
+  }
+
+  return buildDeterministicStyleDnaAnalysis(payload);
 }

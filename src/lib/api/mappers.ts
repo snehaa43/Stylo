@@ -1,9 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveMediaUrl } from "@/lib/api/upload";
+import {
+  styleDnaAiAnalysisOutputSchema,
+  styleDnaQuestionnairePayloadSchema,
+} from "@/lib/validations/style-dna";
 import type { Database } from "@/types/database";
 import type {
   Outfit,
   OutfitItemDetail,
+  StyleDnaAiAnalysis,
+  StyleDnaQuestionnairePayload,
   StylePreferenceSignal,
   StyleProfile,
   WardrobeCategory,
@@ -61,8 +67,32 @@ export function mapStyleProfileRow(
       comfortPreferences: [],
       summary: null,
       onboardingCompleted: false,
+      questionnaireResponses: null,
+      questionnaireAnalysis: null,
       updatedAt: new Date().toISOString(),
     };
+  }
+
+  const parsedResponses = styleDnaQuestionnairePayloadSchema.safeParse(
+    row.questionnaire_responses
+  );
+  const questionnaireResponses: StyleDnaQuestionnairePayload | null =
+    parsedResponses.success ? parsedResponses.data : null;
+
+  let questionnaireAnalysis: StyleDnaAiAnalysis | null = null;
+  if (row.questionnaire_analysis && typeof row.questionnaire_analysis === "object") {
+    const rawAnalysis = row.questionnaire_analysis as Record<string, unknown>;
+    const parsedAnalysis = styleDnaAiAnalysisOutputSchema.safeParse(rawAnalysis);
+    if (parsedAnalysis.success) {
+      questionnaireAnalysis = {
+        ...parsedAnalysis.data,
+        generatedAt:
+          typeof rawAnalysis.generatedAt === "string"
+            ? rawAnalysis.generatedAt
+            : row.updated_at,
+        source: rawAnalysis.source === "gemini" ? "gemini" : "fallback",
+      };
+    }
   }
 
   return {
@@ -75,6 +105,8 @@ export function mapStyleProfileRow(
     comfortPreferences: row.comfort_preferences ?? [],
     summary: row.summary,
     onboardingCompleted: row.onboarding_completed,
+    questionnaireResponses,
+    questionnaireAnalysis,
     updatedAt: row.updated_at,
   };
 }

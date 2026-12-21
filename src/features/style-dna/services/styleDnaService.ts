@@ -1,3 +1,7 @@
+import {
+  buildDeterministicStyleDnaAnalysis,
+  deriveStyleProfileFieldsFromQuestionnaire,
+} from "@/features/style-dna/questionnaire-data";
 import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore, INSPIRATION_CARDS } from "@/lib/mocks/store";
@@ -7,6 +11,7 @@ import type {
 } from "@/lib/validations/style-dna";
 import type {
   InspirationCard,
+  StyleDnaQuestionnairePayload,
   StylePreferenceSignal,
   StyleProfile,
 } from "@/types/domain";
@@ -19,6 +24,9 @@ export interface StyleDnaPayload {
 export interface StyleDnaService {
   getStyleDna(): Promise<StyleDnaPayload>;
   saveStyleDna(input: StyleDnaInput): Promise<StyleDnaPayload>;
+  submitQuestionnaire(
+    payload: StyleDnaQuestionnairePayload
+  ): Promise<StyleDnaPayload>;
   resetStyleDna(): Promise<StyleDnaPayload>;
   getInspirationCards(): Promise<InspirationCard[]>;
   recordSignal(input: StylePreferenceSignalInput): Promise<StylePreferenceSignal>;
@@ -83,6 +91,41 @@ const mockStyleDnaService: StyleDnaService = {
     };
   },
 
+  async submitQuestionnaire(payload) {
+    const store = getMockStore();
+    const now = new Date().toISOString();
+    const analysis = buildDeterministicStyleDnaAnalysis(payload);
+    const derived = deriveStyleProfileFieldsFromQuestionnaire(payload.responses);
+
+    store.styleProfile = {
+      ...store.styleProfile,
+      preferredStyles: derived.preferredStyles,
+      preferredColors: derived.preferredColors,
+      preferredFits: derived.preferredFits,
+      comfortPreferences: derived.comfortPreferences,
+      summary: analysis.overallSummary,
+      onboardingCompleted: true,
+      questionnaireResponses: payload,
+      questionnaireAnalysis: analysis,
+      updatedAt: now,
+    };
+
+    store.signals.unshift({
+      id: `sig-${Date.now()}`,
+      userId: store.styleProfile.userId,
+      preferenceType: "style",
+      preferenceValue: `${payload.responses.fashionAesthetic} · ${payload.responses.colourPreference} · ${payload.responses.clothingFit}`,
+      sentiment: "like",
+      source: "onboarding",
+      createdAt: now,
+    });
+
+    return {
+      profile: { ...store.styleProfile },
+      signals: [...store.signals],
+    };
+  },
+
   async resetStyleDna() {
     const store = getMockStore();
     const now = new Date().toISOString();
@@ -131,6 +174,12 @@ const httpStyleDnaService: StyleDnaService = {
     return apiFetch<StyleDnaPayload>("/api/style-dna", {
       method: "PATCH",
       body: JSON.stringify(input),
+    });
+  },
+  async submitQuestionnaire(payload) {
+    return apiFetch<StyleDnaPayload>("/api/style-dna/questionnaire", {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
   },
   async resetStyleDna() {

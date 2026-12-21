@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f8f6f3"/>
+      <stop offset="100%" stop-color="#ece8e1"/>
+    </linearGradient>
+    <radialGradient id="sh" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#241a13" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#241a13" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg)"/>
+  <ellipse cx="120" cy="216" rx="54" ry="8" fill="url(#sh)"/>
+  <rect x="42" y="38" width="72" height="92" fill="#e6ddd0" stroke="#2c2622" stroke-width="1.2"/><rect x="124" y="38" width="74" height="62" fill="#d6c5b3" stroke="#2c2622" stroke-width="1.2"/><rect x="42" y="140" width="72" height="62" fill="#c79e79" stroke="#2c2622" stroke-width="1.2"/><rect x="124" y="110" width="74" height="92" fill="#3a2a20" stroke="#1e1510" stroke-width="1.2"/><circle cx="78" cy="84" r="16" fill="#ffffff" opacity="0.65"/><line x1="140" y1="148" x2="182" y2="148" stroke="#f5efe6" stroke-width="2" opacity="0.7"/><line x1="140" y1="162" x2="172" y2="162" stroke="#f5efe6" stroke-width="1.5" opacity="0.5"/>
+</svg>
