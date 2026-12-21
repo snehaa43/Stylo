@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Bookmark,
   RefreshCw,
-  Sparkles,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -19,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { ReactNode } from "react";
 import type { Outfit } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
@@ -29,6 +29,8 @@ interface OutfitCardProps {
   onReplaceItem?: (outfit: Outfit, itemId: string) => void;
   busy?: boolean;
   showDetailLink?: boolean;
+  eyebrow?: string;
+  action?: ReactNode;
 }
 
 export function OutfitCard({
@@ -38,10 +40,22 @@ export function OutfitCard({
   onReplaceItem,
   busy = false,
   showDetailLink = true,
+  eyebrow,
+  action,
 }: OutfitCardProps) {
   return (
     <Card className="flex flex-col justify-between overflow-hidden">
-      <CardHeader className="space-y-2 pb-4">
+      <CardHeader className="space-y-3 pb-4">
+        {eyebrow || action ? (
+          <div className="flex items-center justify-between gap-3">
+            {eyebrow ? (
+              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                {eyebrow}
+              </p>
+            ) : <span />}
+            {action ? <div className="shrink-0">{action}</div> : null}
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="blush" className="capitalize">
@@ -117,17 +131,27 @@ export function OutfitCard({
         </div>
 
         {outfit.stylingTip ? (
-          <div className="flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground">
-            <Sparkles
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-foreground"
+          <div className="relative overflow-hidden rounded-xl border border-border/80 bg-[#f6f5f1] px-8 py-6 text-center shadow-[0_10px_24px_-14px_rgba(38,21,12,0.22)] sm:px-14 sm:py-8">
+            <Image
+              src="/images/styling-tip-bg.jpg"
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 560px"
               aria-hidden="true"
+              className="pointer-events-none object-cover object-center"
             />
-            <p>
-              <strong className="font-medium text-foreground">
-                Styling tip:
-              </strong>{" "}
-              {outfit.stylingTip}
-            </p>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_66%_78%_at_50%_50%,rgba(247,246,242,0.9)_0%,rgba(247,246,242,0.42)_64%,transparent_100%)]"
+            />
+            <div className="relative z-10 mx-auto max-w-md space-y-1.5">
+              <p className="font-editorial text-xs uppercase tracking-[0.26em] text-[#26150c]/85">
+                Styling Tip
+              </p>
+              <p className="text-sm leading-relaxed text-[#26150c]">
+                {outfit.stylingTip}
+              </p>
+            </div>
           </div>
         ) : null}
       </CardContent>
