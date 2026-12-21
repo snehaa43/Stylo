@@ -99,8 +99,8 @@ function NavList({
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-primary text-primary-foreground"
-                  : "text-foreground/85 hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-foreground/85 hover:bg-accent/70 hover:text-foreground"
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -223,7 +223,7 @@ export function DashboardShell({
         Skip to content
       </a>
 
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-[#ebe0d2]/90 backdrop-blur-sm lg:fixed lg:inset-y-0 lg:left-0 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-white/75 backdrop-blur-md lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         {sidebarContent()}
       </aside>
 
@@ -238,14 +238,14 @@ export function DashboardShell({
             className="fixed inset-0 bg-foreground/25 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-[#ebe0d2] shadow-lg">
+          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-[#fffaf2] shadow-lg">
             {sidebarContent(() => setDrawerOpen(false))}
           </aside>
         </div>
       ) : null}
 
       <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-white/65 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

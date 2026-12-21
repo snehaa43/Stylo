@@ -64,18 +64,12 @@ export function WardrobeRail({
   return (
     <section
       aria-label="Interactive clothing rail"
-      className="relative overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-[#faf8f4] via-[#f6f3ed] to-[#ebe6dd] px-4 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:px-8 sm:py-9"
+      className="relative overflow-hidden py-5 sm:py-7"
     >
-      {/* Subtle studio radial gallery lighting */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_22%,rgba(255,255,255,0.85)_0%,transparent_68%)]"
-      />
-
       {/* Minimal top studio header: ON THE RAIL | FILTER / COUNT */}
-      <div className="relative z-10 flex items-center justify-center gap-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[#5e564f]">
-        <span className="font-semibold text-[#231d19]">On the rail</span>
-        <span className="h-3 w-px bg-[#231d19]/20" aria-hidden="true" />
+      <div className="relative z-10 flex items-center justify-center gap-3 text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+        <span className="font-semibold text-foreground">On the rail</span>
+        <span className="h-3 w-px bg-foreground/20" aria-hidden="true" />
         <span>
           {filterLabel} / {loading ? "LOADING" : countLabel}
         </span>
@@ -243,18 +237,18 @@ export function WardrobeRail({
                         />
                       </motion.div>
 
-                      {/* Hanging garment photo — angled side profile at rest, swings face-forward on hover */}
+                      {/* Hanging outfit directly on the walnut hanger — no card, border, or frame */}
                       <motion.div
                         animate={
                           reduced
                             ? {
-                                scale: isActive ? 1.06 : 1,
+                                scale: isActive ? 1.08 : 1,
                               }
                             : {
-                                rotateY: isActive ? 0 : 56,
-                                scale: isActive ? 1.12 : hasActive ? 0.92 : 0.96,
+                                rotateY: isActive ? 0 : 62,
+                                scale: isActive ? 1.16 : hasActive ? 0.92 : 0.98,
                                 y: isActive ? 6 : 0,
-                                opacity: isActive ? 1 : hasActive ? 0.78 : 0.96,
+                                opacity: isActive ? 1 : hasActive ? 0.72 : 0.98,
                               }
                         }
                         transition={{
@@ -268,56 +262,22 @@ export function WardrobeRail({
                           transformOrigin: "top center",
                         }}
                         className={cn(
-                          "relative -mt-0.5 w-[108px] overflow-hidden rounded-lg border bg-[#fdfbf8] transition-shadow duration-300 sm:w-[126px]",
-                          garmentHeightClass,
-                          isActive
-                            ? "border-[#231d19]/15 shadow-[0_24px_42px_-12px_rgba(24,18,14,0.34)] ring-2 ring-[#231d19]/10"
-                            : "border-[#231d19]/8 shadow-[0_12px_22px_-10px_rgba(24,18,14,0.28)]"
+                          "relative z-10 -mt-1.5 w-[114px] bg-transparent sm:w-[134px]",
+                          garmentHeightClass
                         )}
                       >
                         <Image
                           src={item.imageUrl}
                           alt={`${item.name} (${item.color})`}
                           fill
-                          sizes="140px"
-                          className="object-cover object-center"
+                          sizes="150px"
+                          className="object-contain object-top mix-blend-multiply transition-all duration-300"
+                          style={{
+                            filter: isActive
+                              ? "drop-shadow(0 18px 20px rgba(74, 37, 17, 0.24))"
+                              : "drop-shadow(0 8px 12px rgba(74, 37, 17, 0.14))",
+                          }}
                         />
-
-                        {/* Subtle side-profile depth shading when turned on the rail */}
-                        <div
-                          aria-hidden="true"
-                          className={cn(
-                            "pointer-events-none absolute inset-0 bg-gradient-to-r from-black/18 via-transparent to-black/10 transition-opacity duration-300",
-                            isActive ? "opacity-0" : "opacity-100"
-                          )}
-                        />
-
-                        {/* Favorite indicator badge when turned face-forward */}
-                        {item.isFavorite ? (
-                          <span
-                            className={cn(
-                              "absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-[#9b2335] shadow-xs transition-opacity duration-200",
-                              isActive ? "opacity-100" : "opacity-0"
-                            )}
-                          >
-                            <Heart
-                              className="h-3 w-3 fill-current"
-                              aria-hidden="true"
-                            />
-                          </span>
-                        ) : null}
-
-                        {/* Status pill for non-available items when face-forward */}
-                        {item.status !== "available" ? (
-                          <span
-                            className={cn(
-                              "absolute bottom-2 left-2 rounded-full bg-[#1f1714]/80 px-2 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#faf7f2] backdrop-blur-xs transition-opacity duration-200",
-                              isActive ? "opacity-100" : "opacity-0"
-                            )}
-                          >
-                            {WARDROBE_STATUS_LABELS[item.status]}
-                          </span>
-                        ) : null}
                       </motion.div>
 
                       {/* Soft studio floor contact shadow beneath each hanger */}
@@ -356,10 +316,16 @@ export function WardrobeRail({
                 transition={{ duration: 0.16 }}
                 className="space-y-0.5"
               >
-                <p className="text-sm font-medium text-[#1f1714]">
-                  {activeItem.name}
+                <p className="inline-flex items-center justify-center gap-1.5 text-sm font-medium text-foreground">
+                  <span>{activeItem.name}</span>
+                  {activeItem.isFavorite ? (
+                    <Heart
+                      className="h-3.5 w-3.5 fill-current text-[var(--cta)]"
+                      aria-label="Favorite"
+                    />
+                  ) : null}
                 </p>
-                <p className="text-xs capitalize text-[#6e655d]">
+                <p className="text-xs capitalize text-muted-foreground">
                   {WARDROBE_CATEGORY_LABELS[activeItem.category]} ·{" "}
                   {activeItem.color} ·{" "}
                   {WARDROBE_STATUS_LABELS[activeItem.status]}
@@ -374,10 +340,10 @@ export function WardrobeRail({
                 transition={{ duration: 0.16 }}
                 className="space-y-0.5"
               >
-                <p className="text-sm font-medium text-[#1f1714]">
+                <p className="text-sm font-medium text-foreground">
                   Your closet, hung to explore.
                 </p>
-                <p className="text-xs text-[#6e655d]">
+                <p className="text-xs text-muted-foreground">
                   Hover to turn. Click any garment to open details.
                 </p>
               </motion.div>
