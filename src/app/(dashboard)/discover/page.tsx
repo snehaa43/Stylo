@@ -3,21 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type PanInfo,
-} from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
   Loader2,
-  RotateCcw,
   Send,
-  X,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,195 +20,276 @@ import { ErrorState, LoadingCardGrid } from "@/components/shared/states";
 import { getChatService } from "@/features/chat/services/chatService";
 import { getStyleDnaService } from "@/features/style-dna/services/styleDnaService";
 import { useServiceQuery } from "@/hooks/use-service-query";
-import {
-  COLOR_PALETTE_OPTIONS,
-  COMFORT_OPTIONS,
-  FIT_OPTIONS,
-  STYLE_TAG_LABELS,
-  STYLE_TAGS,
-  type ChatMessage,
-  type InspirationCard,
-} from "@/types/domain";
+import type { ChatMessage, StyleProfile } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
-type QuizStep = 1 | 2 | 3 | 4 | 5 | 6;
+type QuestionKey =
+  | "aesthetic"
+  | "personalStyle"
+  | "expression"
+  | "timelessVsTrends"
+  | "adventure";
 
-const STEP_META: Record<
-  QuizStep,
-  { label: string; shortLabel: string; heading: string; subtitle: string }
-> = {
-  1: {
-    label: "MY STYLE",
-    shortLabel: "My Style",
-    heading: "Would you wear this look?",
-    subtitle:
-      "Swipe left or right, or tap No, Some, or Yes. Answer to unlock the next section.",
-  },
-  2: {
-    label: "COLOUR PALETTE",
-    shortLabel: "Colours",
-    heading: "Which colours feel most like you?",
-    subtitle:
-      "Pick the shades you reach for most often so Stylo builds palettes you actually enjoy wearing.",
-  },
-  3: {
-    label: "FIT & SILHOUETTE",
-    shortLabel: "Fits",
-    heading: "How do you like your clothes to fit?",
-    subtitle:
-      "Choose your favourite silhouettes and optionally mark any styles you prefer to avoid.",
-  },
-  4: {
-    label: "STYLE & COMFORT",
-    shortLabel: "Style & Comfort",
-    heading: "What defines your everyday dressing?",
-    subtitle:
-      "Select your go-to aesthetics — western, Indian, or Indo-western — plus daily comfort priorities.",
-  },
-  5: {
-    label: "CORE CAPSULE",
-    shortLabel: "Core Capsule",
-    heading: "Do you own any of these items?",
-    subtitle:
-      "Choose the staples closest to what you already have in your closet.",
-  },
-  6: {
-    label: "STYLE SNAPSHOT",
-    shortLabel: "Summary",
-    heading: "Your Style DNA is updated",
-    subtitle:
-      "Here is a summary of your real answers saved to your Stylo profile.",
-  },
-};
-
-interface CapsuleStaple {
-  id: string;
+interface QuizOption {
+  value: string;
   label: string;
   imageUrl: string;
-  preferenceValue: string;
+  mappedStyleTag?: string;
 }
 
-const CORE_CAPSULE_STAPLES: CapsuleStaple[] = [
+interface QuizSection {
+  key: QuestionKey;
+  stepNumber: number;
+  tag: string;
+  question: string;
+  helper: string;
+  multiSelect: boolean;
+  signalPrefix: string;
+  options: QuizOption[];
+}
+
+const QUIZ_SECTIONS: QuizSection[] = [
   {
-    id: "cap-cardigan",
-    label: "Espresso Knit Cardigan",
-    imageUrl: "/images/landing/cardigan.png",
-    preferenceValue: "cropped knit cardigan",
+    key: "aesthetic",
+    stepNumber: 1,
+    tag: "AESTHETIC",
+    question: "Which aesthetic attracts you the most?",
+    helper: "Select one or more aesthetics that naturally catch your eye.",
+    multiSelect: true,
+    signalPrefix: "Aesthetic:",
+    options: [
+      {
+        value: "Minimalist",
+        label: "Minimalist",
+        imageUrl: "/images/discover/minimalist.svg",
+        mappedStyleTag: "minimal",
+      },
+      {
+        value: "Old Money",
+        label: "Old Money",
+        imageUrl: "/images/discover/old-money.svg",
+        mappedStyleTag: "classic",
+      },
+      {
+        value: "Streetwear",
+        label: "Streetwear",
+        imageUrl: "/images/discover/streetwear.svg",
+        mappedStyleTag: "streetwear",
+      },
+      {
+        value: "Casual",
+        label: "Casual",
+        imageUrl: "/images/discover/casual.svg",
+        mappedStyleTag: "smart_casual",
+      },
+      {
+        value: "Chic",
+        label: "Chic",
+        imageUrl: "/images/discover/chic.svg",
+        mappedStyleTag: "monochrome",
+      },
+      {
+        value: "Bohemian",
+        label: "Bohemian",
+        imageUrl: "/images/discover/bohemian.svg",
+        mappedStyleTag: "boho",
+      },
+      {
+        value: "Vintage",
+        label: "Vintage",
+        imageUrl: "/images/discover/vintage.svg",
+        mappedStyleTag: "classic",
+      },
+      {
+        value: "Sporty",
+        label: "Sporty",
+        imageUrl: "/images/discover/sporty.svg",
+        mappedStyleTag: "athleisure",
+      },
+    ],
   },
   {
-    id: "cap-tank",
-    label: "Ribbed White Tank",
-    imageUrl: "/images/landing/tank.png",
-    preferenceValue: "white ribbed tank",
+    key: "personalStyle",
+    stepNumber: 2,
+    tag: "PERSONAL STYLE",
+    question: "How would you describe your personal style?",
+    helper: "Pick the words that best match how you love to dress day to day.",
+    multiSelect: true,
+    signalPrefix: "Personal style:",
+    options: [
+      {
+        value: "Simple",
+        label: "Simple",
+        imageUrl: "/images/discover/simple.svg",
+        mappedStyleTag: "minimal",
+      },
+      {
+        value: "Elegant",
+        label: "Elegant",
+        imageUrl: "/images/discover/elegant.svg",
+        mappedStyleTag: "classic",
+      },
+      {
+        value: "Bold",
+        label: "Bold",
+        imageUrl: "/images/discover/bold.svg",
+      },
+      {
+        value: "Trendy",
+        label: "Trendy",
+        imageUrl: "/images/discover/trendy.svg",
+        mappedStyleTag: "streetwear",
+      },
+      {
+        value: "Experimental",
+        label: "Experimental",
+        imageUrl: "/images/discover/experimental.svg",
+        mappedStyleTag: "indo_western",
+      },
+      {
+        value: "Comfortable",
+        label: "Comfortable",
+        imageUrl: "/images/discover/comfortable.svg",
+        mappedStyleTag: "smart_casual",
+      },
+    ],
   },
   {
-    id: "cap-jeans",
-    label: "Wide-Leg Indigo Jeans",
-    imageUrl: "/images/landing/jeans-wide.png",
-    preferenceValue: "wide-leg denim jeans",
+    key: "expression",
+    stepNumber: 3,
+    tag: "EXPRESSION",
+    question: "What do you want your outfits to communicate?",
+    helper: "Choose the impression you want your everyday looks to carry.",
+    multiSelect: true,
+    signalPrefix: "Communicate:",
+    options: [
+      {
+        value: "Confidence",
+        label: "Confidence",
+        imageUrl: "/images/discover/confidence.svg",
+      },
+      {
+        value: "Elegance",
+        label: "Elegance",
+        imageUrl: "/images/discover/elegance.svg",
+      },
+      {
+        value: "Creativity",
+        label: "Creativity",
+        imageUrl: "/images/discover/creativity.svg",
+      },
+      {
+        value: "Sophistication",
+        label: "Sophistication",
+        imageUrl: "/images/discover/sophistication.svg",
+      },
+      {
+        value: "Relaxed personality",
+        label: "Relaxed personality",
+        imageUrl: "/images/discover/relaxed-personality.svg",
+      },
+    ],
   },
   {
-    id: "cap-bag",
-    label: "Structured Leather Bag",
-    imageUrl: "/images/landing/bag.png",
-    preferenceValue: "chocolate leather shoulder bag",
+    key: "timelessVsTrends",
+    stepNumber: 4,
+    tag: "TIMELESS VS TRENDS",
+    question: "Do you prefer timeless fashion or following trends?",
+    helper: "Select the option closest to how you build your wardrobe.",
+    multiSelect: false,
+    signalPrefix: "Fashion outlook:",
+    options: [
+      {
+        value: "Timeless",
+        label: "Timeless",
+        imageUrl: "/images/discover/timeless.svg",
+      },
+      {
+        value: "Mostly timeless",
+        label: "Mostly timeless",
+        imageUrl: "/images/discover/mostly-timeless.svg",
+      },
+      {
+        value: "Mix of both",
+        label: "Mix of both",
+        imageUrl: "/images/discover/mix-of-both.svg",
+      },
+      {
+        value: "Trend-driven",
+        label: "Trend-driven",
+        imageUrl: "/images/discover/trend-driven.svg",
+      },
+    ],
   },
   {
-    id: "cap-belt",
-    label: "Brass-Buckle Leather Belt",
-    imageUrl: "/images/landing/belt.png",
-    preferenceValue: "brown leather belt",
-  },
-  {
-    id: "cap-sneakers",
-    label: "Minimal Taupe Sneakers",
-    imageUrl: "/images/landing/sneakers-taupe.png",
-    preferenceValue: "minimal neutral sneakers",
-  },
-  {
-    id: "cap-kurti",
-    label: "Everyday Black Kurti",
-    imageUrl: "/images/wardrobe/black-kurti.svg",
-    preferenceValue: "black cotton kurti",
-  },
-  {
-    id: "cap-saree",
-    label: "Pastel Linen Saree",
-    imageUrl: "/images/wardrobe/pastel-saree.svg",
-    preferenceValue: "pastel linen saree",
+    key: "adventure",
+    stepNumber: 5,
+    tag: "FASHION ADVENTURE",
+    question: "How adventurous are you with fashion?",
+    helper: "This helps Stylo calibrate how classic or experimental outfit ideas feel.",
+    multiSelect: false,
+    signalPrefix: "Adventure level:",
+    options: [
+      {
+        value: "Play it safe",
+        label: "Play it safe",
+        imageUrl: "/images/discover/play-it-safe.svg",
+      },
+      {
+        value: "Occasionally experiment",
+        label: "Occasionally experiment",
+        imageUrl: "/images/discover/occasionally-experiment.svg",
+      },
+      {
+        value: "Love experimenting",
+        label: "Love experimenting",
+        imageUrl: "/images/discover/love-experimenting.svg",
+      },
+    ],
   },
 ];
-
-const COLOR_SWATCH_META: Record<
-  (typeof COLOR_PALETTE_OPTIONS)[number],
-  { label: string; hex: string }
-> = {
-  ivory: { label: "Ivory", hex: "#f7f3e8" },
-  beige: { label: "Beige", hex: "#dfd2be" },
-  black: { label: "Black", hex: "#1b1a19" },
-  white: { label: "White", hex: "#ffffff" },
-  navy: { label: "Navy", hex: "#20324a" },
-  olive: { label: "Olive", hex: "#626b48" },
-  pastel_blush: { label: "Pastel Blush", hex: "#efd5d3" },
-  sage: { label: "Sage", hex: "#b8c7b2" },
-  terracotta: { label: "Terracotta", hex: "#c76a4a" },
-  mustard: { label: "Mustard", hex: "#d6a23d" },
-  maroon: { label: "Maroon", hex: "#6e2632" },
-  indigo: { label: "Indigo", hex: "#35496e" },
-  lavender: { label: "Lavender", hex: "#cfc6e2" },
-  grey: { label: "Grey", hex: "#9e9d99" },
-};
-
-const FIT_DESCRIPTIONS: Record<(typeof FIT_OPTIONS)[number], string> = {
-  relaxed: "Easy drape with breathing room for long days",
-  regular: "Balanced everyday cut — neither tight nor baggy",
-  tailored: "Clean lines and neat shoulder-to-waist structure",
-  oversized: "Intentionally roomy, effortless modern proportions",
-  flowy: "Soft movement ideal for kurtis, dresses, and sarees",
-  structured: "Crisp silhouettes with defined shape and polish",
-};
-
-const COMFORT_LABELS: Record<(typeof COMFORT_OPTIONS)[number], string> = {
-  breathable_fabrics: "Breathable cotton & linen",
-  easy_commute: "Easy for daily commutes",
-  modest_coverage: "Comfortable modest coverage",
-  lightweight_layers: "Lightweight layering",
-  all_day_footwear: "All-day walkable footwear",
-  low_maintenance: "Low-maintenance, fuss-free fabrics",
-};
 
 const QUICK_PROMPTS = [
   "What shoes should I wear with wide-leg jeans?",
-  "How can I style a black kurti for college?",
-  "Suggest a clean everyday look for warm weather.",
+  "How can I style an Old Money look from my wardrobe?",
+  "Suggest a clean everyday look that feels confident.",
 ];
 
 const STARTER_STYLE_THUMBS = [
-  { label: "Everyday Minimal", imageUrl: "/images/landing/outfit-final.png" },
-  { label: "Knit & Denim", imageUrl: "/images/landing/cardigan.png" },
-  { label: "Indo-Western", imageUrl: "/images/wardrobe/black-kurti.svg" },
+  { label: "Minimalist", imageUrl: "/images/discover/minimalist.svg" },
+  { label: "Old Money", imageUrl: "/images/discover/old-money.svg" },
+  { label: "Chic", imageUrl: "/images/discover/chic.svg" },
 ];
 
-function getLookImage(card: InspirationCard): string {
-  if (card.id === "insp-1") {
-    return "/images/landing/outfit-final.png";
-  }
-  return card.imageUrl;
-}
+type AnswersMap = Record<QuestionKey, string[]>;
 
-function SegmentedProgress({ step, total = 6 }: { step: number; total?: number }) {
+const EMPTY_ANSWERS: AnswersMap = {
+  aesthetic: [],
+  personalStyle: [],
+  expression: [],
+  timelessVsTrends: [],
+  adventure: [],
+};
+
+function SegmentedProgress({
+  current,
+  total,
+}: {
+  current: number;
+  total: number;
+}) {
   return (
     <div
       className="grid gap-1.5"
       style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}
-      aria-label={`Step ${step} of ${total}`}
+      aria-label={`Section ${Math.min(current, total)} of ${total}`}
     >
       {Array.from({ length: total }).map((_, idx) => (
         <span
           key={idx}
           className={cn(
             "h-[2px] w-full transition-colors duration-300",
-            idx < step ? "bg-[#171615]" : "bg-[#e5e2dc]"
+            idx < current ? "bg-[#171615]" : "bg-[#e5e2dc]"
           )}
         />
       ))}
@@ -223,42 +297,46 @@ function SegmentedProgress({ step, total = 6 }: { step: number; total?: number }
   );
 }
 
+function buildDiscoverSummary(answers: AnswersMap): string | null {
+  const parts: string[] = [];
+  if (answers.aesthetic.length > 0) {
+    parts.push(`Drawn to ${answers.aesthetic.join(", ")} aesthetics`);
+  }
+  if (answers.personalStyle.length > 0) {
+    parts.push(`personal style feels ${answers.personalStyle.join(", ").toLowerCase()}`);
+  }
+  if (answers.expression.length > 0) {
+    parts.push(`aims to communicate ${answers.expression.join(", ").toLowerCase()}`);
+  }
+  if (answers.timelessVsTrends[0]) {
+    parts.push(`prefers ${answers.timelessVsTrends[0].toLowerCase()} fashion`);
+  }
+  if (answers.adventure[0]) {
+    parts.push(`adventure level: ${answers.adventure[0].toLowerCase()}`);
+  }
+  return parts.length > 0 ? `${parts.join("; ")}.` : null;
+}
+
 export default function DiscoverPage() {
   const reduced = useReducedMotion();
   const styleService = getStyleDnaService();
   const chatService = getChatService();
 
-  const { data, loading, error, refetch } = useServiceQuery(async () => {
-    const [cards, styleDna] = await Promise.all([
-      styleService.getInspirationCards(),
-      styleService.getStyleDna(),
-    ]);
-    return { cards, styleDna };
-  }, []);
+  const {
+    data: styleDna,
+    loading,
+    error,
+    refetch,
+  } = useServiceQuery(() => styleService.getStyleDna(), []);
 
-  // Progressive quiz state — only shows the active section; advances as each section is answered
-  const [step, setStep] = useState<QuizStep>(1);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
-  const [savingStep, setSavingStep] = useState(false);
+  // Progressive step index: 0..4 = Questions 1..5, 5 = Completed Summary
+  const [stepIndex, setStepIndex] = useState(0);
+  const [answers, setAnswers] = useState<AnswersMap>(EMPTY_ANSWERS);
+  const [answeredSections, setAnsweredSections] = useState<QuestionKey[]>([]);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const hydratedRef = useRef(false);
-
-  // Step 1: My Style swipe deck
-  const [lookIndex, setLookIndex] = useState(0);
-  const [lookVotes, setLookVotes] = useState<
-    Record<string, "like" | "dislike" | "some">
-  >({});
-  const [swipeDir, setSwipeDir] = useState<"left" | "right" | null>(null);
-  const [showSomePicker, setShowSomePicker] = useState(false);
-
-  // Real user answers hydrated from Style DNA (no fake defaults)
-  const [selectedColors, setSelectedColors] = useState<string[]>([]);
-  const [selectedFits, setSelectedFits] = useState<string[]>([]);
-  const [dislikedStyles, setDislikedStyles] = useState<string[]>([]);
-  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
-  const [selectedComfort, setSelectedComfort] = useState<string[]>([]);
-  const [selectedCapsules, setSelectedCapsules] = useState<string[]>([]);
 
   // Ask Stylo side panel state
   const [chatSessionId, setChatSessionId] = useState<string | undefined>(
@@ -270,28 +348,48 @@ export default function DiscoverPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const chatScrollRef = useRef<HTMLDivElement>(null);
 
-  // Hydrate real saved Style DNA answers once loaded
+  // Hydrate any real prior Discover quiz answers stored in Style DNA signals
   useEffect(() => {
-    if (!data || hydratedRef.current) return;
+    if (!styleDna || hydratedRef.current) return;
     hydratedRef.current = true;
-    const { profile, signals } = data.styleDna;
-    setSelectedColors(profile.preferredColors ?? []);
-    setSelectedFits(profile.preferredFits ?? []);
-    setDislikedStyles(profile.dislikedStyles ?? []);
-    setSelectedStyles(profile.preferredStyles ?? []);
-    setSelectedComfort(profile.comfortPreferences ?? []);
 
-    // Hydrate any capsule staples the user previously liked in Discover
-    const likedDiscoverValues = new Set(
-      signals
-        .filter((s) => s.source === "discover" && s.sentiment === "like")
-        .map((s) => s.preferenceValue.toLowerCase())
-    );
-    const matchedCapsules = CORE_CAPSULE_STAPLES.filter((cap) =>
-      likedDiscoverValues.has(cap.preferenceValue.toLowerCase())
-    ).map((cap) => cap.id);
-    setSelectedCapsules(matchedCapsules);
-  }, [data]);
+    const nextAnswers: AnswersMap = {
+      aesthetic: [],
+      personalStyle: [],
+      expression: [],
+      timelessVsTrends: [],
+      adventure: [],
+    };
+    const nextAnswered: QuestionKey[] = [];
+
+    // Signals are newest-first; grab the latest saved answer for each section prefix
+    for (const section of QUIZ_SECTIONS) {
+      const match = styleDna.signals.find(
+        (s) =>
+          s.source === "discover" &&
+          s.preferenceValue.startsWith(section.signalPrefix)
+      );
+      if (match) {
+        const raw = match.preferenceValue
+          .slice(section.signalPrefix.length)
+          .trim();
+        const validValues = new Set(section.options.map((o) => o.value));
+        const parsed = raw
+          .split(",")
+          .map((v) => v.trim())
+          .filter((v) => validValues.has(v));
+        if (parsed.length > 0) {
+          nextAnswers[section.key] = section.multiSelect
+            ? parsed
+            : parsed.slice(0, 1);
+          nextAnswered.push(section.key);
+        }
+      }
+    }
+
+    setAnswers(nextAnswers);
+    setAnsweredSections(nextAnswered);
+  }, [styleDna]);
 
   useEffect(() => {
     if (chatScrollRef.current) {
@@ -299,225 +397,106 @@ export default function DiscoverPage() {
     }
   }, [messages, chatSending]);
 
-  const cards = data?.cards ?? [];
-  const totalLooks = cards.length;
-  const activeLook = lookIndex < totalLooks ? cards[lookIndex] : null;
-  const ratedLookCount = Object.keys(lookVotes).length;
+  const totalQuestions = QUIZ_SECTIONS.length;
+  const activeSection =
+    stepIndex < totalQuestions ? QUIZ_SECTIONS[stepIndex] : null;
+  const currentSelection = activeSection ? answers[activeSection.key] : [];
 
-  function markCompletedAndAdvance(fromStep: QuizStep, nextStep: QuizStep) {
-    setCompletedSteps((prev) =>
-      prev.includes(fromStep) ? prev : [...prev, fromStep]
-    );
+  function handleOptionToggle(section: QuizSection, value: string) {
     setSaveError(null);
-    setStep(nextStep);
+    setAnswers((prev) => {
+      const existing = prev[section.key];
+      if (!section.multiSelect) {
+        return {
+          ...prev,
+          [section.key]: existing.includes(value) ? [] : [value],
+        };
+      }
+      return {
+        ...prev,
+        [section.key]: existing.includes(value)
+          ? existing.filter((v) => v !== value)
+          : [...existing, value],
+      };
+    });
   }
 
-  function toggleValue(
-    value: string,
-    setter: React.Dispatch<React.SetStateAction<string[]>>
+  async function persistSectionAnswer(
+    section: QuizSection,
+    selectedValues: string[]
   ) {
-    setter((prev) =>
-      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
-    );
-  }
+    const profile: StyleProfile | undefined = styleDna?.profile;
 
-  async function persistStyleProfile(overrides?: {
-    preferredStyles?: string[];
-    preferredColors?: string[];
-    preferredFits?: string[];
-    dislikedStyles?: string[];
-    comfortPreferences?: string[];
-  }) {
-    const payload = {
-      preferredStyles: overrides?.preferredStyles ?? selectedStyles,
-      preferredColors: overrides?.preferredColors ?? selectedColors,
-      preferredFits: overrides?.preferredFits ?? selectedFits,
-      dislikedStyles: overrides?.dislikedStyles ?? dislikedStyles,
-      comfortPreferences: overrides?.comfortPreferences ?? selectedComfort,
+    // 1. Save real timestamped preference signal for this section
+    await styleService.recordSignal({
+      preferenceType:
+        section.key === "aesthetic" || section.key === "personalStyle"
+          ? "style"
+          : "inspiration",
+      preferenceValue: `${section.signalPrefix} ${selectedValues.join(", ")}`,
+      sentiment: "like",
+      source: "discover",
+    });
+
+    // 2. Sync mapped style tags & generated summary into Style DNA profile
+    const mappedTags = new Set<string>(profile?.preferredStyles ?? []);
+    for (const sec of QUIZ_SECTIONS) {
+      const vals = sec.key === section.key ? selectedValues : answers[sec.key];
+      for (const val of vals) {
+        const opt = sec.options.find((o) => o.value === val);
+        if (opt?.mappedStyleTag) mappedTags.add(opt.mappedStyleTag);
+      }
+    }
+
+    const updatedAnswers: AnswersMap = {
+      ...answers,
+      [section.key]: selectedValues,
     };
-    await styleService.saveStyleDna(payload);
+
+    const comfortSet = new Set<string>(profile?.comfortPreferences ?? []);
+    if (updatedAnswers.personalStyle.includes("Comfortable")) {
+      comfortSet.add("breathable_fabrics");
+    }
+
+    await styleService.saveStyleDna({
+      preferredStyles: Array.from(mappedTags).slice(0, 20),
+      preferredColors: profile?.preferredColors ?? [],
+      preferredFits: profile?.preferredFits ?? [],
+      dislikedStyles: profile?.dislikedStyles ?? [],
+      comfortPreferences: Array.from(comfortSet).slice(0, 12),
+      summary: buildDiscoverSummary(updatedAnswers) ?? profile?.summary ?? null,
+    });
   }
 
-  // Step 1 handler: vote on an inspiration look; auto-advances to Step 2 after final look
-  async function handleLookVote(
-    card: InspirationCard,
-    choice: "like" | "dislike" | "some",
-    specificValue?: string
-  ) {
-    setSwipeDir(choice === "dislike" ? "left" : "right");
-    setShowSomePicker(false);
-    setSaveError(null);
-    setLookVotes((prev) => ({ ...prev, [card.id]: choice }));
+  async function handleSaveAndContinue() {
+    if (!activeSection || currentSelection.length === 0) return;
 
-    // Merge liked style into real selectedStyles if user liked the look
-    let nextStyles = selectedStyles;
-    if (choice === "like" && !selectedStyles.includes(card.style)) {
-      nextStyles = [...selectedStyles, card.style];
-      setSelectedStyles(nextStyles);
-    }
-
-    try {
-      await styleService.recordSignal({
-        preferenceType: specificValue ? "style" : "inspiration",
-        preferenceValue: specificValue ?? card.title,
-        sentiment: choice === "dislike" ? "dislike" : "like",
-        source: "discover",
-      });
-      setStatusBanner(
-        choice === "some" && specificValue
-          ? `Saved "${specificValue}" from ${card.title} to your Style DNA.`
-          : `Saved ${choice === "dislike" ? "No" : "Yes"} for "${card.title}" to your Style DNA.`
-      );
-    } catch {
-      setSaveError("Could not save that reaction right now. Please try again.");
-    }
-
-    const nextIdx = lookIndex + 1;
-    setLookIndex(nextIdx);
-    if (nextIdx >= totalLooks) {
-      try {
-        await persistStyleProfile({ preferredStyles: nextStyles });
-      } catch {
-        // Non-blocking: signal was already saved
-      }
-      markCompletedAndAdvance(1, 2);
-    }
-  }
-
-  function handleDragEnd(
-    card: InspirationCard,
-    _: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ) {
-    if (info.offset.x > 85) {
-      void handleLookVote(card, "like");
-    } else if (info.offset.x < -85) {
-      void handleLookVote(card, "dislike");
-    }
-  }
-
-  async function handleSaveColors() {
-    setSavingStep(true);
+    setSaving(true);
     setSaveError(null);
     try {
-      await persistStyleProfile({ preferredColors: selectedColors });
-      if (selectedColors.length > 0) {
-        await styleService.recordSignal({
-          preferenceType: "color",
-          preferenceValue: selectedColors.join(", "),
-          sentiment: "like",
-          source: "discover",
-        });
-      }
-      setStatusBanner(
-        `Saved ${selectedColors.length} preferred colour${selectedColors.length === 1 ? "" : "s"} to your Style DNA.`
+      await persistSectionAnswer(activeSection, currentSelection);
+      setAnsweredSections((prev) =>
+        prev.includes(activeSection.key) ? prev : [...prev, activeSection.key]
       );
-      markCompletedAndAdvance(2, 3);
+      setStatusMessage(
+        `Saved "${currentSelection.join(", ")}" for ${activeSection.tag.toLowerCase()}.`
+      );
+      setStepIndex((prev) => prev + 1);
     } catch {
-      setSaveError("Could not save your colour palette right now.");
+      setSaveError("Could not save your answer right now. Please try again.");
     } finally {
-      setSavingStep(false);
-    }
-  }
-
-  async function handleSaveFits() {
-    setSavingStep(true);
-    setSaveError(null);
-    try {
-      await persistStyleProfile({
-        preferredFits: selectedFits,
-        dislikedStyles,
-      });
-      if (selectedFits.length > 0) {
-        await styleService.recordSignal({
-          preferenceType: "fit",
-          preferenceValue: selectedFits.join(", "),
-          sentiment: "like",
-          source: "discover",
-        });
-      }
-      setStatusBanner("Saved your fit and avoidance preferences to Style DNA.");
-      markCompletedAndAdvance(3, 4);
-    } catch {
-      setSaveError("Could not save your fit preferences right now.");
-    } finally {
-      setSavingStep(false);
-    }
-  }
-
-  async function handleSaveStylesAndComfort() {
-    setSavingStep(true);
-    setSaveError(null);
-    try {
-      await persistStyleProfile({
-        preferredStyles: selectedStyles,
-        comfortPreferences: selectedComfort,
-      });
-      if (selectedStyles.length > 0) {
-        await styleService.recordSignal({
-          preferenceType: "style",
-          preferenceValue: selectedStyles.join(", "),
-          sentiment: "like",
-          source: "discover",
-        });
-      }
-      if (selectedComfort.length > 0) {
-        await styleService.recordSignal({
-          preferenceType: "constraint",
-          preferenceValue: selectedComfort.join(", "),
-          sentiment: "like",
-          source: "discover",
-        });
-      }
-      setStatusBanner("Saved your style aesthetics and comfort priorities.");
-      markCompletedAndAdvance(4, 5);
-    } catch {
-      setSaveError("Could not save your style and comfort preferences right now.");
-    } finally {
-      setSavingStep(false);
-    }
-  }
-
-  async function handleSaveCapsule() {
-    setSavingStep(true);
-    setSaveError(null);
-    try {
-      const chosenStaples = CORE_CAPSULE_STAPLES.filter((s) =>
-        selectedCapsules.includes(s.id)
-      );
-      await Promise.all(
-        chosenStaples.map((staple) =>
-          styleService.recordSignal({
-            preferenceType: "inspiration",
-            preferenceValue: staple.preferenceValue,
-            sentiment: "like",
-            source: "discover",
-          })
-        )
-      );
-      setStatusBanner(
-        `Saved ${chosenStaples.length} core capsule item${chosenStaples.length === 1 ? "" : "s"} to your Style DNA.`
-      );
-      markCompletedAndAdvance(5, 6);
-    } catch {
-      setSaveError("Could not save your core capsule items right now.");
-    } finally {
-      setSavingStep(false);
+      setSaving(false);
     }
   }
 
   function handleBack() {
     setSaveError(null);
-    if (step > 1) {
-      setStep((prev) => (prev - 1) as QuizStep);
-    }
+    setStepIndex((prev) => Math.max(0, prev - 1));
   }
 
   function handleSkip() {
     setSaveError(null);
-    if (step < 6) {
-      setStep((prev) => (prev + 1) as QuizStep);
-    }
+    setStepIndex((prev) => Math.min(totalQuestions, prev + 1));
   }
 
   async function handleAskSubmit(promptText?: string) {
@@ -555,13 +534,12 @@ export default function DiscoverPage() {
     .reverse()
     .find((m) => m.role === "assistant");
   const referencedItems = latestAssistantMsg?.referencedItems ?? [];
-  const meta = STEP_META[step];
 
   return (
     <FadeIn className="space-y-6">
       <PageHeader
         title="Discover Style Inspiration"
-        description="Answer each short section to train your personal Style DNA — the next section unlocks as you go, and every response is saved directly to your profile."
+        description="Answer each style section one by one to shape your Style DNA. Once you answer a section, the next section opens automatically."
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href="/style-dna">View Style DNA</Link>
@@ -575,22 +553,29 @@ export default function DiscoverPage() {
       {!loading && !error ? (
         <div className="grid items-start gap-6 lg:grid-cols-12">
           {/* =================================================================
-              LEFT (7 cols): PROGRESSIVE 6-SECTION STYLO QUIZ
-              Displays ONE active section at a time; unlocks the next when answered
+              LEFT (8 cols): PROGRESSIVE 5-QUESTION VISUAL STYLE QUIZ
+              Shows ONLY the active section; displays the next when answered
              ================================================================= */}
           <section
-            aria-label={`Stylo Quiz Step ${step}: ${meta.label}`}
-            className="flex flex-col border border-[#e5e2dc] bg-white lg:col-span-7"
+            aria-label={
+              activeSection
+                ? `Question ${activeSection.stepNumber}: ${activeSection.question}`
+                : "Discover Quiz Summary"
+            }
+            className="flex flex-col border border-[#e5e2dc] bg-white lg:col-span-8"
           >
             {/* Top Quiz Header Bar */}
             <div className="flex items-center justify-between border-b border-[#eceae6] px-5 py-3.5 sm:px-6">
-              {step > 1 ? (
+              {stepIndex > 0 ? (
                 <button
                   type="button"
                   onClick={handleBack}
                   className="inline-flex cursor-pointer items-center gap-2 font-editorial text-base text-[#171615] transition-opacity hover:opacity-75"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5 text-[#5a5651]" aria-hidden="true" />
+                  <ArrowLeft
+                    className="h-3.5 w-3.5 text-[#5a5651]"
+                    aria-hidden="true"
+                  />
                   Stylo Quiz
                 </button>
               ) : (
@@ -600,23 +585,23 @@ export default function DiscoverPage() {
               )}
 
               <span className="text-[11px] text-[#76726d]">
-                {completedSteps.length}/5 sections answered
+                {answeredSections.length}/{totalQuestions} answered
               </span>
             </div>
 
-            {/* Step Pill + Section Title + Skip + Segmented 6-Step Progress Bar */}
+            {/* Step Pill + Section Name + Skip + Segmented 5-Step Progress Bar */}
             <div className="space-y-3 px-5 pt-4 sm:px-6">
               <div className="flex items-center justify-between text-[11px]">
                 <div className="flex items-center gap-2.5">
                   <span className="inline-flex items-center rounded-full border border-[#171615] px-2.5 py-0.5 text-[10px] font-semibold tracking-tight text-[#171615]">
-                    {step}/6
+                    {Math.min(stepIndex + 1, totalQuestions)}/{totalQuestions}
                   </span>
                   <span className="font-semibold uppercase tracking-[0.16em] text-[#171615]">
-                    {meta.label}
+                    {activeSection ? activeSection.tag : "STYLE SUMMARY"}
                   </span>
                 </div>
 
-                {step < 6 ? (
+                {activeSection ? (
                   <button
                     type="button"
                     onClick={handleSkip}
@@ -627,800 +612,277 @@ export default function DiscoverPage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setLookIndex(0);
-                      setStep(1);
-                    }}
+                    onClick={() => setStepIndex(0)}
                     className="cursor-pointer text-[#76726d] transition-colors hover:text-[#171615]"
                   >
-                    Restart quiz
+                    Edit answers
                   </button>
                 )}
               </div>
 
-              <SegmentedProgress step={step} total={6} />
+              <SegmentedProgress
+                current={Math.min(stepIndex + 1, totalQuestions)}
+                total={totalQuestions}
+              />
             </div>
 
-            {/* Active Section Body */}
+            {/* Active Question Section (or Final Real Summary) */}
             <div className="px-5 pb-6 pt-6 sm:px-6">
               <AnimatePresence mode="wait">
-                <motion.div
-                  key={step}
-                  initial={reduced ? undefined : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? undefined : { opacity: 0, y: -10 }}
-                  transition={{ duration: 0.22 }}
-                  className="space-y-5"
-                >
-                  <div>
-                    <h2 className="font-editorial text-2xl leading-snug text-[#171615] sm:text-[1.75rem]">
-                      {meta.heading}
-                    </h2>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#76726d] sm:text-sm">
-                      {meta.subtitle}
-                    </p>
-                  </div>
-
-                  {saveError ? (
-                    <Alert variant="destructive" className="text-xs">
-                      {saveError}
-                    </Alert>
-                  ) : null}
-
-                  {/* ---------------------------------------------------------
-                      SECTION 1: MY STYLE — Swipe / React Look Deck
-                     --------------------------------------------------------- */}
-                  {step === 1 ? (
-                    activeLook ? (
-                      <div className="mx-auto max-w-sm space-y-4">
-                        <AnimatePresence mode="wait">
-                          <motion.div
-                            key={activeLook.id}
-                            drag={reduced ? false : "x"}
-                            dragConstraints={{ left: 0, right: 0 }}
-                            dragElastic={0.45}
-                            onDragEnd={(e, info) =>
-                              handleDragEnd(activeLook, e, info)
-                            }
-                            initial={
-                              reduced
-                                ? undefined
-                                : { opacity: 0, scale: 0.97, y: 8 }
-                            }
-                            animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-                            exit={
-                              reduced
-                                ? undefined
-                                : {
-                                    opacity: 0,
-                                    x: swipeDir === "left" ? -140 : 140,
-                                    rotate: swipeDir === "left" ? -6 : 6,
-                                    transition: { duration: 0.2 },
-                                  }
-                            }
-                            transition={{ duration: 0.22 }}
-                            className="relative aspect-[4/5] w-full cursor-grab overflow-hidden bg-[#eae9e6] active:cursor-grabbing"
-                          >
-                            <Image
-                              src={getLookImage(activeLook)}
-                              alt={activeLook.title}
-                              fill
-                              sizes="(max-width: 768px) 100vw, 384px"
-                              className="pointer-events-none object-contain object-center p-4"
-                            />
-                            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#171615]/78 via-[#171615]/34 to-transparent px-4 pb-4 pt-12 text-white">
-                              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/80">
-                                {STYLE_TAG_LABELS[activeLook.style]} ·{" "}
-                                {activeLook.culturalContext.replaceAll("_", "-")}
-                              </p>
-                              <p className="mt-0.5 font-editorial text-xl leading-snug">
-                                {activeLook.title}
-                              </p>
-                              <p className="mt-1 line-clamp-2 text-xs text-white/80">
-                                {activeLook.description}
-                              </p>
-                            </div>
-                          </motion.div>
-                        </AnimatePresence>
-
-                        {showSomePicker ? (
-                          <div className="border border-[#e5e2dc] bg-[#faf9f7] p-3.5">
-                            <p className="text-xs font-medium text-[#171615]">
-                              Pick what you like about this look:
-                            </p>
-                            <div className="mt-2.5 flex flex-wrap gap-2">
-                              {[
-                                `${STYLE_TAG_LABELS[activeLook.style]} vibe`,
-                                `${activeLook.fit} fit`,
-                                ...activeLook.colors.map(
-                                  (c) => `${c.replaceAll("_", " ")} tone`
-                                ),
-                              ].map((tag) => (
-                                <button
-                                  key={tag}
-                                  type="button"
-                                  onClick={() =>
-                                    void handleLookVote(activeLook, "some", tag)
-                                  }
-                                  className="cursor-pointer border border-[#d6d1ca] bg-white px-3 py-1 text-xs capitalize text-[#171615] transition-colors hover:border-[#171615] hover:bg-[#171615] hover:text-white"
-                                >
-                                  {tag}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        ) : null}
-
-                        <p className="text-center text-xs tabular-nums text-[#76726d]">
-                          {lookIndex + 1}/{totalLooks}
-                        </p>
-
-                        {/* 4 Signature Circular Action Buttons */}
-                        <div className="grid grid-cols-4 gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowSomePicker(false);
-                              setLookIndex((prev) => Math.max(0, prev - 1));
-                            }}
-                            disabled={lookIndex === 0}
-                            className="group flex cursor-pointer flex-col items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-40"
-                          >
-                            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#e3dfd9] bg-white text-[#5e5a54] shadow-2xs transition-colors group-hover:border-[#171615] group-hover:text-[#171615]">
-                              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <span className="text-[11px] text-[#6d6963]">
-                              Previous
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleLookVote(activeLook, "dislike")
-                            }
-                            className="group flex cursor-pointer flex-col items-center gap-1.5"
-                          >
-                            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#e3dfd9] bg-white text-[#c84b31] shadow-2xs transition-colors group-hover:border-[#c84b31] group-hover:bg-[#fdf2ef]">
-                              <X
-                                className="h-4 w-4 stroke-[2.2]"
-                                aria-hidden="true"
-                              />
-                            </span>
-                            <span className="text-[11px] text-[#6d6963]">No</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setShowSomePicker((prev) => !prev)}
-                            aria-expanded={showSomePicker}
-                            className="group flex cursor-pointer flex-col items-center gap-1.5"
-                          >
-                            <span
-                              className={cn(
-                                "flex h-12 w-12 items-center justify-center rounded-full border bg-white text-sm font-semibold shadow-2xs transition-colors",
-                                showSomePicker
-                                  ? "border-[#171615] bg-[#171615] text-white"
-                                  : "border-[#e3dfd9] text-[#4c4843] group-hover:border-[#171615]"
-                              )}
-                            >
-                              ?
-                            </span>
-                            <span className="text-[11px] text-[#6d6963]">
-                              Some
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void handleLookVote(activeLook, "like")
-                            }
-                            className="group flex cursor-pointer flex-col items-center gap-1.5"
-                          >
-                            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#e3dfd9] bg-white text-[#2e7d4a] shadow-2xs transition-colors group-hover:border-[#2e7d4a] group-hover:bg-[#eff8f2]">
-                              <Check
-                                className="h-4 w-4 stroke-[2.4]"
-                                aria-hidden="true"
-                              />
-                            </span>
-                            <span className="text-[11px] text-[#6d6963]">
-                              Yes
-                            </span>
-                          </button>
-                        </div>
-
-                        {ratedLookCount > 0 ? (
-                          <div className="flex justify-end border-t border-[#eceae6] pt-4">
-                            <Button
-                              type="button"
-                              size="sm"
-                              onClick={() => markCompletedAndAdvance(1, 2)}
-                            >
-                              Continue to Colour Palette
-                              <ArrowRight
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                            </Button>
-                          </div>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="border border-dashed border-[#ded9d1] bg-[#faf9f7] p-6 text-center">
-                        <p className="text-sm font-medium text-[#171615]">
-                          You have reacted to all looks in this set.
-                        </p>
-                        <div className="mt-4 flex justify-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setLookIndex(0)}
-                          >
-                            Review looks
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => markCompletedAndAdvance(1, 2)}
-                          >
-                            Next: Colour Palette
-                            <ArrowRight
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </div>
-                      </div>
-                    )
-                  ) : null}
-
-                  {/* ---------------------------------------------------------
-                      SECTION 2: COLOUR PALETTE
-                     --------------------------------------------------------- */}
-                  {step === 2 ? (
-                    <div className="space-y-5">
-                      <p className="text-xs font-semibold text-[#171615]">
-                        Selected: {selectedColors.length}/
-                        {COLOR_PALETTE_OPTIONS.length}
+                {activeSection ? (
+                  <motion.div
+                    key={activeSection.key}
+                    initial={reduced ? undefined : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -10 }}
+                    transition={{ duration: 0.22 }}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <h2 className="font-editorial text-2xl leading-snug text-[#171615] sm:text-[1.75rem]">
+                        {activeSection.question}
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#76726d] sm:text-sm">
+                        {activeSection.helper}
                       </p>
-
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {COLOR_PALETTE_OPTIONS.map((colorKey) => {
-                          const swatch = COLOR_SWATCH_META[colorKey];
-                          const isSelected = selectedColors.includes(colorKey);
-                          return (
-                            <button
-                              key={colorKey}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() =>
-                                toggleValue(colorKey, setSelectedColors)
-                              }
-                              className={cn(
-                                "group relative flex cursor-pointer items-center gap-3 p-3.5 text-left transition-all",
-                                isSelected
-                                  ? "border-[1.5px] border-[#171615] bg-white"
-                                  : "border border-[#eceae6] bg-[#faf9f7] hover:border-[#c9c3ba]"
-                              )}
-                            >
-                              <span
-                                className="h-8 w-8 shrink-0 border border-black/10"
-                                style={{ backgroundColor: swatch.hex }}
-                                aria-hidden="true"
-                              />
-                              <span className="text-xs font-medium text-[#171615]">
-                                {swatch.label}
-                              </span>
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  "ml-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-all",
-                                  isSelected
-                                    ? "bg-[#171615] text-white"
-                                    : "border border-[#d5d0c9] bg-white text-transparent"
-                                )}
-                              >
-                                <Check className="h-3 w-3 stroke-[2.5]" />
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eceae6] pt-4">
-                        <p className="text-xs text-[#76726d]">
-                          {selectedColors.length === 0
-                            ? "Select at least one colour to continue, or skip."
-                            : "Saved directly to your Style DNA."}
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={savingStep || selectedColors.length === 0}
-                          onClick={() => void handleSaveColors()}
-                        >
-                          {savingStep ? (
-                            <Loader2
-                              className="h-3.5 w-3.5 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          Save &amp; Continue
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </div>
                     </div>
-                  ) : null}
 
-                  {/* ---------------------------------------------------------
-                      SECTION 3: FIT & SILHOUETTE (+ Optional Dislikes)
-                     --------------------------------------------------------- */}
-                  {step === 3 ? (
-                    <div className="space-y-6">
-                      <div className="space-y-3">
-                        <p className="text-xs font-semibold text-[#171615]">
-                          Preferred fits ({selectedFits.length}/
-                          {FIT_OPTIONS.length})
-                        </p>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          {FIT_OPTIONS.map((fit) => {
-                            const isSelected = selectedFits.includes(fit);
-                            return (
-                              <button
-                                key={fit}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() =>
-                                  toggleValue(fit, setSelectedFits)
-                                }
-                                className={cn(
-                                  "relative flex cursor-pointer flex-col p-4 text-left transition-all",
-                                  isSelected
-                                    ? "border-[1.5px] border-[#171615] bg-white"
-                                    : "border border-[#eceae6] bg-[#faf9f7] hover:border-[#c9c3ba]"
-                                )}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-medium capitalize text-[#171615]">
-                                    {fit}
-                                  </span>
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                      "inline-flex h-5 w-5 items-center justify-center rounded-full",
-                                      isSelected
-                                        ? "bg-[#171615] text-white"
-                                        : "border border-[#d5d0c9] bg-white text-transparent"
-                                    )}
-                                  >
-                                    <Check className="h-3 w-3 stroke-[2.5]" />
-                                  </span>
-                                </div>
-                                <p className="mt-1.5 text-xs leading-relaxed text-[#76726d]">
-                                  {FIT_DESCRIPTIONS[fit]}
-                                </p>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="space-y-2.5 border-t border-[#eceae6] pt-4">
-                        <p className="text-xs font-semibold text-[#171615]">
-                          Any styles you prefer to avoid? (optional)
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {STYLE_TAGS.map((tag) => {
-                            const isDisliked = dislikedStyles.includes(tag);
-                            return (
-                              <button
-                                key={tag}
-                                type="button"
-                                aria-pressed={isDisliked}
-                                onClick={() =>
-                                  toggleValue(tag, setDislikedStyles)
-                                }
-                                className={cn(
-                                  "cursor-pointer border px-3 py-1.5 text-xs transition-colors",
-                                  isDisliked
-                                    ? "border-[#b42318] bg-[#fdf0ee] font-medium text-[#8a1f17]"
-                                    : "border-[#e5e2dc] bg-white text-[#5d5954] hover:border-[#171615]"
-                                )}
-                              >
-                                {STYLE_TAG_LABELS[tag]}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eceae6] pt-4">
-                        <p className="text-xs text-[#76726d]">
-                          {selectedFits.length === 0
-                            ? "Pick at least one preferred fit to continue, or skip."
-                            : "Used to keep recommendations comfortable."}
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={savingStep || selectedFits.length === 0}
-                          onClick={() => void handleSaveFits()}
-                        >
-                          {savingStep ? (
-                            <Loader2
-                              className="h-3.5 w-3.5 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          Save &amp; Continue
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#171615]">
+                        Selected: {currentSelection.length}/
+                        {activeSection.multiSelect
+                          ? activeSection.options.length
+                          : 1}
+                      </span>
+                      <span className="text-[11px] text-[#76726d]">
+                        {activeSection.multiSelect
+                          ? "Choose one or more"
+                          : "Choose one"}
+                      </span>
                     </div>
-                  ) : null}
 
-                  {/* ---------------------------------------------------------
-                      SECTION 4: STYLE & COMFORT (Western, Indian & Indo-Western)
-                     --------------------------------------------------------- */}
-                  {step === 4 ? (
-                    <div className="space-y-6">
-                      <div className="space-y-3">
-                        <p className="text-xs font-semibold text-[#171615]">
-                          Your style aesthetics ({selectedStyles.length}/
-                          {STYLE_TAGS.length})
-                        </p>
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                          {STYLE_TAGS.map((tag) => {
-                            const isSelected = selectedStyles.includes(tag);
-                            return (
-                              <button
-                                key={tag}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() =>
-                                  toggleValue(tag, setSelectedStyles)
-                                }
-                                className={cn(
-                                  "flex cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left text-xs font-medium transition-all",
-                                  isSelected
-                                    ? "border-[1.5px] border-[#171615] bg-white text-[#171615]"
-                                    : "border border-[#eceae6] bg-[#faf9f7] text-[#4c4843] hover:border-[#c9c3ba]"
-                                )}
-                              >
-                                <span>{STYLE_TAG_LABELS[tag]}</span>
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
-                                    isSelected
-                                      ? "bg-[#171615] text-white"
-                                      : "border border-[#d5d0c9] bg-white text-transparent"
-                                  )}
-                                >
-                                  <Check className="h-2.5 w-2.5 stroke-[2.5]" />
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                    {saveError ? (
+                      <Alert variant="destructive" className="text-xs">
+                        {saveError}
+                      </Alert>
+                    ) : null}
 
-                      <div className="space-y-3 border-t border-[#eceae6] pt-4">
-                        <p className="text-xs font-semibold text-[#171615]">
-                          Everyday comfort priorities ({selectedComfort.length}/
-                          {COMFORT_OPTIONS.length})
-                        </p>
-                        <div className="grid gap-2.5 sm:grid-cols-2">
-                          {COMFORT_OPTIONS.map((comfort) => {
-                            const isSelected = selectedComfort.includes(comfort);
-                            return (
-                              <button
-                                key={comfort}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() =>
-                                  toggleValue(comfort, setSelectedComfort)
-                                }
-                                className={cn(
-                                  "flex cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left text-xs transition-all",
-                                  isSelected
-                                    ? "border-[1.5px] border-[#171615] bg-white font-medium text-[#171615]"
-                                    : "border border-[#eceae6] bg-[#faf9f7] text-[#4c4843] hover:border-[#c9c3ba]"
-                                )}
-                              >
-                                <span>{COMFORT_LABELS[comfort]}</span>
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
-                                    isSelected
-                                      ? "bg-[#171615] text-white"
-                                      : "border border-[#d5d0c9] bg-white text-transparent"
-                                  )}
-                                >
-                                  <Check className="h-2.5 w-2.5 stroke-[2.5]" />
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eceae6] pt-4">
-                        <p className="text-xs text-[#76726d]">
-                          {selectedStyles.length === 0 &&
-                          selectedComfort.length === 0
-                            ? "Pick at least one style or comfort preference to continue."
-                            : "Balances style aesthetics with real-world comfort."}
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={
-                            savingStep ||
-                            (selectedStyles.length === 0 &&
-                              selectedComfort.length === 0)
-                          }
-                          onClick={() => void handleSaveStylesAndComfort()}
-                        >
-                          {savingStep ? (
-                            <Loader2
-                              className="h-3.5 w-3.5 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          Save &amp; Continue
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {/* ---------------------------------------------------------
-                      SECTION 5: CORE CAPSULE — "Do you own any of these items?"
-                     --------------------------------------------------------- */}
-                  {step === 5 ? (
-                    <div className="space-y-5">
-                      <p className="text-xs font-semibold text-[#171615]">
-                        Selected: {selectedCapsules.length}/
-                        {CORE_CAPSULE_STAPLES.length}
-                      </p>
-
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {CORE_CAPSULE_STAPLES.map((staple) => {
-                          const isSelected = selectedCapsules.includes(
-                            staple.id
-                          );
-                          return (
-                            <button
-                              key={staple.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() =>
-                                toggleValue(staple.id, setSelectedCapsules)
-                              }
-                              className={cn(
-                                "group relative flex aspect-square cursor-pointer flex-col items-center justify-center overflow-hidden p-3.5 transition-all",
-                                isSelected
-                                  ? "border-[1.5px] border-[#171615] bg-white"
-                                  : "border border-[#f0eeea] bg-[#f8f7f5] hover:border-[#cfc9c0]"
-                              )}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  "absolute right-2 top-2 z-10 inline-flex h-5 w-5 items-center justify-center rounded-full transition-all",
-                                  isSelected
-                                    ? "bg-[#171615] text-white"
-                                    : "border border-[#d5d0c9] bg-white/80 text-transparent group-hover:border-[#9e9890]"
-                                )}
-                              >
-                                <Check className="h-3 w-3 stroke-[2.5]" />
-                              </span>
-
-                              <div className="relative h-full w-full">
-                                <Image
-                                  src={staple.imageUrl}
-                                  alt={staple.label}
-                                  fill
-                                  sizes="150px"
-                                  className="object-contain object-center mix-blend-multiply transition-transform duration-200 group-hover:scale-[1.04]"
-                                />
-                              </div>
-
-                              <span className="mt-1.5 line-clamp-1 text-[10px] font-medium text-[#5c5751]">
-                                {staple.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eceae6] pt-4">
-                        <p className="text-xs text-[#76726d]">
-                          {selectedCapsules.length === 0
-                            ? "Select any staples you own, or skip to see your summary."
-                            : "Logged as real inspiration signals in Style DNA."}
-                        </p>
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={savingStep || selectedCapsules.length === 0}
-                          onClick={() => void handleSaveCapsule()}
-                        >
-                          {savingStep ? (
-                            <Loader2
-                              className="h-3.5 w-3.5 animate-spin"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          Save &amp; View Summary
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {/* ---------------------------------------------------------
-                      SECTION 6: STYLE SNAPSHOT — Real Summary of User's Answers
-                     --------------------------------------------------------- */}
-                  {step === 6 ? (
-                    <div className="space-y-5">
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="border border-[#eceae6] bg-[#faf9f7] p-4">
-                          <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#76726d]">
-                              Preferred Styles
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => setStep(4)}
-                              className="cursor-pointer text-[11px] text-[#171615] underline"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                          <p className="mt-2 text-sm text-[#171615]">
-                            {selectedStyles.length > 0
-                              ? selectedStyles
-                                  .map(
-                                    (s) =>
-                                      STYLE_TAG_LABELS[
-                                        s as keyof typeof STYLE_TAG_LABELS
-                                      ] ?? s.replaceAll("_", " ")
-                                  )
-                                  .join(", ")
-                              : "None selected yet"}
-                          </p>
-                        </div>
-
-                        <div className="border border-[#eceae6] bg-[#faf9f7] p-4">
-                          <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#76726d]">
-                              Colour Palette
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => setStep(2)}
-                              className="cursor-pointer text-[11px] text-[#171615] underline"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                          <p className="mt-2 text-sm capitalize text-[#171615]">
-                            {selectedColors.length > 0
-                              ? selectedColors
-                                  .map((c) => c.replaceAll("_", " "))
-                                  .join(", ")
-                              : "None selected yet"}
-                          </p>
-                        </div>
-
-                        <div className="border border-[#eceae6] bg-[#faf9f7] p-4">
-                          <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#76726d]">
-                              Fits &amp; Comfort
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => setStep(3)}
-                              className="cursor-pointer text-[11px] text-[#171615] underline"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                          <p className="mt-2 text-sm capitalize text-[#171615]">
-                            {[
-                              ...selectedFits,
-                              ...selectedComfort.map((c) =>
-                                c.replaceAll("_", " ")
-                              ),
-                            ].length > 0
-                              ? [
-                                  ...selectedFits,
-                                  ...selectedComfort.map((c) =>
-                                    c.replaceAll("_", " ")
-                                  ),
-                                ].join(", ")
-                              : "None selected yet"}
-                          </p>
-                        </div>
-
-                        <div className="border border-[#eceae6] bg-[#faf9f7] p-4">
-                          <div className="flex items-center justify-between">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#76726d]">
-                              Core Capsule Staples
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => setStep(5)}
-                              className="cursor-pointer text-[11px] text-[#171615] underline"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                          <p className="mt-2 text-sm text-[#171615]">
-                            {selectedCapsules.length > 0
-                              ? CORE_CAPSULE_STAPLES.filter((s) =>
-                                  selectedCapsules.includes(s.id)
-                                )
-                                  .map((s) => s.label)
-                                  .join(", ")
-                              : "None selected yet"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3 border-t border-[#eceae6] pt-4">
-                        <Button asChild size="sm">
-                          <Link href="/stylist">
-                            Generate Outfits with Style DNA
-                            <ArrowRight
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          </Link>
-                        </Button>
-                        <Button asChild variant="outline" size="sm">
-                          <Link href="/style-dna">Open Full Style DNA</Link>
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {statusBanner ? (
-                    <p
-                      className="text-[11px] text-[#5c5751]"
-                      role="status"
+                    {/* Crisp Visual Option Cards with Related Editorial Image */}
+                    <div
+                      className={cn(
+                        "grid gap-3.5",
+                        activeSection.options.length === 3
+                          ? "grid-cols-1 sm:grid-cols-3"
+                          : activeSection.options.length === 4
+                            ? "grid-cols-2"
+                            : activeSection.options.length <= 6
+                              ? "grid-cols-2 sm:grid-cols-3"
+                              : "grid-cols-2 sm:grid-cols-4"
+                      )}
                     >
-                      {statusBanner}
-                    </p>
-                  ) : null}
-                </motion.div>
+                      {activeSection.options.map((opt) => {
+                        const isSelected = currentSelection.includes(opt.value);
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() =>
+                              handleOptionToggle(activeSection, opt.value)
+                            }
+                            className={cn(
+                              "group relative flex cursor-pointer flex-col overflow-hidden text-left transition-all",
+                              isSelected
+                                ? "border-[1.5px] border-[#171615] bg-white shadow-[0_8px_20px_-14px_rgba(23,22,21,0.35)]"
+                                : "border border-[#eceae6] bg-[#faf9f7] hover:border-[#bfb9af] hover:bg-white"
+                            )}
+                          >
+                            {/* Top-right circular black checkmark matching Lily Noir reference */}
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "absolute right-2.5 top-2.5 z-10 inline-flex h-5 w-5 items-center justify-center rounded-full transition-all",
+                                isSelected
+                                  ? "bg-[#171615] text-white"
+                                  : "border border-[#d5d0c9] bg-white/90 text-transparent group-hover:border-[#9e9890]"
+                              )}
+                            >
+                              <Check className="h-3 w-3 stroke-[2.5]" />
+                            </span>
+
+                            {/* Related Editorial Fashion Image */}
+                            <div className="relative aspect-square w-full overflow-hidden bg-[#f6f4f0]">
+                              <Image
+                                src={opt.imageUrl}
+                                alt={opt.label}
+                                fill
+                                sizes="(max-width: 640px) 50vw, 210px"
+                                className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]"
+                              />
+                            </div>
+
+                            {/* Clean Option Label */}
+                            <div className="border-t border-[#f0eeea] bg-white px-3 py-2.5 text-center">
+                              <span
+                                className={cn(
+                                  "block text-xs font-medium tracking-wide",
+                                  isSelected
+                                    ? "text-[#171615]"
+                                    : "text-[#4a4641] group-hover:text-[#171615]"
+                                )}
+                              >
+                                {opt.label}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Footer Action Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#eceae6] pt-4">
+                      <p className="text-xs text-[#76726d]">
+                        {currentSelection.length === 0
+                          ? "Pick an option above to unlock the next section."
+                          : stepIndex < totalQuestions - 1
+                            ? `Next: ${QUIZ_SECTIONS[stepIndex + 1]?.question}`
+                            : "Final question — save to view your Style Summary."}
+                      </p>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={saving || currentSelection.length === 0}
+                        onClick={() => void handleSaveAndContinue()}
+                      >
+                        {saving ? (
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {stepIndex < totalQuestions - 1
+                          ? "Save & Next Section"
+                          : "Save & Finish"}
+                        <ArrowRight
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  /* -----------------------------------------------------------
+                     FINAL SUMMARY (Displayed once Question 5 is answered)
+                     Shows strictly the real answers chosen by the user
+                    ----------------------------------------------------------- */
+                  <motion.div
+                    key="summary"
+                    initial={reduced ? undefined : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -10 }}
+                    transition={{ duration: 0.22 }}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <h2 className="font-editorial text-2xl leading-snug text-[#171615] sm:text-[1.75rem]">
+                        Your Style DNA is updated
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#76726d] sm:text-sm">
+                        Every answer below has been saved directly to your Stylo
+                        profile and will guide your outfit recommendations.
+                      </p>
+                    </div>
+
+                    <div className="divide-y divide-[#eceae6] border border-[#eceae6]">
+                      {QUIZ_SECTIONS.map((sec, idx) => {
+                        const vals = answers[sec.key];
+                        const chosenOpts = sec.options.filter((o) =>
+                          vals.includes(o.value)
+                        );
+                        return (
+                          <div
+                            key={sec.key}
+                            className="flex flex-col gap-3 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#76726d]">
+                                {sec.stepNumber}. {sec.tag}
+                              </p>
+                              <p className="text-sm font-medium text-[#171615]">
+                                {sec.question}
+                              </p>
+                              {chosenOpts.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                  {chosenOpts.map((opt) => (
+                                    <span
+                                      key={opt.value}
+                                      className="inline-flex items-center gap-2 border border-[#e5e2dc] bg-[#faf9f7] py-1 pl-1 pr-2.5 text-xs text-[#171615]"
+                                    >
+                                      <span className="relative h-6 w-6 shrink-0 overflow-hidden bg-[#f2efe9]">
+                                        <Image
+                                          src={opt.imageUrl}
+                                          alt={opt.label}
+                                          fill
+                                          sizes="24px"
+                                          className="object-cover"
+                                        />
+                                      </span>
+                                      {opt.label}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-xs italic text-[#8a857e]">
+                                  Skipped
+                                </p>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => setStepIndex(idx)}
+                              className="shrink-0 cursor-pointer self-start text-xs font-medium text-[#171615] underline underline-offset-2 hover:opacity-75 sm:self-center"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      <Button asChild size="sm">
+                        <Link href="/stylist">
+                          Generate Outfits with Your Style
+                          <ArrowRight
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link href="/style-dna">Open Style DNA</Link>
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
               </AnimatePresence>
+
+              {statusMessage ? (
+                <p className="mt-4 text-[11px] text-[#5c5751]" role="status">
+                  {statusMessage}
+                </p>
+              ) : null}
             </div>
           </section>
 
           {/* =================================================================
-              RIGHT (5 cols): ASK STYLO — Live Editorial Sage Chat Panel
+              RIGHT (4 cols): ASK STYLO — Live Editorial Sage Chat Panel
              ================================================================= */}
           <section
             aria-label="Ask Stylo"
-            className="flex flex-col border border-[#e5e2dc] bg-white lg:col-span-5"
+            className="flex flex-col border border-[#e5e2dc] bg-white lg:col-span-4"
           >
             <div className="relative flex items-center justify-center border-b border-[#eceae6] px-5 py-3.5">
               <h2 className="font-editorial text-lg text-[#171615]">
@@ -1447,7 +909,7 @@ export default function DiscoverPage() {
                       <button
                         type="button"
                         onClick={() => void handleAskSubmit(QUICK_PROMPTS[0])}
-                        className="max-w-[88%] cursor-pointer bg-[#f3f2ef] px-3.5 py-2.5 text-left text-xs leading-relaxed text-[#262422] transition-colors hover:bg-[#eae8e3]"
+                        className="max-w-[90%] cursor-pointer bg-[#f3f2ef] px-3.5 py-2.5 text-left text-xs leading-relaxed text-[#262422] transition-colors hover:bg-[#eae8e3]"
                       >
                         {QUICK_PROMPTS[0]}
                       </button>
@@ -1463,9 +925,9 @@ export default function DiscoverPage() {
                         </span>
                       </div>
                       <p className="mt-2.5 text-xs leading-relaxed">
-                        Ask anything about pairings, colours, or pieces you own.
-                        Stylo checks your Digital Wardrobe and Style DNA first
-                        and clearly separates general tips from owned items.
+                        Ask how to build any of these aesthetics from your own
+                        wardrobe. Stylo prioritizes pieces you already own and
+                        labels general styling tips separately.
                       </p>
                       <div className="mt-3 space-y-1.5 border-t border-[#c9d7b6] pt-3">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#49573c]">
@@ -1490,7 +952,7 @@ export default function DiscoverPage() {
                   messages.map((msg) =>
                     msg.role === "user" ? (
                       <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-[88%] bg-[#f3f2ef] px-3.5 py-2.5 text-xs leading-relaxed text-[#1f1d1b]">
+                        <div className="max-w-[90%] bg-[#f3f2ef] px-3.5 py-2.5 text-xs leading-relaxed text-[#1f1d1b]">
                           {msg.content}
                         </div>
                       </div>
@@ -1542,18 +1004,18 @@ export default function DiscoverPage() {
                         <Link
                           key={item.id}
                           href={`/wardrobe/${item.id}`}
-                          className="group flex flex-col border border-[#eceae6] bg-[#faf9f7] p-2 transition-colors hover:border-[#171615]"
+                          className="group flex flex-col border border-[#eceae6] bg-[#faf9f7] p-1.5 transition-colors hover:border-[#171615]"
                         >
-                          <div className="relative aspect-[3/4] w-full">
+                          <div className="relative aspect-square w-full">
                             <Image
                               src={item.imageUrl}
                               alt={item.name}
                               fill
-                              sizes="110px"
+                              sizes="100px"
                               className="object-contain object-center mix-blend-multiply"
                             />
                           </div>
-                          <span className="mt-1.5 truncate text-center text-[10px] text-[#55514b]">
+                          <span className="mt-1 truncate text-center text-[10px] text-[#55514b]">
                             {item.name}
                           </span>
                         </Link>
@@ -1561,18 +1023,18 @@ export default function DiscoverPage() {
                     : STARTER_STYLE_THUMBS.map((thumb) => (
                         <div
                           key={thumb.label}
-                          className="flex flex-col border border-[#eceae6] bg-[#faf9f7] p-2"
+                          className="flex flex-col border border-[#eceae6] bg-[#faf9f7] p-1.5"
                         >
-                          <div className="relative aspect-[3/4] w-full">
+                          <div className="relative aspect-square w-full">
                             <Image
                               src={thumb.imageUrl}
                               alt={thumb.label}
                               fill
-                              sizes="110px"
-                              className="object-contain object-center mix-blend-multiply"
+                              sizes="100px"
+                              className="object-cover object-center"
                             />
                           </div>
-                          <span className="mt-1.5 truncate text-center text-[10px] text-[#6d6963]">
+                          <span className="mt-1 truncate text-center text-[10px] text-[#6d6963]">
                             {thumb.label}
                           </span>
                         </div>
