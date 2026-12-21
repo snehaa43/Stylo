@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Bookmark,
   CloudSun,
-  LifeBuoy,
   Loader2,
   LocateFixed,
   MapPin,
@@ -283,150 +282,153 @@ export function DashboardOverview({
         }
       />
 
-      {/* Top row: Daily outfit suggestion + honest weather summary */}
+      {/* Top row: Outfit suggestion + today's weather */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="space-y-3 lg:col-span-2">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="inline-flex items-baseline leading-none">
+              <span className="font-script-editorial relative z-10 -mr-1.5 text-[2.4rem] leading-none text-[#e0652f] sm:text-[2.85rem]">
+                Outfit
+              </span>
+              <span className="font-condensed-editorial text-[1.5rem] uppercase leading-none tracking-[0.02em] text-[#0f0e0d] sm:text-[1.8rem]">
+                SUGGESTION
+              </span>
+            </h2>
+            <Link
+              href="/stylist"
+              className="inline-flex items-center gap-1 pb-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Generate new
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
           {dailyOutfit ? (
-            <OutfitCard
-              outfit={dailyOutfit}
-              eyebrow="Daily outfit suggestion"
+            <OutfitCard outfit={dailyOutfit} />
+          ) : (
+            <EmptyState
+              icon={Sparkles}
+              title="No outfit suggestion yet"
+              description="Add items to your wardrobe and generate a look in AI Stylist to see personalized suggestions using clothes you actually own."
               action={
-                <Link
-                  href="/stylist"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Generate new
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                <Button asChild size="sm">
+                  <Link href="/stylist">Go to AI Stylist</Link>
+                </Button>
               }
             />
-          ) : (
-            <div className="space-y-3">
-              <p className="font-sans text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Daily outfit suggestion
-              </p>
-              <EmptyState
-                icon={Sparkles}
-                title="No daily outfit suggestion yet"
-                description="Add items to your wardrobe and generate a look in AI Stylist to see personalized suggestions using clothes you actually own."
-                action={
-                  <Button asChild size="sm">
-                    <Link href="/stylist">Go to AI Stylist</Link>
-                  </Button>
-                }
-              />
-            </div>
           )}
         </div>
 
-        <div className="relative flex min-h-[360px] flex-col justify-between overflow-hidden rounded-2xl border border-border/70 shadow-[0_14px_34px_-22px_rgba(38,21,12,0.45)]">
-          <Image
-            src={getWeatherVisual(weather).src}
-            alt={getWeatherVisual(weather).alt}
-            fill
-            sizes="(max-width: 1024px) 100vw, 420px"
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1a1110]/82 via-[#2a1a14]/45 to-[#2a1a14]/15" />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#f2a154]/10 via-transparent to-transparent" />
+        <div className="flex">
+          <div className="relative flex h-full min-h-[340px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border/70 shadow-[0_14px_34px_-22px_rgba(38,21,12,0.45)]">
+            <Image
+              src={getWeatherVisual(weather).src}
+              alt={getWeatherVisual(weather).alt}
+              fill
+              sizes="(max-width: 1024px) 100vw, 420px"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1a1110]/86 via-[#2a1a14]/45 to-[#2a1a14]/12" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#f2a154]/10 via-transparent to-transparent" />
 
-          <div className="relative z-10 flex h-full flex-col justify-between p-5 text-white sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
-                  <CloudSun className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
-                  Weather summary
-                </p>
-                <p className="mt-1 text-xs text-white/72">
-                  Used as context for styling when available
-                </p>
+            <div className="relative z-10 flex h-full flex-col justify-between p-5 text-white sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                    <CloudSun className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
+                    Today&apos;s weather
+                  </p>
+                  <p className="mt-1 text-xs text-white/72">
+                    Used as context for styling when available
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={detectLocationWeather}
+                  disabled={weatherLoading}
+                  title="Detect my current location"
+                  aria-label="Detect my current location"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/20 text-white/90 backdrop-blur-sm transition-colors hover:bg-black/35 disabled:opacity-50"
+                >
+                  <LocateFixed
+                    className={weatherLoading ? "h-4 w-4 animate-pulse" : "h-4 w-4"}
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={detectLocationWeather}
-                disabled={weatherLoading}
-                title="Detect my current location"
-                aria-label="Detect my current location"
-                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/20 text-white/90 backdrop-blur-sm transition-colors hover:bg-black/35 disabled:opacity-50"
-              >
-                <LocateFixed
-                  className={weatherLoading ? "h-4 w-4 animate-pulse" : "h-4 w-4"}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
 
-            <div className="mt-8 space-y-4">
-              {locationStatus === "detecting" || (weatherLoading && !weather) ? (
-                <div className="flex items-start gap-3 text-sm text-white/85">
-                  <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#ffd8a8]" aria-hidden="true" />
-                  <div>
-                    <p className="font-medium text-white">Detecting your location…</p>
-                    <p className="mt-1 text-xs leading-relaxed text-white/72">
-                      Allow location access for automatic live weather, or enter your city below.
+              <div className="mt-8 space-y-4">
+                {locationStatus === "detecting" || (weatherLoading && !weather) ? (
+                  <div className="flex items-start gap-3 text-sm text-white/85">
+                    <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#ffd8a8]" aria-hidden="true" />
+                    <div>
+                      <p className="font-medium text-white">Detecting your location…</p>
+                      <p className="mt-1 text-xs leading-relaxed text-white/72">
+                        Allow location access for automatic live weather, or enter your city below.
+                      </p>
+                    </div>
+                  </div>
+                ) : weather?.available ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+                      <span className="font-editorial text-5xl font-medium leading-none text-white">
+                        {weather.temperatureC}°C
+                      </span>
+                      <span className="rounded-full bg-white/16 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                        {weather.condition}
+                      </span>
+                    </div>
+                    <p className="flex items-center gap-1.5 text-sm text-white/90">
+                      <MapPin className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
+                      <span>{weather.location}</span>
+                      <span className="text-white/65">
+                        · {locationStatus === "granted" ? "Auto-detected" : "Manual"}
+                      </span>
+                    </p>
+                    {weather.advisory ? (
+                      <p className="max-w-sm text-sm leading-relaxed text-white/82">{weather.advisory}</p>
+                    ) : null}
+                    <p className="text-[11px] text-white/60">Source: {weather.source ?? "Weather API"}</p>
+                  </div>
+                ) : locationStatus === "denied" || locationStatus === "unavailable" ? (
+                  <div role="status" className="space-y-1.5 text-sm">
+                    <p className="flex items-center gap-2 font-medium text-white">
+                      <MapPinOff className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
+                      {locationStatus === "denied" ? "Location permission not granted" : "Enter your location manually"}
+                    </p>
+                    <p className="max-w-sm text-xs leading-relaxed text-white/75">
+                      {locationMessage ?? "Enter your city manually below to view live weather. Stylo never fabricates weather conditions."}
                     </p>
                   </div>
-                </div>
-              ) : weather?.available ? (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
-                    <span className="font-editorial text-5xl font-medium leading-none text-white">
-                      {weather.temperatureC}°C
-                    </span>
-                    <span className="rounded-full bg-white/16 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                      {weather.condition}
-                    </span>
+                ) : (
+                  <div className="space-y-1.5 text-sm">
+                    <p className="font-medium text-white">Forecast unavailable</p>
+                    <p className="max-w-sm text-xs leading-relaxed text-white/75">
+                      {weather?.reasonUnavailable ?? "Location or forecast data is unavailable. Stylo never fabricates weather conditions."}
+                    </p>
                   </div>
-                  <p className="flex items-center gap-1.5 text-sm text-white/90">
-                    <MapPin className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
-                    <span>{weather.location}</span>
-                    <span className="text-white/65">
-                      · {locationStatus === "granted" ? "Auto-detected" : "Manual"}
-                    </span>
-                  </p>
-                  {weather.advisory ? (
-                    <p className="max-w-sm text-sm leading-relaxed text-white/82">{weather.advisory}</p>
-                  ) : null}
-                  <p className="text-[11px] text-white/60">Source: {weather.source ?? "Weather API"}</p>
-                </div>
-              ) : locationStatus === "denied" || locationStatus === "unavailable" ? (
-                <div role="status" className="space-y-1.5 text-sm">
-                  <p className="flex items-center gap-2 font-medium text-white">
-                    <MapPinOff className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
-                    {locationStatus === "denied" ? "Location permission not granted" : "Enter your location manually"}
-                  </p>
-                  <p className="max-w-sm text-xs leading-relaxed text-white/75">
-                    {locationMessage ?? "Enter your city manually below to view live weather. Stylo never fabricates weather conditions."}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-1.5 text-sm">
-                  <p className="font-medium text-white">Forecast unavailable</p>
-                  <p className="max-w-sm text-xs leading-relaxed text-white/75">
-                    {weather?.reasonUnavailable ?? "Location or forecast data is unavailable. Stylo never fabricates weather conditions."}
-                  </p>
-                </div>
-              )}
+                )}
 
-              <form onSubmit={handleWeatherLookup} className="space-y-2 pt-1">
-                <div className="flex gap-2">
-                  <Input
-                    ref={cityInputRef}
-                    value={cityInput}
-                    onChange={(e) => {
-                      setCityInput(e.target.value);
-                      if (manualError) setManualError(null);
-                    }}
-                    placeholder={profileCity ? `City (e.g. ${profileCity})` : "Enter city (e.g. Bengaluru)"}
-                    aria-label="Manual city for weather lookup"
-                    className="h-10 border-white/20 bg-black/25 text-xs text-white placeholder:text-white/55 backdrop-blur-sm focus-visible:ring-white/40"
-                  />
-                  <Button type="submit" size="sm" disabled={weatherLoading} className="h-10 bg-[#fff9f0] px-4 text-[#26150c] hover:bg-white">
-                    {weatherLoading ? "Checking…" : "Check"}
-                  </Button>
-                </div>
-                {manualError ? <p className="text-[11px] text-[#ffd3cf]">{manualError}</p> : null}
-              </form>
+                <form onSubmit={handleWeatherLookup} className="space-y-2 pt-1">
+                  <div className="flex gap-2">
+                    <Input
+                      ref={cityInputRef}
+                      value={cityInput}
+                      onChange={(e) => {
+                        setCityInput(e.target.value);
+                        if (manualError) setManualError(null);
+                      }}
+                      placeholder={profileCity ? `City (e.g. ${profileCity})` : "Enter city (e.g. Bengaluru)"}
+                      aria-label="Manual city for weather lookup"
+                      className="h-10 border-white/20 bg-black/25 text-xs text-white placeholder:text-white/55 backdrop-blur-sm focus-visible:ring-white/40"
+                    />
+                    <Button type="submit" size="sm" disabled={weatherLoading} className="h-10 bg-[#fff9f0] px-4 text-[#26150c] hover:bg-white">
+                      {weatherLoading ? "Checking…" : "Check"}
+                    </Button>
+                  </div>
+                  {manualError ? <p className="text-[11px] text-[#ffd3cf]">{manualError}</p> : null}
+                </form>
+              </div>
             </div>
           </div>
         </div>
@@ -442,7 +444,7 @@ export function DashboardOverview({
         <div className="grid gap-4 md:grid-cols-2">
           <Link
             href="/stylist"
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#f7f5f0] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7"
           >
             <Image
               src="/images/ai-stylist-bg.jpg"
@@ -450,26 +452,23 @@ export function DashboardOverview({
               fill
               sizes="(max-width: 768px) 100vw, 540px"
               aria-hidden="true"
-              className="pointer-events-none object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+              className="pointer-events-none object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fbfaf7]/88 via-[#fbfaf7]/55 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ece7df]/75 via-[#ece7df]/28 to-transparent"
             />
-            <div className="relative z-10 flex items-start justify-between gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4a2511] text-[#fffaf2] shadow-sm">
-                <Sparkles className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#4a2511]/12 bg-white/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4a2511] backdrop-blur-xs">
+            <div className="relative z-10 flex items-start justify-start">
+              <span className="inline-flex items-center rounded-full border border-[#26150c]/12 bg-white/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4a2511] backdrop-blur-xs">
                 Style me
               </span>
             </div>
-            <div className="relative z-10 mt-8 max-w-[18rem] sm:max-w-[19rem]">
-              <p className="font-editorial text-3xl font-medium leading-tight text-[#26150c]">AI Stylist</p>
-              <p className="mt-2 text-sm leading-relaxed text-[#4f3424] sm:text-base">
+            <div className="relative z-10 mt-10 max-w-[16rem] sm:max-w-[17rem]">
+              <p className="font-editorial text-3xl font-medium leading-tight text-[#1e1510]">AI Stylist</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#4b382b] sm:text-base">
                 Get outfit ideas built from clothes you already own.
               </p>
-              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#4a2511]">
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#3b2112]">
                 Generate outfits
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </span>
@@ -478,7 +477,7 @@ export function DashboardOverview({
 
           <Link
             href="/outfit-rescue"
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#f7f4ef] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
           >
             <Image
               src="/images/outfit-rescue-bg.jpg"
@@ -486,26 +485,23 @@ export function DashboardOverview({
               fill
               sizes="(max-width: 768px) 100vw, 540px"
               aria-hidden="true"
-              className="pointer-events-none object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+              className="pointer-events-none object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fbfaf7]/88 via-[#fbfaf7]/55 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ece7df]/75 via-[#ece7df]/28 to-transparent"
             />
-            <div className="relative z-10 flex items-start justify-between gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4a2511] text-[#fffaf2] shadow-sm">
-                <LifeBuoy className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#4a2511]/12 bg-white/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4a2511] backdrop-blur-xs">
+            <div className="relative z-10 flex items-start justify-start">
+              <span className="inline-flex items-center rounded-full border border-[#26150c]/12 bg-white/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4a2511] backdrop-blur-xs">
                 Quick help
               </span>
             </div>
-            <div className="relative z-10 mt-8 max-w-[18rem] sm:max-w-[19rem]">
-              <p className="font-editorial text-3xl font-medium leading-tight text-[#26150c]">Outfit Rescue</p>
-              <p className="mt-2 text-sm leading-relaxed text-[#4f3424] sm:text-base">
+            <div className="relative z-10 mt-10 max-w-[16rem] sm:max-w-[17rem]">
+              <p className="font-editorial text-3xl font-medium leading-tight text-[#1e1510]">Outfit Rescue</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#4b382b] sm:text-base">
                 Stuck on what to wear? Get a fast, practical fix.
               </p>
-              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#4a2511]">
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#3b2112]">
                 Solve a dilemma
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </span>

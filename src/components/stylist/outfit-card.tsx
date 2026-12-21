@@ -18,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ReactNode } from "react";
 import type { Outfit } from "@/types/domain";
 import { cn } from "@/utils/cn";
 
@@ -29,8 +28,6 @@ interface OutfitCardProps {
   onReplaceItem?: (outfit: Outfit, itemId: string) => void;
   busy?: boolean;
   showDetailLink?: boolean;
-  eyebrow?: string;
-  action?: ReactNode;
 }
 
 export function OutfitCard({
@@ -40,22 +37,10 @@ export function OutfitCard({
   onReplaceItem,
   busy = false,
   showDetailLink = true,
-  eyebrow,
-  action,
 }: OutfitCardProps) {
   return (
     <Card className="flex flex-col justify-between overflow-hidden">
-      <CardHeader className="space-y-3 pb-4">
-        {eyebrow || action ? (
-          <div className="flex items-center justify-between gap-3">
-            {eyebrow ? (
-              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                {eyebrow}
-              </p>
-            ) : <span />}
-            {action ? <div className="shrink-0">{action}</div> : null}
-          </div>
-        ) : null}
+      <CardHeader className="space-y-2 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="blush" className="capitalize">

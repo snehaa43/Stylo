@@ -289,21 +289,41 @@ export function WardrobeRail({
         </span>
       </div>
 
-      {/* Horizontal satin gallery rail + front-facing hanging outfits */}
+      {/* Horizontal wardrobe rod + front-facing hanging outfits */}
       <div
         className="relative z-10 mt-7 sm:mt-9"
         onMouseLeave={() => setActiveIndex(null)}
       >
-        {/* Clean horizontal matte-satin bar spanning across the stage */}
+        {/* Realistic wall-mounted clothing rod */}
         <div
           aria-hidden="true"
-          className="pointer-events-none relative mx-auto max-w-5xl"
+          className="pointer-events-none relative mx-auto max-w-5xl px-2 sm:px-0"
         >
-          <div className="h-[9px] w-full rounded-full bg-gradient-to-b from-[#f7f4ef] via-[#e2ddd5] to-[#cbc4ba] shadow-[0_4px_10px_rgba(62,38,18,0.16)]" />
+          {/* Soft wall shadow beneath the rod */}
+          <div className="absolute inset-x-10 top-[10px] h-3 rounded-full bg-[#3a2414]/10 blur-md sm:inset-x-12" />
+
+          {/* Left wall mount */}
+          <div className="absolute left-0 top-1/2 z-10 flex -translate-y-1/2 items-center sm:-left-1">
+            <div className="h-7 w-2 rounded-sm bg-gradient-to-b from-[#d8d2ca] via-[#b8b1a8] to-[#8f887f] shadow-[1px_1px_3px_rgba(40,28,18,0.25)]" />
+            <div className="h-[14px] w-4 rounded-r-[3px] bg-gradient-to-b from-[#ece8e2] via-[#d2ccc4] to-[#a9a29a] shadow-[0_2px_3px_rgba(40,28,18,0.18)]" />
+          </div>
+
+          {/* Right wall mount */}
+          <div className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 flex-row-reverse items-center sm:-right-1">
+            <div className="h-7 w-2 rounded-sm bg-gradient-to-b from-[#d8d2ca] via-[#b8b1a8] to-[#8f887f] shadow-[-1px_1px_3px_rgba(40,28,18,0.25)]" />
+            <div className="h-[14px] w-4 rounded-l-[3px] bg-gradient-to-b from-[#ece8e2] via-[#d2ccc4] to-[#a9a29a] shadow-[0_2px_3px_rgba(40,28,18,0.18)]" />
+          </div>
+
+          {/* Cylindrical metal rod */}
+          <div className="relative mx-5 sm:mx-6">
+            <div className="h-[12px] w-full rounded-full bg-gradient-to-b from-[#f6f3ee] via-[#d9d4cc] to-[#a39c94] shadow-[0_5px_10px_rgba(52,34,20,0.2)] ring-1 ring-black/[0.04]" />
+            <div className="absolute inset-x-4 top-[2px] h-[3px] rounded-full bg-white/75" />
+            <div className="absolute inset-x-6 bottom-[2px] h-[2px] rounded-full bg-black/[0.06]" />
+          </div>
         </div>
 
         {/* Garment hangers stage */}
-        <div className="relative mx-auto -mt-[14px] max-w-5xl overflow-x-auto pb-5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="relative mx-auto -mt-[10px] max-w-5xl overflow-x-auto pb-5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {loading ? (
             <div className="flex min-h-[260px] items-start justify-center gap-2 px-8 sm:min-h-[300px] sm:gap-4">
               {Array.from({ length: 5 }).map((_, idx) => (

@@ -24,8 +24,8 @@ export function OnboardingShell({ children }: { children: React.ReactNode }) {
   const progressValue = ((stepIndex + 1) / STEPS.length) * 100;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="border-b border-border bg-background/90 backdrop-blur-sm">
+    <div className="flex min-h-screen flex-col bg-transparent">
+      <header className="border-b border-border bg-background/85 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
