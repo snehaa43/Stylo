@@ -261,6 +261,8 @@ export function DashboardOverview({
     <FadeIn className="space-y-8">
       <PageHeader
         title={`Hello, ${displayName}`}
+        titleClassName="font-didone text-heading"
+        descriptionClassName="text-subheading"
         description="Your wardrobe, style context, and everyday outfit shortcuts in one calm space."
         actions={
           <>
@@ -288,13 +290,13 @@ export function DashboardOverview({
               <span className="font-script-editorial relative z-10 -mr-2 text-[3.5rem] leading-[0.82] text-[#ff5a00] sm:text-[4.35rem]">
                 Outfit
               </span>
-              <span className="font-condensed-editorial text-[1.4rem] uppercase leading-none tracking-[0.02em] text-[#0a0a0a] sm:text-[1.7rem]">
+              <span className="font-condensed-editorial text-[1.4rem] uppercase leading-none tracking-[0.02em] text-heading sm:text-[1.7rem]">
                 SUGGESTION
               </span>
             </h2>
             <Link
               href="/stylist"
-              className="inline-flex items-center gap-1 pb-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-1 pb-0.5 text-xs font-medium text-content transition-colors hover:text-foreground"
             >
               Generate new
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -336,7 +338,7 @@ export function DashboardOverview({
                     <CloudSun className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
                     Today&apos;s weather
                   </p>
-                  <p className="mt-1 text-xs text-white/72">
+                  <p className="mt-1 text-xs text-white/85">
                     Used as context for styling when available
                   </p>
                 </div>
@@ -435,8 +437,8 @@ export function DashboardOverview({
       {/* Quick access */}
       <section className="space-y-4">
         <div>
-          <h2 className="font-sans text-sm font-semibold uppercase tracking-wider text-muted-foreground">Quick access</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Pick where you want to start.</p>
+          <h2 className="font-didone text-2xl uppercase tracking-[0.02em] text-heading">Quick access</h2>
+          <p className="mt-1 text-sm text-subheading">Pick where you want to start.</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -462,7 +464,7 @@ export function DashboardOverview({
               </span>
             </div>
             <div className="relative z-10 mt-10 max-w-[16rem] sm:max-w-[17rem]">
-              <p className="font-editorial text-3xl font-medium leading-tight text-[#1e1510]">AI Stylist</p>
+              <p className="font-editorial text-3xl font-medium leading-tight text-subheading">AI Stylist</p>
               <p className="mt-2 text-sm leading-relaxed text-[#4b382b] sm:text-base">
                 Get outfit ideas built from clothes you already own.
               </p>
@@ -495,7 +497,7 @@ export function DashboardOverview({
               </span>
             </div>
             <div className="relative z-10 mt-10 max-w-[16rem] sm:max-w-[17rem]">
-              <p className="font-editorial text-3xl font-medium leading-tight text-[#1e1510]">Outfit Rescue</p>
+              <p className="font-editorial text-3xl font-medium leading-tight text-subheading">Outfit Rescue</p>
               <p className="mt-2 text-sm leading-relaxed text-[#4b382b] sm:text-base">
                 Stuck on what to wear? Get a fast, practical fix.
               </p>
@@ -509,14 +511,14 @@ export function DashboardOverview({
       </section>
 
       {/* Recently added wardrobe items */}
-      <section className="space-y-4">
+      <section className="mt-10 space-y-4 sm:mt-12">
         <div className="flex items-center justify-between">
-          <h2 className="font-editorial text-2xl font-medium text-foreground">
+          <h2 className="font-didone text-2xl uppercase tracking-[0.02em] text-heading">
             Recently added wardrobe items
           </h2>
           <Link
             href="/wardrobe"
-            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-sm font-medium text-content hover:text-foreground"
           >
             View all ({data.wardrobe.total})
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -545,12 +547,12 @@ export function DashboardOverview({
       {/* Saved outfits */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-editorial text-2xl font-medium text-foreground">
+          <h2 className="font-didone text-2xl uppercase tracking-[0.02em] text-heading">
             Saved outfits
           </h2>
           <Link
             href="/outfits"
-            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-sm font-medium text-content hover:text-foreground"
           >
             Manage saved ({data.savedOutfits.total})
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

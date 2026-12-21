@@ -144,3 +144,21 @@ h2,
   font-family: "Anton", Impact, sans-serif;
   font-weight: 400;
 }
+
+.font-didone {
+  font-family: "Bodoni Moda", Didot, "Bodoni MT", serif;
+  font-weight: 600;
+}
+
+/* Dashboard text hierarchy: heading > subheading > content */
+.text-heading {
+  color: #000000;
+}
+
+.text-subheading {
+  color: #3f2e23;
+}
+
+.text-content {
+  color: #6b5b50;
+}
