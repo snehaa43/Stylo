@@ -2,9 +2,15 @@ import type { NextRequest } from "next/server";
 import { jsonError, jsonOk, requireApiUser } from "@/lib/api/helpers";
 import { mapSignalRow, mapStyleProfileRow } from "@/lib/api/mappers";
 import {
+  styleDnaAiAnalysisOutputSchema,
+  styleDnaQuestionnairePayloadSchema,
   styleDnaSchema,
   stylePreferenceSignalSchema,
 } from "@/lib/validations/style-dna";
+import type {
+  StyleDnaAiAnalysis,
+  StyleDnaQuestionnairePayload,
+} from "@/types/domain";
 
 function buildPlainLanguageSummary(input: {
   preferredStyles: string[];
@@ -38,22 +44,79 @@ export async function GET() {
   if (auth.errorResponse) return auth.errorResponse;
   const { user, supabase } = auth.ctx;
 
-  const [{ data: profileRow }, { data: signalRows }] = await Promise.all([
-    supabase
-      .from("style_profiles")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("style_preferences")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(30),
-  ]);
+  const [{ data: profileRow }, { data: signalRows }, { data: snapshotRow }] =
+    await Promise.all([
+      supabase
+        .from("style_profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("style_preferences")
+        .select("*")
+        .eq("user_id", user.id)
+        .neq("preference_type", "questionnaire_snapshot")
+        .order("created_at", { ascending: false })
+        .limit(30),
+      supabase
+        .from("style_preferences")
+        .select("preference_value, created_at")
+        .eq("user_id", user.id)
+        .eq("preference_type", "questionnaire_snapshot")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+  const mappedProfile = mapStyleProfileRow(profileRow ?? null, user.id);
+
+  // Hydrate questionnaire responses & AI analysis from fallback snapshot if
+  // style_profiles JSONB columns are not populated yet.
+  if (
+    (!mappedProfile.questionnaireResponses ||
+      !mappedProfile.questionnaireAnalysis) &&
+    snapshotRow?.preference_value
+  ) {
+    try {
+      const parsedSnapshot = JSON.parse(snapshotRow.preference_value) as {
+        questionnaireResponses?: unknown;
+        questionnaireAnalysis?: Record<string, unknown>;
+      };
+
+      if (!mappedProfile.questionnaireResponses) {
+        const resCheck = styleDnaQuestionnairePayloadSchema.safeParse(
+          parsedSnapshot.questionnaireResponses
+        );
+        if (resCheck.success) {
+          mappedProfile.questionnaireResponses =
+            resCheck.data as StyleDnaQuestionnairePayload;
+        }
+      }
+
+      if (
+        !mappedProfile.questionnaireAnalysis &&
+        parsedSnapshot.questionnaireAnalysis
+      ) {
+        const raw = parsedSnapshot.questionnaireAnalysis;
+        const analysisCheck = styleDnaAiAnalysisOutputSchema.safeParse(raw);
+        if (analysisCheck.success) {
+          mappedProfile.questionnaireAnalysis = {
+            ...analysisCheck.data,
+            generatedAt:
+              typeof raw.generatedAt === "string"
+                ? raw.generatedAt
+                : snapshotRow.created_at,
+            source: raw.source === "gemini" ? "gemini" : "fallback",
+          } as StyleDnaAiAnalysis;
+        }
+      }
+    } catch {
+      // Ignore malformed snapshot JSON
+    }
+  }
 
   return jsonOk({
-    profile: mapStyleProfileRow(profileRow ?? null, user.id),
+    profile: mappedProfile,
     signals: (signalRows ?? []).map(mapSignalRow),
   });
 }
@@ -152,6 +215,7 @@ async function upsertStyleDna(request: NextRequest) {
     .from("style_preferences")
     .select("*")
     .eq("user_id", user.id)
+    .neq("preference_type", "questionnaire_snapshot")
     .order("created_at", { ascending: false })
     .limit(30);
 

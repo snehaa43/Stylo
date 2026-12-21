@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ import {
 import { cn } from "@/utils/cn";
 
 export default function StyleDnaPage() {
+  const router = useRouter();
   const service = getStyleDnaService();
   const { data, loading, error, refetch, setData } = useServiceQuery(
     () => service.getStyleDna(),
@@ -137,14 +139,17 @@ export default function StyleDnaPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline" size="sm">
-              <Link href="/discover">
-                {data.profile.questionnaireAnalysis
-                  ? "Update Style DNA Quiz"
-                  : "Take 10-Question Style Quiz"}
+              <Link
+                href={
+                  data.profile.questionnaireResponses
+                    ? "/discover?edit=1"
+                    : "/discover"
+                }
+              >
+                {data.profile.questionnaireResponses
+                  ? "Edit Questionnaire Responses"
+                  : "Take Style DNA Questionnaire"}
               </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/onboarding">Re-run onboarding</Link>
             </Button>
           </div>
         }
@@ -156,11 +161,12 @@ export default function StyleDnaPage() {
         </Alert>
       ) : null}
 
-      {/* Full AI-generated 7-section Style DNA Dossier when questionnaire is completed */}
+      {/* Full AI-generated 7-section Style DNA Dossier matching questionnaire output */}
       {data.profile.questionnaireAnalysis ? (
         <StyleDnaInsightsReport
           analysis={data.profile.questionnaireAnalysis}
           responses={data.profile.questionnaireResponses}
+          onEditAnswers={() => router.push("/discover?edit=1")}
         />
       ) : (
         <Card>

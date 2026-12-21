@@ -95,11 +95,30 @@ export async function POST(request: NextRequest) {
       return jsonError("Could not save your Style DNA profile.", 500);
     }
     savedRow = fallbackSave.data;
+
+    // Persist the full JSON snapshot in style_preferences so /style-dna and
+    // /discover hydrate identically even before migration 20261221000001 runs.
+    await supabase
+      .from("style_preferences")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("preference_type", "questionnaire_snapshot");
+
+    await supabase.from("style_preferences").insert({
+      user_id: user.id,
+      preference_type: "questionnaire_snapshot",
+      preference_value: JSON.stringify({
+        questionnaireResponses: payload,
+        questionnaireAnalysis: analysis,
+      }),
+      sentiment: "like",
+      source: "onboarding",
+    });
   } else {
     savedRow = withJsonb.data;
   }
 
-  // Record a clean timestamped preference signal reflecting the questionnaire
+  // Record a clean human-readable timestamped preference signal
   await supabase.from("style_preferences").insert({
     user_id: user.id,
     preference_type: "style",
@@ -112,6 +131,7 @@ export async function POST(request: NextRequest) {
     .from("style_preferences")
     .select("*")
     .eq("user_id", user.id)
+    .neq("preference_type", "questionnaire_snapshot")
     .order("created_at", { ascending: false })
     .limit(30);
 

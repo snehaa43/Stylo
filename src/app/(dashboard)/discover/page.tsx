@@ -1,12 +1,18 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FadeIn } from "@/components/shared/motion-wrapper";
 import { PageHeader } from "@/components/shared/page-header";
+import { LoadingCardGrid } from "@/components/shared/states";
 import { StyleDnaQuestionnaire } from "@/features/style-dna/components/style-dna-questionnaire";
 
-export default function DiscoverPage() {
+function DiscoverContent() {
+  const searchParams = useSearchParams();
+  const initialEdit = searchParams.get("edit") === "1";
+
   return (
     <FadeIn className="space-y-6">
       <PageHeader
@@ -19,7 +25,15 @@ export default function DiscoverPage() {
         }
       />
 
-      <StyleDnaQuestionnaire mode="discover" />
+      <StyleDnaQuestionnaire mode="discover" initialEdit={initialEdit} />
     </FadeIn>
+  );
+}
+
+export default function DiscoverPage() {
+  return (
+    <Suspense fallback={<LoadingCardGrid count={2} />}>
+      <DiscoverContent />
+    </Suspense>
   );
 }

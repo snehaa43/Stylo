@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -24,11 +25,8 @@ import { cn } from "@/utils/cn";
 type PartialResponses = Partial<StyleDnaQuestionnaireResponses>;
 
 interface StyleDnaQuestionnaireProps {
-  /**
-   * "discover" shows the Style DNA report directly on completion with an option
-   * to revisit answers. "onboarding" also routes cleanly into the next step.
-   */
   mode?: "discover" | "onboarding";
+  initialEdit?: boolean;
   onOnboardingComplete?: () => void;
 }
 
@@ -42,8 +40,10 @@ function isCompleteResponses(
 
 export function StyleDnaQuestionnaire({
   mode = "discover",
+  initialEdit = false,
   onOnboardingComplete,
 }: StyleDnaQuestionnaireProps) {
+  const router = useRouter();
   const reduced = useReducedMotion();
   const styleService = getStyleDnaService();
 
@@ -62,7 +62,7 @@ export function StyleDnaQuestionnaire({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
 
-  // Hydrate previously saved questionnaire responses & AI analysis from Style DNA
+  // Hydrate previously saved responses & AI Style DNA analysis
   useEffect(() => {
     if (!data || hydratedRef.current) return;
     hydratedRef.current = true;
@@ -76,27 +76,19 @@ export function StyleDnaQuestionnaire({
     }
     if (existingAnalysis) {
       setAnalysis(existingAnalysis);
-      if (mode === "discover" && existingPayload) {
+      if (mode === "discover" && existingPayload && !initialEdit) {
         setView("result");
       }
     }
-  }, [data, mode]);
+  }, [data, mode, initialEdit]);
 
   if (loading) return <LoadingCardGrid count={2} />;
   if (error) {
-    return (
-      <ErrorState
-        message={error}
-        onRetry={refetch}
-      />
-    );
+    return <ErrorState message={error} onRetry={refetch} />;
   }
 
   const currentQuestion = STYLE_DNA_QUESTIONS[questionIndex]!;
   const selectedId = responses[currentQuestion.key];
-  const answeredCount = STYLE_DNA_QUESTIONS.filter((q) =>
-    Boolean(responses[q.key])
-  ).length;
   const isLastQuestion = questionIndex === TOTAL_QUESTIONS - 1;
 
   function selectOption<K extends QuestionnaireFieldKey>(
@@ -126,19 +118,6 @@ export function StyleDnaQuestionnaire({
     }
   }
 
-  function handleJumpToQuestion(targetIndex: number) {
-    if (targetIndex < 0 || targetIndex >= TOTAL_QUESTIONS) return;
-    // Allow jumping to any already-answered question or the immediate next frontier
-    const canVisit =
-      targetIndex <= questionIndex ||
-      Boolean(responses[STYLE_DNA_QUESTIONS[targetIndex]!.key]) ||
-      (targetIndex > 0 &&
-        Boolean(responses[STYLE_DNA_QUESTIONS[targetIndex - 1]!.key]));
-    if (!canVisit) return;
-    setDirection(targetIndex >= questionIndex ? 1 : -1);
-    setQuestionIndex(targetIndex);
-  }
-
   async function handleSubmitQuestionnaire() {
     if (!isCompleteResponses(responses)) {
       const firstMissing = STYLE_DNA_QUESTIONS.findIndex(
@@ -165,10 +144,14 @@ export function StyleDnaQuestionnaire({
       const updated = await styleService.submitQuestionnaire(payload);
       setSavedPayload(updated.profile.questionnaireResponses ?? payload);
       setAnalysis(updated.profile.questionnaireAnalysis ?? null);
-      setView("result");
+
       if (mode === "onboarding" && onOnboardingComplete) {
         onOnboardingComplete();
+        return;
       }
+
+      // Redirect straight to Style DNA where the generated profile is persisted
+      router.push("/style-dna");
     } catch (err) {
       setSubmitError(
         err instanceof Error
@@ -190,7 +173,7 @@ export function StyleDnaQuestionnaire({
     return (
       <section
         aria-live="polite"
-        className="mx-auto flex min-h-[460px] max-w-3xl flex-col items-center justify-center border border-[#e5e2dc] bg-white px-6 py-16 text-center"
+        className="mx-auto flex min-h-[420px] max-w-3xl flex-col items-center justify-center border border-[#e5e2dc] bg-white px-6 py-16 text-center"
       >
         <div className="flex h-12 w-12 items-center justify-center border border-[#171615] bg-[#faf9f7]">
           <Loader2
@@ -201,13 +184,11 @@ export function StyleDnaQuestionnaire({
         <p className="mt-6 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#76726d]">
           Stylo AI Analysis
         </p>
-        <h2 className="mt-2 font-editorial text-3xl text-[#171615]">
+        <h2 className="mt-2 font-editorial text-2xl text-[#171615]">
           Curating your personal Style DNA…
         </h2>
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#6d6963]">
-          Analysing your 10 answers to map your primary aesthetic, secondary
-          influences, colour palette, silhouettes, and personalised styling
-          formulas.
+        <p className="mt-2 max-w-md text-xs leading-relaxed text-[#6d6963]">
+          Saving your 10 answers and opening your personalised Style DNA profile.
         </p>
       </section>
     );
@@ -219,14 +200,8 @@ export function StyleDnaQuestionnaire({
         analysis={analysis}
         responses={savedPayload}
         onEditAnswers={handleRevisitAnswers}
-        primaryCtaHref={
-          mode === "onboarding" ? "/onboarding/preferences" : "/stylist"
-        }
-        primaryCtaLabel={
-          mode === "onboarding"
-            ? "Continue Onboarding"
-            : "Open AI Stylist"
-        }
+        primaryCtaHref="/style-dna"
+        primaryCtaLabel="Open Style DNA"
       />
     );
   }
@@ -236,7 +211,7 @@ export function StyleDnaQuestionnaire({
       aria-label={`Style DNA Questionnaire — Question ${currentQuestion.number} of ${TOTAL_QUESTIONS}`}
       className="mx-auto max-w-4xl border border-[#e5e2dc] bg-white"
     >
-      {/* Editorial Top Bar */}
+      {/* Clean Minimal Top Bar */}
       <div className="flex items-center justify-between border-b border-[#eceae6] px-5 py-4 sm:px-8">
         <div className="flex items-center gap-3">
           {questionIndex > 0 ? (
@@ -256,69 +231,18 @@ export function StyleDnaQuestionnaire({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-medium tabular-nums text-[#171615]">
+          <span className="text-xs font-medium tabular-nums text-[#76726d]">
             Question {currentQuestion.number} of {TOTAL_QUESTIONS}
           </span>
           {analysis ? (
             <button
               type="button"
-              onClick={() => setView("result")}
+              onClick={() => router.push("/style-dna")}
               className="cursor-pointer border-l border-[#e5e2dc] pl-3 text-xs font-medium text-[#76726d] transition-colors hover:text-[#171615]"
             >
-              View Profile
+              View Style DNA
             </button>
           ) : null}
-        </div>
-      </div>
-
-      {/* 10-Segment Editorial Progress Bar */}
-      <div className="px-5 pt-5 sm:px-8">
-        <div className="flex items-center justify-between text-[11px]">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center rounded-full border border-[#171615] px-2.5 py-0.5 text-[10px] font-semibold tracking-tight text-[#171615]">
-              {currentQuestion.number}/{TOTAL_QUESTIONS}
-            </span>
-            <span className="font-semibold uppercase tracking-[0.16em] text-[#171615]">
-              {currentQuestion.category}
-            </span>
-          </div>
-          <span className="text-[11px] tabular-nums text-[#76726d]">
-            {answeredCount} of {TOTAL_QUESTIONS} selected
-          </span>
-        </div>
-
-        <div
-          className="mt-3 grid grid-cols-10 gap-1.5"
-          role="navigation"
-          aria-label="Questionnaire progress"
-        >
-          {STYLE_DNA_QUESTIONS.map((q, idx) => {
-            const isCurrent = idx === questionIndex;
-            const isAnswered = Boolean(responses[q.key]);
-            const canClick =
-              idx <= questionIndex ||
-              isAnswered ||
-              (idx > 0 && Boolean(responses[STYLE_DNA_QUESTIONS[idx - 1]!.key]));
-            return (
-              <button
-                key={q.key}
-                type="button"
-                disabled={!canClick}
-                onClick={() => handleJumpToQuestion(idx)}
-                aria-label={`Go to Question ${q.number}: ${q.category}`}
-                aria-current={isCurrent ? "step" : undefined}
-                className={cn(
-                  "h-[3px] w-full transition-colors duration-200",
-                  canClick ? "cursor-pointer" : "cursor-default",
-                  isCurrent
-                    ? "bg-[#171615]"
-                    : isAnswered
-                      ? "bg-[#6b5a4e]"
-                      : "bg-[#e5e2dc]"
-                )}
-              />
-            );
-          })}
         </div>
       </div>
 
@@ -334,29 +258,22 @@ export function StyleDnaQuestionnaire({
           <motion.div
             key={currentQuestion.key}
             initial={
-              reduced
-                ? undefined
-                : { opacity: 0, x: direction * 20 }
+              reduced ? undefined : { opacity: 0, x: direction * 20 }
             }
             animate={{ opacity: 1, x: 0 }}
             exit={
-              reduced
-                ? undefined
-                : { opacity: 0, x: direction * -20 }
+              reduced ? undefined : { opacity: 0, x: direction * -20 }
             }
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-6"
           >
-            {/* Question Heading */}
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-editorial text-2xl leading-snug text-[#171615] sm:text-[2rem] sm:leading-[1.18]">
-                {currentQuestion.question}
-              </h2>
-              <p className="text-xs text-[#76726d] sm:text-sm">
-                Select one option that feels closest to you. You can revisit and
-                change any answer anytime.
-              </p>
-            </div>
+            {/* Compact Small Editorial Question */}
+            <h2
+              style={{ fontFamily: "var(--font-sans)" }}
+              className="max-w-2xl text-sm font-medium leading-relaxed text-[#171615] sm:text-base"
+            >
+              {currentQuestion.question}
+            </h2>
 
             {/* 4 Editorial Option Cards (2x2 Grid) */}
             <div
@@ -471,7 +388,7 @@ export function StyleDnaQuestionnaire({
               onClick={() => void handleSubmitQuestionnaire()}
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Generate My Style DNA
+              Save &amp; View Style DNA
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
