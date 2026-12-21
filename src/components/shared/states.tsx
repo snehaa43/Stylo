@@ -16,7 +16,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/35 px-6 py-10 text-center">
+    <div className="flex flex-col items-center justify-center rounded-none border border-dashed border-border bg-muted/35 px-6 py-10 text-center">
       {Icon ? (
         <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-muted-foreground">
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -58,7 +58,7 @@ export function LoadingCardGrid({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="space-y-3 rounded-xl border border-border bg-card p-4"
+          className="space-y-3 rounded-none border border-border bg-card p-4"
         >
           <Skeleton className="aspect-[4/3] w-full" />
           <Skeleton className="h-4 w-2/3" />

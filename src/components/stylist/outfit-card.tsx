@@ -78,7 +78,7 @@ export function OutfitCard({
           {outfit.items.map(({ item }) => (
             <div
               key={item.id}
-              className="group relative overflow-hidden rounded-lg border border-border bg-muted/40"
+              className="group relative overflow-hidden rounded-none border border-border bg-muted/40"
             >
               <Link href={`/wardrobe/${item.id}`} className="block">
                 <div className="relative aspect-[4/3] w-full">
@@ -116,7 +116,7 @@ export function OutfitCard({
         </div>
 
         {outfit.stylingTip ? (
-          <div className="relative overflow-hidden rounded-xl border border-border/80 bg-[#f6f5f1] px-8 py-6 text-center shadow-[0_10px_24px_-14px_rgba(38,21,12,0.22)] sm:px-14 sm:py-8">
+          <div className="relative overflow-hidden rounded-none border border-border/80 bg-[#f6f5f1] px-8 py-6 text-center shadow-[0_10px_24px_-14px_rgba(38,21,12,0.22)] sm:px-14 sm:py-8">
             <Image
               src="/images/styling-tip-bg.jpg"
               alt=""

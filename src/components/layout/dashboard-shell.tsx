@@ -223,7 +223,7 @@ export function DashboardShell({
         Skip to content
       </a>
 
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-white/75 backdrop-blur-md lg:fixed lg:inset-y-0 lg:left-0 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-white lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         {sidebarContent()}
       </aside>
 
@@ -238,14 +238,14 @@ export function DashboardShell({
             className="fixed inset-0 bg-foreground/25 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-[#fffaf2] shadow-lg">
+          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-white shadow-lg">
             {sidebarContent(() => setDrawerOpen(false))}
           </aside>
         </div>
       ) : null}
 
       <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-white/65 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

@@ -4,14 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Bookmark,
   CloudSun,
   Loader2,
   LocateFixed,
   MapPin,
   MapPinOff,
   Plus,
-  Shirt,
   Sparkles,
 } from "lucide-react";
 import Image from "next/image";
@@ -287,10 +285,10 @@ export function DashboardOverview({
         <div className="space-y-3 lg:col-span-2">
           <div className="flex items-end justify-between gap-3">
             <h2 className="inline-flex items-baseline leading-none">
-              <span className="font-script-editorial relative z-10 -mr-1.5 text-[2.4rem] leading-none text-[#e0652f] sm:text-[2.85rem]">
+              <span className="font-script-editorial relative z-10 -mr-2 text-[3.5rem] leading-[0.82] text-[#ff5a00] sm:text-[4.35rem]">
                 Outfit
               </span>
-              <span className="font-condensed-editorial text-[1.5rem] uppercase leading-none tracking-[0.02em] text-[#0f0e0d] sm:text-[1.8rem]">
+              <span className="font-condensed-editorial text-[1.4rem] uppercase leading-none tracking-[0.02em] text-[#0a0a0a] sm:text-[1.7rem]">
                 SUGGESTION
               </span>
             </h2>
@@ -320,7 +318,7 @@ export function DashboardOverview({
         </div>
 
         <div className="flex">
-          <div className="relative flex h-full min-h-[340px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border/70 shadow-[0_14px_34px_-22px_rgba(38,21,12,0.45)]">
+          <div className="relative flex h-full min-h-[340px] w-full flex-col justify-between overflow-hidden rounded-none border border-border/80 shadow-[0_14px_34px_-22px_rgba(38,21,12,0.45)]">
             <Image
               src={getWeatherVisual(weather).src}
               alt={getWeatherVisual(weather).alt}
@@ -444,7 +442,7 @@ export function DashboardOverview({
         <div className="grid gap-4 md:grid-cols-2">
           <Link
             href="/stylist"
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-none border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7"
           >
             <Image
               src="/images/ai-stylist-bg.jpg"
@@ -477,7 +475,7 @@ export function DashboardOverview({
 
           <Link
             href="/outfit-rescue"
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-none border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
           >
             <Image
               src="/images/outfit-rescue-bg.jpg"
@@ -513,8 +511,7 @@ export function DashboardOverview({
       {/* Recently added wardrobe items */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-editorial text-2xl font-medium text-foreground">
-            <Shirt className="h-5 w-5 text-accent-foreground" aria-hidden="true" />
+          <h2 className="font-editorial text-2xl font-medium text-foreground">
             Recently added wardrobe items
           </h2>
           <Link
@@ -528,7 +525,6 @@ export function DashboardOverview({
 
         {data.wardrobe.items.length === 0 ? (
           <EmptyState
-            icon={Shirt}
             title="Your digital wardrobe is empty"
             description="Upload your first clothing item and verify its detected attributes to start building outfits."
             action={
@@ -549,8 +545,7 @@ export function DashboardOverview({
       {/* Saved outfits */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-editorial text-2xl font-medium text-foreground">
-            <Bookmark className="h-5 w-5 text-accent-foreground" aria-hidden="true" />
+          <h2 className="font-editorial text-2xl font-medium text-foreground">
             Saved outfits
           </h2>
           <Link
@@ -564,7 +559,6 @@ export function DashboardOverview({
 
         {data.savedOutfits.items.length === 0 ? (
           <EmptyState
-            icon={Bookmark}
             title="No saved outfits yet"
             description="Save your favorite combinations in AI Stylist so you can schedule them on your calendar later."
           />

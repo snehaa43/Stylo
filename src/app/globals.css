@@ -6,41 +6,41 @@
  * Vibrant Terracotta-Cinnamon, Rich Roasted Espresso, and Deep Burgundy Wine CTA.
  * ============================================================================ */
 :root {
-  /* Core surfaces — luminous warm ivory so the vibrant ambient backdrop shines */
-  --background: #fff9f0;
-  --foreground: #26150c;
+  /* Core surfaces — crisp editorial gallery white */
+  --background: #ffffff;
+  --foreground: #1a1410;
   --card: #ffffff;
-  --card-foreground: #26150c;
+  --card-foreground: #1a1410;
   --popover: #ffffff;
-  --popover-foreground: #26150c;
+  --popover-foreground: #1a1410;
 
   /* Brand & interactive tokens */
-  --primary: #4a2511;
-  --primary-foreground: #fffaf2;
-  --secondary: #fcecd9;
-  --secondary-foreground: #3a1e0f;
+  --primary: #3b2112;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f2ee;
+  --secondary-foreground: #2b1d15;
 
   /* Editorial accent tokens */
-  --cream: #fff9f0;
-  --champagne: #fcecd9;
+  --cream: #ffffff;
+  --champagne: #f5f2ee;
   --slate-denim: #202b38;
-  --espresso: #3a1e0f;
+  --espresso: #2b1a10;
   --oxblood-noir: #1a1113;
   --brass: #d49442;
 
   /* Primary highlight CTA (Deep Burgundy / Crimson Wine) */
   --cta: #a82438;
   --cta-hover: #8a1b2c;
-  --cta-foreground: #fffaf2;
+  --cta-foreground: #ffffff;
 
-  /* Vibrant warm muted & accent surfaces */
-  --muted: #f9efe1;
-  --muted-foreground: #7a5238;
-  --accent: #fde5cc;
+  /* Clean neutral muted & accent surfaces */
+  --muted: #f6f4f1;
+  --muted-foreground: #6b5a4e;
+  --accent: #f3ede6;
   --accent-foreground: #b44a1c;
-  --pastel-sage: #e2f0e4;
+  --pastel-sage: #e8f2ea;
   --pastel-sage-foreground: #1f4d32;
-  --pastel-blush: #fde3d8;
+  --pastel-blush: #f9ebe5;
   --pastel-blush-foreground: #8c2f1b;
 
   /* Feedback states */
@@ -50,9 +50,9 @@
   --success: #1b6b3e;
   --success-surface: #e8f8ee;
 
-  /* Borders & rings — warm sunlit caramel hairlines */
-  --border: #ecd2b7;
-  --input: #e0be9c;
+  /* Borders & rings — crisp gallery hairlines */
+  --border: #e5e0da;
+  --input: #d6cfc7;
   --ring: #c85524;
 
   /* Radii & motion */
@@ -105,14 +105,7 @@
 
   body {
     background-color: var(--background);
-    background-image:
-      radial-gradient(ellipse 72% 58% at 8% -6%, rgba(235, 225, 204, 0.95), transparent 58%),
-      radial-gradient(ellipse 60% 50% at 92% 4%, rgba(242, 161, 84, 0.24), transparent 60%),
-      radial-gradient(ellipse 55% 48% at 86% 78%, rgba(168, 36, 56, 0.07), transparent 62%),
-      radial-gradient(ellipse 58% 52% at 10% 88%, rgba(201, 122, 74, 0.2), transparent 62%),
-      radial-gradient(ellipse 50% 42% at 52% 34%, rgba(255, 228, 196, 0.34), transparent 68%),
-      linear-gradient(180deg, #fffaf3 0%, #fff6ea 46%, #fbf0e3 100%);
-    background-attachment: fixed;
+    background-image: none;
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
