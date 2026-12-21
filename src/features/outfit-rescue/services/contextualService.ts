@@ -11,8 +11,16 @@ import type {
   WeatherSnapshot,
 } from "@/types/domain";
 
+export type WeatherQueryInput =
+  | string
+  | {
+      location?: string;
+      lat?: number;
+      lon?: number;
+    };
+
 export interface ContextualService {
-  getWeather(location?: string): Promise<WeatherSnapshot>;
+  getWeather(query?: WeatherQueryInput): Promise<WeatherSnapshot>;
   runOutfitRescue(input: OutfitRescueInput): Promise<OutfitRescueResult>;
   runOutfitCheck(
     input: OutfitCheckInput,
@@ -21,8 +29,16 @@ export interface ContextualService {
 }
 
 const mockContextualService: ContextualService = {
-  async getWeather(location) {
-    if (!location?.trim()) {
+  async getWeather(query) {
+    const location =
+      typeof query === "string" ? query.trim() : query?.location?.trim();
+    const hasCoords =
+      typeof query === "object" &&
+      query !== null &&
+      typeof query.lat === "number" &&
+      typeof query.lon === "number";
+
+    if (!location && !hasCoords) {
       return {
         available: false,
         location: null,
@@ -33,13 +49,13 @@ const mockContextualService: ContextualService = {
         source: null,
         observedAt: null,
         reasonUnavailable:
-          "No location provided yet. Enter a city or set a manual weather override — Stylo never invents forecast data.",
+          "No location provided yet. Allow location access or enter a city manually — Stylo never invents forecast data.",
       };
     }
 
     return {
       available: false,
-      location: location.trim(),
+      location: location || "Detected location",
       temperatureC: null,
       condition: null,
       humidityPercent: null,
@@ -47,7 +63,7 @@ const mockContextualService: ContextualService = {
       source: null,
       observedAt: null,
       reasonUnavailable:
-        "Live weather provider is not connected in mock mode. Use the manual weather override below if you want weather-aware styling.",
+        "Live weather provider is not connected in mock mode. Use the manual city input when live weather is configured.",
     };
   },
 
@@ -123,11 +139,25 @@ const mockContextualService: ContextualService = {
 };
 
 const httpContextualService: ContextualService = {
-  async getWeather(location) {
-    const query = location?.trim()
-      ? `?location=${encodeURIComponent(location.trim())}`
-      : "";
-    return apiFetch<WeatherSnapshot>(`/api/weather${query}`);
+  async getWeather(query) {
+    const params = new URLSearchParams();
+    if (typeof query === "string") {
+      if (query.trim()) params.set("location", query.trim());
+    } else if (query) {
+      if (
+        typeof query.lat === "number" &&
+        Number.isFinite(query.lat) &&
+        typeof query.lon === "number" &&
+        Number.isFinite(query.lon)
+      ) {
+        params.set("lat", String(query.lat));
+        params.set("lon", String(query.lon));
+      } else if (query.location?.trim()) {
+        params.set("location", query.location.trim());
+      }
+    }
+    const qs = params.toString();
+    return apiFetch<WeatherSnapshot>(`/api/weather${qs ? `?${qs}` : ""}`);
   },
   async runOutfitRescue(input) {
     return apiFetch<OutfitRescueResult>("/api/outfit-rescue", {

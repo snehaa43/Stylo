@@ -215,7 +215,7 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
+    <div className="min-h-screen bg-transparent lg:flex">
       <a
         href="#dashboard-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
@@ -223,7 +223,7 @@ export function DashboardShell({
         Skip to content
       </a>
 
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:fixed lg:inset-y-0 lg:left-0 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-[#ebe0d2]/90 backdrop-blur-sm lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         {sidebarContent()}
       </aside>
 
@@ -238,14 +238,14 @@ export function DashboardShell({
             className="fixed inset-0 bg-foreground/25 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-card shadow-lg">
+          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-[#ebe0d2] shadow-lg">
             {sidebarContent(() => setDrawerOpen(false))}
           </aside>
         </div>
       ) : null}
 
       <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

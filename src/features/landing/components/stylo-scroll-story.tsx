@@ -487,9 +487,9 @@ export function StyloScrollStory({
 
               <BlurReveal delay={0.42} className="flex flex-wrap items-center gap-3 pt-2">
                 <RollButton
-                  href={primaryHref}
+                  href={isAuthenticated ? "/wardrobe" : "/signup"}
                   label={
-                    isAuthenticated ? "Enter Workspace" : "Start free with Stylo"
+                    isAuthenticated ? "Enter Wardrobe" : "Start free with Stylo"
                   }
                   variant="primary"
                   size="lg"

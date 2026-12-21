@@ -1,12 +1,24 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Public routes and navigation", () => {
-  test("renders landing page with signup and feature CTAs", async ({ page }) => {
+  test("renders landing page with clickable signup and feature CTAs", async ({
+    page,
+  }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /Create your account/i })
-    ).toHaveAttribute("href", "/signup");
+
+    const exploreBtn = page.getByRole("button", { name: /Explore features/i });
+    await expect(exploreBtn).toBeVisible();
+    await exploreBtn.click();
+    await expect
+      .poll(async () => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(200);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const ctaLink = page.getByRole("link", { name: /Create your account/i });
+    await expect(ctaLink).toHaveAttribute("href", "/signup");
+    await ctaLink.click();
+    await expect(page).toHaveURL(/\/signup/);
   });
 
   test("renders /about, /features, /privacy, and /terms", async ({ page }) => {

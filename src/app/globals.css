@@ -2,58 +2,59 @@
 
 /* ============================================================================
  * Stylo Design Tokens (PRD §11.1 & §19.3)
- * Editorial Palette: Warm Alabaster Cream, Rich Espresso, Slate Denim,
- * Antique Brass, and Deep Burgundy Wine CTA highlights.
+ * Editorial Palette: Warm Cashmere-Latte, Roasted Espresso, Walnut Brown,
+ * Antique Brass, and Deep Burgundy Wine CTA highlights — echoing the
+ * warm brown walk-in wardrobe aesthetic across all pages.
  * ============================================================================ */
 :root {
-  /* Core surfaces */
-  --background: #faf7f2;
-  --foreground: #1f1714;
-  --card: #fffdfa;
-  --card-foreground: #1f1714;
-  --popover: #fffdfa;
-  --popover-foreground: #1f1714;
+  /* Core surfaces — subtle warm brown / cashmere-taupe tint */
+  --background: #f2e8dc;
+  --foreground: #231812;
+  --card: #faf5ee;
+  --card-foreground: #231812;
+  --popover: #faf5ee;
+  --popover-foreground: #231812;
 
   /* Brand & interactive tokens */
-  --primary: #241915;
-  --primary-foreground: #faf7f2;
-  --secondary: #efe9de;
-  --secondary-foreground: #2b1e18;
+  --primary: #3b261b;
+  --primary-foreground: #f8f2e8;
+  --secondary: #e6d7c5;
+  --secondary-foreground: #2b1d15;
 
   /* Editorial accent tokens */
-  --cream: #faf7f2;
-  --champagne: #efe9de;
+  --cream: #faf5ee;
+  --champagne: #ebe0d2;
   --slate-denim: #202b38;
-  --espresso: #231814;
+  --espresso: #2b1b13;
   --oxblood-noir: #1a1113;
   --brass: #c8a26a;
 
   /* Primary highlight CTA (Deep Burgundy / Crimson Wine) */
   --cta: #9b2335;
   --cta-hover: #7f1b2a;
-  --cta-foreground: #faf7f2;
+  --cta-foreground: #faf5ee;
 
-  /* Soft muted surfaces */
-  --muted: #f2ece2;
-  --muted-foreground: #665850;
-  --accent: #f6e7e9;
-  --accent-foreground: #7a1c2b;
-  --pastel-sage: #e8efe9;
+  /* Soft muted surfaces — warm latte & cocoa tones */
+  --muted: #eaded0;
+  --muted-foreground: #6b5344;
+  --accent: #e5d4c2;
+  --accent-foreground: #5c3a26;
+  --pastel-sage: #e4eae2;
   --pastel-sage-foreground: #264230;
-  --pastel-blush: #f7e6e9;
-  --pastel-blush-foreground: #7f1b2a;
+  --pastel-blush: #f2dfd7;
+  --pastel-blush-foreground: #6b2d22;
 
   /* Feedback states */
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --destructive-surface: #fef3f2;
+  --destructive-surface: #fdf0ee;
   --success: #1f5c39;
-  --success-surface: #edf7f0;
+  --success-surface: #eaf4ec;
 
-  /* Borders & rings */
-  --border: #e4dbd0;
-  --input: #d6cabd;
-  --ring: #9b2335;
+  /* Borders & rings — warm walnut-tinted hairlines */
+  --border: #d8c6b3;
+  --input: #cbb59f;
+  --ring: #6b442a;
 
   /* Radii & motion */
   --radius: 0.75rem;
@@ -105,6 +106,10 @@
 
   body {
     background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse at top right, rgba(122, 82, 52, 0.11), transparent 52%),
+      radial-gradient(ellipse at bottom left, rgba(84, 53, 33, 0.08), transparent 55%);
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;

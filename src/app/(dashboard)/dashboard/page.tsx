@@ -18,5 +18,10 @@ export default async function DashboardPage() {
   }
 
   const displayName = getDisplayName(session.profile, session.user);
-  return <DashboardOverview displayName={displayName} />;
+  return (
+    <DashboardOverview
+      displayName={displayName}
+      profileCity={session.profile?.city ?? null}
+    />
+  );
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   motion,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -93,6 +94,7 @@ export function WalkInWardrobeHero({
   const trackRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
+  const [activeStop, setActiveStop] = useState<0 | 1 | 2 | 3>(0);
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
@@ -103,6 +105,12 @@ export function WalkInWardrobeHero({
     stiffness: 95,
     damping: 26,
     mass: 0.45,
+  });
+
+  useMotionValueEvent(smoothProgress, "change", (latest) => {
+    const next: 0 | 1 | 2 | 3 =
+      latest < 0.2 ? 0 : latest < 0.49 ? 1 : latest < 0.75 ? 2 : 3;
+    setActiveStop((prev) => (prev === next ? prev : next));
   });
 
   // ---------------------------------------------------------------------------
@@ -289,16 +297,17 @@ export function WalkInWardrobeHero({
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   href={primaryHref}
-                  className="inline-flex items-center rounded-full bg-[#EBE1CC] px-6 py-3 text-xs font-semibold text-[#141210]"
+                  className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#EBE1CC] px-6 py-3 text-xs font-semibold tracking-wide text-[#141210] shadow-[0_12px_32px_-8px_rgba(235,225,204,0.45)] transition-all duration-200 hover:bg-[#f6efe0]"
                 >
                   {isAuthenticated ? "Open Dashboard" : "Create your account"}
                 </Link>
-                <Link
-                  href="/features"
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("features")}
                   className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/30 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
                 >
                   Explore features
-                </Link>
+                </button>
               </div>
             </div>
           </div>
@@ -471,7 +480,7 @@ export function WalkInWardrobeHero({
           <motion.div
             aria-hidden="true"
             style={{ opacity: aboutOpacity }}
-            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-full bg-gradient-to-l from-black/82 via-black/48 to-transparent sm:w-4/5 lg:w-2/3"
           />
           <motion.div
             aria-hidden="true"
@@ -484,9 +493,16 @@ export function WalkInWardrobeHero({
               ================================================================= */}
           <motion.div
             style={{ opacity: heroOpacity, y: heroY }}
-            className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center px-6 sm:px-10 lg:px-14"
+            aria-hidden={activeStop !== 0}
+            className={`pointer-events-none absolute inset-0 mx-auto flex max-w-7xl items-center px-6 sm:px-10 lg:px-14 ${
+              activeStop === 0 ? "z-30" : "z-10"
+            }`}
           >
-            <div className="pointer-events-auto max-w-lg space-y-5">
+            <div
+              className={`max-w-lg space-y-5 ${
+                activeStop === 0 ? "pointer-events-auto" : "pointer-events-none"
+              }`}
+            >
               <div className="inline-flex items-center rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 backdrop-blur-md">
                 <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#EBE1CC]">
                   Personal AI Stylist
@@ -512,16 +528,19 @@ export function WalkInWardrobeHero({
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href={primaryHref}
-                  className="inline-flex items-center justify-center rounded-full bg-[#EBE1CC] px-6 py-3 text-xs font-semibold tracking-wide text-[#141210] shadow-[0_12px_32px_-8px_rgba(235,225,204,0.45)] transition-all duration-200 hover:bg-[#f6efe0]"
+                  tabIndex={activeStop === 0 ? 0 : -1}
+                  className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#EBE1CC] px-6 py-3 text-xs font-semibold tracking-wide text-[#141210] shadow-[0_12px_32px_-8px_rgba(235,225,204,0.45)] transition-all duration-200 hover:bg-[#f6efe0] active:scale-[0.98]"
                 >
                   {isAuthenticated ? "Open Dashboard" : "Create your account"}
                 </Link>
-                <Link
-                  href="/features"
-                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/30 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-colors hover:border-white/40 hover:bg-white/10"
+                <button
+                  type="button"
+                  tabIndex={activeStop === 0 ? 0 : -1}
+                  onClick={() => scrollToSection("features")}
+                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/35 px-5 py-3 text-xs font-medium tracking-wide text-white backdrop-blur-md transition-all duration-200 hover:border-white/50 hover:bg-white/15 active:scale-[0.98]"
                 >
                   Explore features
-                </Link>
+                </button>
               </div>
             </div>
           </motion.div>
@@ -545,9 +564,16 @@ export function WalkInWardrobeHero({
               ================================================================= */}
           <motion.div
             style={{ opacity: featuresOpacity, y: featuresY }}
-            className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14"
+            aria-hidden={activeStop !== 1}
+            className={`pointer-events-none absolute inset-0 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14 ${
+              activeStop === 1 ? "z-30" : "z-10"
+            }`}
           >
-            <div className="pointer-events-auto max-w-lg space-y-6">
+            <div
+              className={`max-w-lg space-y-6 ${
+                activeStop === 1 ? "pointer-events-auto" : "pointer-events-none"
+              }`}
+            >
               <div className="inline-flex items-center gap-2 text-[#EBE1CC]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
@@ -577,6 +603,7 @@ export function WalkInWardrobeHero({
               <div className="pt-1">
                 <button
                   type="button"
+                  tabIndex={activeStop === 1 ? 0 : -1}
                   onClick={() => scrollToSection("about")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
@@ -592,9 +619,16 @@ export function WalkInWardrobeHero({
               ================================================================= */}
           <motion.div
             style={{ opacity: aboutOpacity, y: aboutY }}
-            className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14"
+            aria-hidden={activeStop !== 2}
+            className={`pointer-events-none absolute inset-0 mx-auto flex max-w-7xl items-center justify-end px-6 sm:px-10 lg:px-14 ${
+              activeStop === 2 ? "z-30" : "z-10"
+            }`}
           >
-            <div className="pointer-events-auto max-w-lg space-y-6">
+            <div
+              className={`max-w-lg space-y-6 ${
+                activeStop === 2 ? "pointer-events-auto" : "pointer-events-none"
+              }`}
+            >
               <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
                 About Stylo
               </p>
@@ -636,6 +670,7 @@ export function WalkInWardrobeHero({
               <div className="pt-1">
                 <button
                   type="button"
+                  tabIndex={activeStop === 2 ? 0 : -1}
                   onClick={() => scrollToSection("privacy")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
@@ -651,9 +686,16 @@ export function WalkInWardrobeHero({
               ================================================================= */}
           <motion.div
             style={{ opacity: privacyOpacity, y: privacyY }}
-            className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14"
+            aria-hidden={activeStop !== 3}
+            className={`pointer-events-none absolute inset-0 mx-auto flex max-w-7xl items-center justify-start px-6 sm:px-10 lg:px-14 ${
+              activeStop === 3 ? "z-30" : "z-10"
+            }`}
           >
-            <div className="pointer-events-auto max-w-lg space-y-6">
+            <div
+              className={`max-w-lg space-y-6 ${
+                activeStop === 3 ? "pointer-events-auto" : "pointer-events-none"
+              }`}
+            >
               <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
                 Privacy &amp; Control
               </p>
@@ -689,6 +731,7 @@ export function WalkInWardrobeHero({
               <div className="pt-1">
                 <button
                   type="button"
+                  tabIndex={activeStop === 3 ? 0 : -1}
                   onClick={() => scrollToSection("cta")}
                   className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
                 >
@@ -728,10 +771,10 @@ export function WalkInWardrobeHero({
 
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-3">
             <Link
-              href={primaryHref}
-              className="inline-flex items-center justify-center rounded-full bg-[#EBE1CC] px-7 py-3.5 text-xs font-semibold tracking-wide text-[#141210] shadow-[0_14px_38px_-8px_rgba(235,225,204,0.45)] transition-all duration-200 hover:bg-[#f6efe0] hover:shadow-[0_16px_42px_-6px_rgba(235,225,204,0.6)]"
+              href={isAuthenticated ? "/wardrobe" : "/signup"}
+              className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#EBE1CC] px-7 py-3.5 text-xs font-semibold tracking-wide text-[#141210] shadow-[0_14px_38px_-8px_rgba(235,225,204,0.45)] transition-all duration-200 hover:bg-[#f6efe0] hover:shadow-[0_16px_42px_-6px_rgba(235,225,204,0.6)]"
             >
-              {isAuthenticated ? "Enter Workspace" : "Start Free with Stylo"}
+              {isAuthenticated ? "Enter Wardrobe" : "Start Free with Stylo"}
             </Link>
 
             <button

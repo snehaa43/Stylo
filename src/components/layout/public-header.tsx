@@ -42,7 +42,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
         "z-40 transition-colors duration-300",
         isLanding
           ? "fixed inset-x-0 top-0 border-b border-transparent bg-gradient-to-b from-[#070606]/75 via-[#070606]/30 to-transparent text-white"
-          : "sticky top-0 border-b border-[#231814]/8 bg-[#faf7f2]/90 text-[#1f1714] backdrop-blur-md"
+          : "sticky top-0 border-b border-border bg-background/90 text-foreground backdrop-blur-md"
       )}
     >
       <div className="mx-auto grid h-16 max-w-7xl grid-cols-2 items-center px-6 sm:px-10 md:grid-cols-3 lg:px-14">
@@ -131,7 +131,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
               "inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors",
               isLanding
                 ? "border-white/20 bg-black/45 text-white backdrop-blur-md"
-                : "border-[#231814]/15 bg-[#fffdfa] text-[#1f1714]"
+                : "border-border bg-card text-foreground"
             )}
             aria-expanded={mobileMenuOpen}
             aria-controls="public-mobile-nav"
@@ -155,7 +155,7 @@ export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
             "border-t px-6 py-5 shadow-xl md:hidden",
             isLanding
               ? "border-white/10 bg-[#0b0908]/95 text-white backdrop-blur-lg"
-              : "border-border bg-[#faf7f2] text-[#1f1714]"
+              : "border-border bg-background text-foreground"
           )}
         >
           <div className="flex flex-col space-y-2">
