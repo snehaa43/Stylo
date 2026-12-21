@@ -7,7 +7,6 @@ import {
   Bookmark,
   CloudSun,
   LifeBuoy,
-  Lightbulb,
   Loader2,
   LocateFixed,
   MapPin,
@@ -16,15 +15,8 @@ import {
   Shirt,
   Sparkles,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FadeIn } from "@/components/shared/motion-wrapper";
 import { PageHeader } from "@/components/shared/page-header";
@@ -48,6 +40,75 @@ type LocationStatus =
   | "denied"
   | "unavailable"
   | "manual";
+
+function getWeatherVisual(weather: WeatherSnapshot | null): {
+  src: string;
+  alt: string;
+  label: string;
+} {
+  const condition = (weather?.condition ?? "").toLowerCase();
+  if (!weather?.available) {
+    return {
+      src: "https://images.unsplash.com/photo-1504608524841-42fe6f032b4b?auto=format&fit=crop&w=1200&q=80",
+      alt: "Soft cloudy sky",
+      label: "Weather",
+    };
+  }
+  if (/(thunder|storm|lightning)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?auto=format&fit=crop&w=1200&q=80",
+      alt: "Thunderstorm sky",
+      label: "Stormy",
+    };
+  }
+  if (/(rain|drizzle|shower)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1519692933481-e162a57d6721?auto=format&fit=crop&w=1200&q=80",
+      alt: "Rainy weather",
+      label: "Rainy",
+    };
+  }
+  if (/(snow|sleet|ice|blizzard)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1477601263568-180e2c6d046e?auto=format&fit=crop&w=1200&q=80",
+      alt: "Snowy landscape",
+      label: "Snowy",
+    };
+  }
+  if (/(fog|mist|haze|smoke)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1485236715568-ddc5ee6ca227?auto=format&fit=crop&w=1200&q=80",
+      alt: "Misty weather",
+      label: "Misty",
+    };
+  }
+  if (/(cloud|overcast)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1200&q=80",
+      alt: "Cloudy sky",
+      label: "Cloudy",
+    };
+  }
+  if (/(clear|sunny)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=80",
+      alt: "Clear sunny sky",
+      label: "Sunny",
+    };
+  }
+  if (/(wind)/.test(condition)) {
+    return {
+      src: "https://images.unsplash.com/photo-1527482797697-8795b05a13fe?auto=format&fit=crop&w=1200&q=80",
+      alt: "Windy sky",
+      label: "Windy",
+    };
+  }
+  return {
+    src: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80",
+    alt: "Outdoor weather scene",
+    label: weather?.condition ?? "Weather",
+  };
+}
 
 export function DashboardOverview({
   displayName,
@@ -198,7 +259,6 @@ export function DashboardOverview({
   }
 
   const dailyOutfit = data.savedOutfits.items[0] ?? null;
-  const firstGap = data.insights.wardrobeGaps[0] ?? null;
 
   return (
     <FadeIn className="space-y-8">
@@ -227,48 +287,59 @@ export function DashboardOverview({
       <section className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {dailyOutfit ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h2 className="font-sans text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                  Daily outfit suggestion
-                </h2>
+            <OutfitCard
+              outfit={dailyOutfit}
+              eyebrow="Daily outfit suggestion"
+              action={
                 <Link
                   href="/stylist"
-                  className="text-xs font-medium text-foreground hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Generate new →
+                  Generate new
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
-              </div>
-              <OutfitCard outfit={dailyOutfit} />
-            </div>
-          ) : (
-            <EmptyState
-              icon={Sparkles}
-              title="No daily outfit suggestion yet"
-              description="Add items to your wardrobe and generate a look in AI Stylist to see personalized suggestions using clothes you actually own."
-              action={
-                <Button asChild size="sm">
-                  <Link href="/stylist">Go to AI Stylist</Link>
-                </Button>
               }
             />
+          ) : (
+            <div className="space-y-3">
+              <p className="font-sans text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                Daily outfit suggestion
+              </p>
+              <EmptyState
+                icon={Sparkles}
+                title="No daily outfit suggestion yet"
+                description="Add items to your wardrobe and generate a look in AI Stylist to see personalized suggestions using clothes you actually own."
+                action={
+                  <Button asChild size="sm">
+                    <Link href="/stylist">Go to AI Stylist</Link>
+                  </Button>
+                }
+              />
+            </div>
           )}
         </div>
 
-        <Card className="flex flex-col justify-between">
-          <CardHeader>
-            <div className="flex items-start justify-between gap-2">
+        <div className="relative flex min-h-[360px] flex-col justify-between overflow-hidden rounded-2xl border border-border/70 shadow-[0_14px_34px_-22px_rgba(38,21,12,0.45)]">
+          <Image
+            src={getWeatherVisual(weather).src}
+            alt={getWeatherVisual(weather).alt}
+            fill
+            sizes="(max-width: 1024px) 100vw, 420px"
+            className="object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1a1110]/82 via-[#2a1a14]/45 to-[#2a1a14]/15" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#f2a154]/10 via-transparent to-transparent" />
+
+          <div className="relative z-10 flex h-full flex-col justify-between p-5 text-white sm:p-6">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <CloudSun
-                    className="h-4 w-4 text-accent-foreground"
-                    aria-hidden="true"
-                  />
+                <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/80">
+                  <CloudSun className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
                   Weather summary
-                </CardTitle>
-                <CardDescription>
+                </p>
+                <p className="mt-1 text-xs text-white/72">
                   Used as context for styling when available
-                </CardDescription>
+                </p>
               </div>
               <button
                 type="button"
@@ -276,199 +347,171 @@ export function DashboardOverview({
                 disabled={weatherLoading}
                 title="Detect my current location"
                 aria-label="Detect my current location"
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/20 text-white/90 backdrop-blur-sm transition-colors hover:bg-black/35 disabled:opacity-50"
               >
                 <LocateFixed
-                  className={weatherLoading ? "h-3.5 w-3.5 animate-pulse" : "h-3.5 w-3.5"}
+                  className={weatherLoading ? "h-4 w-4 animate-pulse" : "h-4 w-4"}
                   aria-hidden="true"
                 />
               </button>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {locationStatus === "detecting" || (weatherLoading && !weather) ? (
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
-                <Loader2
-                  className="h-4 w-4 shrink-0 animate-spin text-accent-foreground"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="font-medium text-foreground">
-                    Detecting your location…
-                  </p>
-                  <p className="mt-0.5">
-                    Allow location access for automatic live weather, or enter your city below.
-                  </p>
-                </div>
-              </div>
-            ) : weather?.available ? (
-              <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-editorial text-3xl font-medium text-foreground">
-                    {weather.temperatureC}°C
-                  </span>
-                  <Badge variant="sage">{weather.condition}</Badge>
-                </div>
-                <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                  <MapPin
-                    className="h-3.5 w-3.5 text-accent-foreground"
-                    aria-hidden="true"
-                  />
-                  <span>{weather.location}</span>
-                  <span className="font-normal text-muted-foreground">
-                    · {locationStatus === "granted" ? "Auto-detected" : "Manual"}
-                  </span>
-                </p>
-                {weather.advisory ? (
-                  <p className="text-xs text-muted-foreground">
-                    {weather.advisory}
-                  </p>
-                ) : null}
-                <p className="text-[11px] text-muted-foreground">
-                  Source: {weather.source ?? "Weather API"}
-                </p>
-              </div>
-            ) : locationStatus === "denied" || locationStatus === "unavailable" ? (
-              <div
-                role="status"
-                className="rounded-xl border border-dashed border-border bg-accent/45 p-4 text-xs leading-relaxed text-muted-foreground"
-              >
-                <p className="flex items-center gap-1.5 font-medium text-foreground">
-                  <MapPinOff
-                    className="h-3.5 w-3.5 text-accent-foreground"
-                    aria-hidden="true"
-                  />
-                  {locationStatus === "denied"
-                    ? "Location permission not granted"
-                    : "Enter your location manually"}
-                </p>
-                <p className="mt-1">
-                  {locationMessage ??
-                    "Enter your city manually below to view live weather. Stylo never fabricates weather conditions."}
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-border bg-muted/35 p-4 text-xs leading-relaxed text-muted-foreground">
-                <p className="font-medium text-foreground">
-                  Forecast unavailable
-                </p>
-                <p className="mt-1">
-                  {weather?.reasonUnavailable ??
-                    "Location or forecast data is unavailable. Stylo never fabricates weather conditions."}
-                </p>
-              </div>
-            )}
 
-            <form onSubmit={handleWeatherLookup} className="space-y-2">
-              <div className="flex gap-2">
-                <Input
-                  ref={cityInputRef}
-                  value={cityInput}
-                  onChange={(e) => {
-                    setCityInput(e.target.value);
-                    if (manualError) setManualError(null);
-                  }}
-                  placeholder={
-                    profileCity
-                      ? `City (e.g. ${profileCity})`
-                      : "Enter city (e.g. Bengaluru)"
-                  }
-                  aria-label="Manual city for weather lookup"
-                  className="h-9 text-xs"
-                />
-                <Button
-                  type="submit"
-                  size="sm"
-                  variant={
-                    locationStatus === "denied" || locationStatus === "unavailable"
-                      ? "default"
-                      : "outline"
-                  }
-                  disabled={weatherLoading}
-                >
-                  {weatherLoading ? "Checking…" : "Check"}
-                </Button>
-              </div>
-              {manualError ? (
-                <p className="text-[11px] text-destructive">{manualError}</p>
-              ) : null}
-            </form>
-          </CardContent>
-        </Card>
+            <div className="mt-8 space-y-4">
+              {locationStatus === "detecting" || (weatherLoading && !weather) ? (
+                <div className="flex items-start gap-3 text-sm text-white/85">
+                  <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#ffd8a8]" aria-hidden="true" />
+                  <div>
+                    <p className="font-medium text-white">Detecting your location…</p>
+                    <p className="mt-1 text-xs leading-relaxed text-white/72">
+                      Allow location access for automatic live weather, or enter your city below.
+                    </p>
+                  </div>
+                </div>
+              ) : weather?.available ? (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
+                    <span className="font-editorial text-5xl font-medium leading-none text-white">
+                      {weather.temperatureC}°C
+                    </span>
+                    <span className="rounded-full bg-white/16 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                      {weather.condition}
+                    </span>
+                  </div>
+                  <p className="flex items-center gap-1.5 text-sm text-white/90">
+                    <MapPin className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
+                    <span>{weather.location}</span>
+                    <span className="text-white/65">
+                      · {locationStatus === "granted" ? "Auto-detected" : "Manual"}
+                    </span>
+                  </p>
+                  {weather.advisory ? (
+                    <p className="max-w-sm text-sm leading-relaxed text-white/82">{weather.advisory}</p>
+                  ) : null}
+                  <p className="text-[11px] text-white/60">Source: {weather.source ?? "Weather API"}</p>
+                </div>
+              ) : locationStatus === "denied" || locationStatus === "unavailable" ? (
+                <div role="status" className="space-y-1.5 text-sm">
+                  <p className="flex items-center gap-2 font-medium text-white">
+                    <MapPinOff className="h-4 w-4 text-[#ffd8a8]" aria-hidden="true" />
+                    {locationStatus === "denied" ? "Location permission not granted" : "Enter your location manually"}
+                  </p>
+                  <p className="max-w-sm text-xs leading-relaxed text-white/75">
+                    {locationMessage ?? "Enter your city manually below to view live weather. Stylo never fabricates weather conditions."}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1.5 text-sm">
+                  <p className="font-medium text-white">Forecast unavailable</p>
+                  <p className="max-w-sm text-xs leading-relaxed text-white/75">
+                    {weather?.reasonUnavailable ?? "Location or forecast data is unavailable. Stylo never fabricates weather conditions."}
+                  </p>
+                </div>
+              )}
+
+              <form onSubmit={handleWeatherLookup} className="space-y-2 pt-1">
+                <div className="flex gap-2">
+                  <Input
+                    ref={cityInputRef}
+                    value={cityInput}
+                    onChange={(e) => {
+                      setCityInput(e.target.value);
+                      if (manualError) setManualError(null);
+                    }}
+                    placeholder={profileCity ? `City (e.g. ${profileCity})` : "Enter city (e.g. Bengaluru)"}
+                    aria-label="Manual city for weather lookup"
+                    className="h-10 border-white/20 bg-black/25 text-xs text-white placeholder:text-white/55 backdrop-blur-sm focus-visible:ring-white/40"
+                  />
+                  <Button type="submit" size="sm" disabled={weatherLoading} className="h-10 bg-[#fff9f0] px-4 text-[#26150c] hover:bg-white">
+                    {weatherLoading ? "Checking…" : "Check"}
+                  </Button>
+                </div>
+                {manualError ? <p className="text-[11px] text-[#ffd3cf]">{manualError}</p> : null}
+              </form>
+            </div>
+          </div>
+        </div>
       </section>
 
-      {/* Quick access + single wardrobe insight/reminder */}
-      <section className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick access</CardTitle>
-            <CardDescription>
-              Jump directly to styling or immediate outfit help
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            <Link
-              href="/stylist"
-              className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <span className="flex items-center gap-3">
-                <Sparkles className="h-4 w-4 text-accent-foreground" aria-hidden="true" />
-                AI Stylist — Generate outfits
-              </span>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/outfit-rescue"
-              className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <span className="flex items-center gap-3">
-                <LifeBuoy className="h-4 w-4 text-accent-foreground" aria-hidden="true" />
-                Outfit Rescue — Solve a styling dilemma
-              </span>
-              <ArrowRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
+      {/* Quick access */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-sans text-sm font-semibold uppercase tracking-wider text-muted-foreground">Quick access</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Pick where you want to start.</p>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lightbulb
-                className="h-4 w-4 text-accent-foreground"
-                aria-hidden="true"
-              />
-              Wardrobe insight
-            </CardTitle>
-            <CardDescription>
-              {data.insights.availableItems} of {data.insights.totalItems} items
-              currently available
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {firstGap ? (
-              <div className="rounded-xl border border-border bg-muted/40 p-4">
-                <p className="font-medium text-foreground">
-                  Potential gap: {firstGap.category}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  {firstGap.evidence} {firstGap.impact}
-                </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Link
+            href="/stylist"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#f7f5f0] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7"
+          >
+            <Image
+              src="/images/ai-stylist-bg.jpg"
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 540px"
+              aria-hidden="true"
+              className="pointer-events-none object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fbfaf7]/88 via-[#fbfaf7]/55 to-transparent"
+            />
+            <div className="relative z-10 flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4a2511] text-[#fffaf2] shadow-sm">
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
               </div>
-            ) : (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Log worn outfits in Calendar or History to unlock utilization
-                and cost-per-wear insights based on real wear events.
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#4a2511]/12 bg-white/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4a2511] backdrop-blur-xs">
+                Style me
+              </span>
+            </div>
+            <div className="relative z-10 mt-8 max-w-[18rem] sm:max-w-[19rem]">
+              <p className="font-editorial text-3xl font-medium leading-tight text-[#26150c]">AI Stylist</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#4f3424] sm:text-base">
+                Get outfit ideas built from clothes you already own.
               </p>
-            )}
-            <Link
-              href="/wardrobe-insights"
-              className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
-            >
-              View full Wardrobe Insights
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </CardContent>
-        </Card>
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#4a2511]">
+                Generate outfits
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/outfit-rescue"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-[#f7f4ef] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
+          >
+            <Image
+              src="/images/outfit-rescue-bg.jpg"
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 540px"
+              aria-hidden="true"
+              className="pointer-events-none object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fbfaf7]/88 via-[#fbfaf7]/55 to-transparent"
+            />
+            <div className="relative z-10 flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#4a2511] text-[#fffaf2] shadow-sm">
+                <LifeBuoy className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#4a2511]/12 bg-white/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#4a2511] backdrop-blur-xs">
+                Quick help
+              </span>
+            </div>
+            <div className="relative z-10 mt-8 max-w-[18rem] sm:max-w-[19rem]">
+              <p className="font-editorial text-3xl font-medium leading-tight text-[#26150c]">Outfit Rescue</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#4f3424] sm:text-base">
+                Stuck on what to wear? Get a fast, practical fix.
+              </p>
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#4a2511]">
+                Solve a dilemma
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+        </div>
       </section>
 
       {/* Recently added wardrobe items */}
@@ -480,9 +523,10 @@ export function DashboardOverview({
           </h2>
           <Link
             href="/wardrobe"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
-            View all ({data.wardrobe.total}) →
+            View all ({data.wardrobe.total})
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -515,9 +559,10 @@ export function DashboardOverview({
           </h2>
           <Link
             href="/outfits"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
-            Manage saved ({data.savedOutfits.total}) →
+            Manage saved ({data.savedOutfits.total})
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
