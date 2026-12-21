@@ -412,17 +412,13 @@ export function StyleDnaQuestionnaire({
                         </p>
                       </div>
 
-                      <div className="mt-3 flex items-center gap-2">
-                        {isSelected ? (
+                      {isSelected ? (
+                        <div className="mt-3 flex items-center gap-2">
                           <span className="inline-flex items-center gap-1 bg-[#171615] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
                             Selected
                           </span>
-                        ) : (
-                          <span className="text-[10px] uppercase tracking-[0.14em] text-[#9b948b] transition-colors group-hover:text-[#5c5751]">
-                            Choose option
-                          </span>
-                        )}
-                      </div>
+                        </div>
+                      ) : null}
                     </div>
 
                     {/* Top-Right Checkmark Circle */}
