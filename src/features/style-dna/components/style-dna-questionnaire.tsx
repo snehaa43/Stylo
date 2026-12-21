@@ -2,13 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Loader2,
+  Pencil,
+  Sparkles,
+} from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingCardGrid } from "@/components/shared/states";
-import { StyleDnaInsightsReport } from "@/features/style-dna/components/style-dna-insights-report";
 import {
   STYLE_DNA_QUESTIONS,
   type QuestionnaireFieldKey,
@@ -16,7 +23,6 @@ import {
 import { getStyleDnaService } from "@/features/style-dna/services/styleDnaService";
 import { useServiceQuery } from "@/hooks/use-service-query";
 import type {
-  StyleDnaAiAnalysis,
   StyleDnaQuestionnairePayload,
   StyleDnaQuestionnaireResponses,
 } from "@/types/domain";
@@ -55,29 +61,24 @@ export function StyleDnaQuestionnaire({
   const [questionIndex, setQuestionIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [responses, setResponses] = useState<PartialResponses>({});
-  const [analysis, setAnalysis] = useState<StyleDnaAiAnalysis | null>(null);
   const [savedPayload, setSavedPayload] =
     useState<StyleDnaQuestionnairePayload | null>(null);
-  const [view, setView] = useState<"quiz" | "analyzing" | "result">("quiz");
+  const [view, setView] = useState<"quiz" | "analyzing" | "saved">("quiz");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
 
-  // Hydrate previously saved responses & AI Style DNA analysis
+  // Hydrate previously saved responses; after completion, Discover shows
+  // the Edit preferences card + selected answers (unless ?edit=1 is active).
   useEffect(() => {
     if (!data || hydratedRef.current) return;
     hydratedRef.current = true;
 
     const existingPayload = data.profile.questionnaireResponses;
-    const existingAnalysis = data.profile.questionnaireAnalysis;
-
     if (existingPayload) {
       setResponses(existingPayload.responses);
       setSavedPayload(existingPayload);
-    }
-    if (existingAnalysis) {
-      setAnalysis(existingAnalysis);
-      if (mode === "discover" && existingPayload && !initialEdit) {
-        setView("result");
+      if (mode === "discover" && !initialEdit) {
+        setView("saved");
       }
     }
   }, [data, mode, initialEdit]);
@@ -118,6 +119,13 @@ export function StyleDnaQuestionnaire({
     }
   }
 
+  function openEditAt(index = 0) {
+    setSubmitError(null);
+    setDirection(1);
+    setQuestionIndex(index);
+    setView("quiz");
+  }
+
   async function handleSubmitQuestionnaire() {
     if (!isCompleteResponses(responses)) {
       const firstMissing = STYLE_DNA_QUESTIONS.findIndex(
@@ -143,14 +151,13 @@ export function StyleDnaQuestionnaire({
     try {
       const updated = await styleService.submitQuestionnaire(payload);
       setSavedPayload(updated.profile.questionnaireResponses ?? payload);
-      setAnalysis(updated.profile.questionnaireAnalysis ?? null);
 
       if (mode === "onboarding" && onOnboardingComplete) {
         onOnboardingComplete();
         return;
       }
 
-      // Redirect straight to Style DNA where the generated profile is persisted
+      // Redirect straight to Style DNA where the generated profile lives
       router.push("/style-dna");
     } catch (err) {
       setSubmitError(
@@ -160,13 +167,6 @@ export function StyleDnaQuestionnaire({
       );
       setView("quiz");
     }
-  }
-
-  function handleRevisitAnswers() {
-    setSubmitError(null);
-    setDirection(-1);
-    setQuestionIndex(0);
-    setView("quiz");
   }
 
   if (view === "analyzing") {
@@ -194,15 +194,96 @@ export function StyleDnaQuestionnaire({
     );
   }
 
-  if (view === "result" && analysis) {
+  // Post-completion Discover view: ONLY Edit preferences section + selected answers below
+  if (view === "saved" && savedPayload) {
     return (
-      <StyleDnaInsightsReport
-        analysis={analysis}
-        responses={savedPayload}
-        onEditAnswers={handleRevisitAnswers}
-        primaryCtaHref="/style-dna"
-        primaryCtaLabel="Open Style DNA"
-      />
+      <div className="mx-auto max-w-4xl space-y-6">
+        {/* Edit Preferences Section */}
+        <section className="flex flex-col justify-between gap-4 border border-[#e5e2dc] bg-white p-6 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-editorial text-2xl text-[#171615]">
+              Edit preferences
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#6b655e] sm:text-sm">
+              Your Style DNA questionnaire is saved. Update any answer below and
+              Stylo will refresh your Style DNA profile.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => openEditAt(0)}
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              Edit responses
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/style-dna">
+                Open Style DNA
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+
+        {/* Selected Answers List */}
+        <section className="border border-[#e5e2dc] bg-white">
+          <div className="border-b border-[#eceae6] px-6 py-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#76726d]">
+              Your selected answers
+            </p>
+          </div>
+
+          <div className="grid divide-y divide-[#eceae6] sm:grid-cols-2 sm:divide-y-0">
+            {STYLE_DNA_QUESTIONS.map((q, idx) => {
+              const chosenId = savedPayload.responses[q.key];
+              const opt = q.options.find((o) => o.id === chosenId);
+              return (
+                <div
+                  key={q.key}
+                  className="flex items-stretch justify-between gap-4 border-b border-[#eceae6] p-4 sm:odd:border-r"
+                >
+                  <div className="flex items-center gap-3.5">
+                    {opt ? (
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-[#f4f1ec]">
+                        <Image
+                          src={opt.imageUrl}
+                          alt={opt.title}
+                          fill
+                          sizes="64px"
+                          className="object-cover object-center"
+                        />
+                      </div>
+                    ) : null}
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a837b]">
+                        Q{q.number} · {q.category}
+                      </p>
+                      <p className="mt-0.5 font-editorial text-base leading-snug text-[#171615]">
+                        {opt?.title ?? chosenId}
+                      </p>
+                      {opt?.description ? (
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-[#6b655e]">
+                          {opt.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => openEditAt(idx)}
+                    className="shrink-0 cursor-pointer self-start text-[11px] font-medium text-[#5a5651] underline underline-offset-2 transition-colors hover:text-[#171615]"
+                  >
+                    Edit
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     );
   }
 
@@ -234,13 +315,13 @@ export function StyleDnaQuestionnaire({
           <span className="text-xs font-medium tabular-nums text-[#76726d]">
             Question {currentQuestion.number} of {TOTAL_QUESTIONS}
           </span>
-          {analysis ? (
+          {savedPayload ? (
             <button
               type="button"
-              onClick={() => router.push("/style-dna")}
+              onClick={() => setView("saved")}
               className="cursor-pointer border-l border-[#e5e2dc] pl-3 text-xs font-medium text-[#76726d] transition-colors hover:text-[#171615]"
             >
-              View Style DNA
+              Cancel
             </button>
           ) : null}
         </div>

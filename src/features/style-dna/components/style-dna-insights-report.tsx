@@ -3,15 +3,10 @@
 import Link from "next/link";
 import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type {
-  StyleDnaAiAnalysis,
-  StyleDnaQuestionnairePayload,
-} from "@/types/domain";
-import { STYLE_DNA_QUESTIONS } from "@/features/style-dna/questionnaire-data";
+import type { StyleDnaAiAnalysis } from "@/types/domain";
 
 interface StyleDnaInsightsReportProps {
   analysis: StyleDnaAiAnalysis;
-  responses?: StyleDnaQuestionnairePayload | null;
   onEditAnswers?: () => void;
   primaryCtaHref?: string;
   primaryCtaLabel?: string;
@@ -19,7 +14,6 @@ interface StyleDnaInsightsReportProps {
 
 export function StyleDnaInsightsReport({
   analysis,
-  responses,
   onEditAnswers,
   primaryCtaHref = "/stylist",
   primaryCtaLabel = "Explore AI Stylist",
@@ -193,53 +187,6 @@ export function StyleDnaInsightsReport({
         </div>
       </section>
 
-      {/* Recorded 10-question response key snapshot */}
-      {responses ? (
-        <section className="border border-[#e5e2dc] bg-white p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#76726d]">
-                Recorded Questionnaire Responses (v{responses.questionnaireVersion})
-              </p>
-              <p className="mt-1 text-xs text-[#76726d]">
-                Stored using unique option IDs so you can revisit and update anytime.
-              </p>
-            </div>
-            {onEditAnswers ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onEditAnswers}
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Update responses
-              </Button>
-            ) : null}
-          </div>
-
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-            {STYLE_DNA_QUESTIONS.map((q) => {
-              const selectedId = responses.responses[q.key];
-              const opt = q.options.find((o) => o.id === selectedId);
-              return (
-                <div
-                  key={q.key}
-                  className="border border-[#eceae6] bg-[#faf9f7] px-3 py-2.5"
-                >
-                  <p className="text-[10px] uppercase tracking-[0.14em] text-[#76726d]">
-                    Q{q.number} · {q.category}
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-[#171615]">
-                    {opt?.title ?? selectedId}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       {/* Footer Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         {onEditAnswers ? (
@@ -256,18 +203,13 @@ export function StyleDnaInsightsReport({
           <span />
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/style-dna">View Full Style DNA</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href={primaryCtaHref}>
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {primaryCtaLabel}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
+        <Button asChild size="sm">
+          <Link href={primaryCtaHref}>
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            {primaryCtaLabel}
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </Button>
       </div>
     </div>
   );
