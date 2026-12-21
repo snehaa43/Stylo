@@ -27,14 +27,228 @@ interface WardrobeRailProps {
   favoritesOnly?: boolean;
 }
 
+type HangerKind = "coat" | "clip" | "hook";
+
+function getHangerKind(category: WardrobeCategory): HangerKind {
+  if (category === "bottoms" || category === "ethnic_bottoms") {
+    return "clip";
+  }
+  if (category === "accessories" || category === "footwear") {
+    return "hook";
+  }
+  return "coat";
+}
+
+function getGarmentFrameClasses(category: WardrobeCategory): string {
+  switch (category) {
+    case "bottoms":
+    case "ethnic_bottoms":
+      return "h-[230px] w-[142px] sm:h-[268px] sm:w-[166px] -mt-[10px]";
+    case "dresses":
+    case "saree":
+    case "lehenga":
+    case "kurta":
+    case "indo_western":
+      return "h-[228px] w-[150px] sm:h-[264px] sm:w-[176px] -mt-[20px]";
+    case "accessories":
+    case "footwear":
+      return "h-[184px] w-[114px] sm:h-[214px] sm:w-[132px] -mt-[10px]";
+    default:
+      // tops, kurti, outerwear, activewear
+      return "h-[196px] w-[154px] sm:h-[228px] sm:w-[180px] -mt-[22px]";
+  }
+}
+
 /**
- * Interactive "On The Rail" hanging clothing rack inspired by boutique lookbooks.
- * Dynamically renders the user's real digital wardrobe items on walnut hangers
- * suspended from a brushed-steel rail:
- *  - At rest: garments hang angled in 3D side-profile along the rod.
- *  - On hover / keyboard focus: the focused garment swings face-forward (rotateY -> 0)
- *    while neighboring hangers smoothly part left and right to make room.
- *  - On click: navigates directly to `/wardrobe/[id]`.
+ * Curved natural-oak wooden coat hanger with slim chrome hook (for tops, dresses,
+ * outerwear, kurtas, sarees, etc.).
+ */
+function WoodenCoatHanger({ uid }: { uid: string }) {
+  return (
+    <svg
+      viewBox="0 0 150 62"
+      className="pointer-events-none relative z-0 h-[56px] w-[134px] shrink-0 overflow-visible sm:h-[62px] sm:w-[150px]"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`wood-coat-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#e8c8a0" />
+          <stop offset="48%" stopColor="#cfa376" />
+          <stop offset="100%" stopColor="#a97c52" />
+        </linearGradient>
+        <linearGradient id={`hook-coat-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#6f6a64" />
+          <stop offset="50%" stopColor="#d8d4ce" />
+          <stop offset="100%" stopColor="#5b5650" />
+        </linearGradient>
+      </defs>
+
+      {/* Chrome wire hook looping cleanly over the horizontal rail */}
+      <path
+        d="M75 2 C82 2 83 11 76 14.5 C74.4 15.4 75 18 75 26"
+        fill="none"
+        stroke={`url(#hook-coat-${uid})`}
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+
+      {/* Sculpted curved wooden hanger shoulders */}
+      <path
+        d="M75 25 C61 27 32 42 13 51 C8 53.5 10 59 17 58.5 L40 56 C55 48 66 43 75 43 C84 43 95 48 110 56 L133 58.5 C140 59 142 53.5 137 51 C118 42 89 27 75 25 Z"
+        fill={`url(#wood-coat-${uid})`}
+        stroke="#8d6541"
+        strokeWidth="0.7"
+        style={{ filter: "drop-shadow(0 2px 3px rgba(52, 31, 16, 0.2))" }}
+      />
+
+      {/* Subtle warm top bevel highlight along wooden arch */}
+      <path
+        d="M16 51.5 C34 43 61 29.5 75 27.5 C89 29.5 116 43 134 51.5"
+        fill="none"
+        stroke="rgba(255,248,236,0.5)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Horizontal natural-oak trouser bar with dual brushed-steel spring clips
+ * clamping onto the waistband (for jeans, bottoms, ethnic bottoms).
+ */
+function WoodenClipHanger({ uid }: { uid: string }) {
+  return (
+    <svg
+      viewBox="0 0 150 62"
+      className="pointer-events-none relative z-20 h-[56px] w-[134px] shrink-0 overflow-visible sm:h-[62px] sm:w-[150px]"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`wood-bar-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#d9aa78" />
+          <stop offset="55%" stopColor="#b98756" />
+          <stop offset="100%" stopColor="#94653b" />
+        </linearGradient>
+        <linearGradient id={`metal-clip-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#8f8d8a" />
+          <stop offset="45%" stopColor="#e8e6e2" />
+          <stop offset="100%" stopColor="#777470" />
+        </linearGradient>
+      </defs>
+
+      {/* Chrome wire hook looping over the rail */}
+      <path
+        d="M75 2 C82 2 83 11 76 14.5 C74.4 15.4 75 18 75 30"
+        fill="none"
+        stroke={`url(#metal-clip-${uid})`}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      {/* Lower wire clip rod */}
+      <path
+        d="M21 39 L21 48 L129 48 L129 39"
+        fill="none"
+        stroke="#8d8983"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+
+      {/* Horizontal solid wood trouser bar */}
+      <rect
+        x="14"
+        y="30"
+        width="122"
+        height="10"
+        rx="2"
+        fill={`url(#wood-bar-${uid})`}
+        stroke="#855a34"
+        strokeWidth="0.7"
+        style={{ filter: "drop-shadow(0 2px 3px rgba(52, 31, 16, 0.22))" }}
+      />
+      <line
+        x1="16"
+        y1="32"
+        x2="134"
+        y2="32"
+        stroke="rgba(255,244,228,0.45)"
+        strokeWidth="1"
+      />
+
+      {/* Left steel trouser clip */}
+      <g style={{ filter: "drop-shadow(0 2px 2px rgba(30,22,16,0.22))" }}>
+        <rect
+          x="29"
+          y="42"
+          width="11"
+          height="19"
+          rx="1.5"
+          fill={`url(#metal-clip-${uid})`}
+          stroke="#6b6864"
+          strokeWidth="0.7"
+        />
+        <line x1="31" y1="53" x2="38" y2="53" stroke="#66635f" strokeWidth="1" />
+      </g>
+
+      {/* Right steel trouser clip */}
+      <g style={{ filter: "drop-shadow(0 2px 2px rgba(30,22,16,0.22))" }}>
+        <rect
+          x="110"
+          y="42"
+          width="11"
+          height="19"
+          rx="1.5"
+          fill={`url(#metal-clip-${uid})`}
+          stroke="#6b6864"
+          strokeWidth="0.7"
+        />
+        <line x1="112" y1="53" x2="119" y2="53" stroke="#66635f" strokeWidth="1" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Minimalist matte white/satin S-hook suspended cleanly from the rail
+ * (for bags, accessories, footwear).
+ */
+function MinimalistSHook() {
+  return (
+    <svg
+      viewBox="0 0 40 52"
+      className="pointer-events-none relative z-10 h-[44px] w-[34px] shrink-0 overflow-visible sm:h-[50px] sm:w-[38px]"
+      aria-hidden="true"
+    >
+      <path
+        d="M20 2 C25 2 25 10 20 13 L20 35 C20 42 13 42 13 37 C13 33 17 32 19 34"
+        fill="none"
+        stroke="#ece9e4"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        style={{ filter: "drop-shadow(0 1px 2px rgba(52,36,24,0.28))" }}
+      />
+      <path
+        d="M20 2 C25 2 25 10 20 13 L20 35 C20 42 13 42 13 37 C13 33 17 32 19 34"
+        fill="none"
+        stroke="#c5bfb7"
+        strokeWidth="1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Interactive front-facing boutique clothing rail:
+ *  - Garments hang flat & front-facing directly on tailored hangers:
+ *      • Wooden coat hangers for tops, dresses, outerwear & ethnic pieces
+ *      • Wooden clip-bar hangers clamping waistbands for bottoms & jeans
+ *      • Minimalist S-hooks for bags & accessories
+ *  - Zero cards, borders, or frames around garments — pure clothing silhouettes
+ *    gently layered along a sleek horizontal satin rail.
+ *  - Hovering brings a piece forward with a natural gentle hanger sway while
+ *    neighboring items smoothly part aside.
  */
 export function WardrobeRail({
   items,
@@ -75,93 +289,67 @@ export function WardrobeRail({
         </span>
       </div>
 
-      {/* Horizontal brushed-chrome rail + dynamic hanging garments */}
+      {/* Horizontal satin gallery rail + front-facing hanging outfits */}
       <div
         className="relative z-10 mt-7 sm:mt-9"
         onMouseLeave={() => setActiveIndex(null)}
       >
-        {/* Brushed-steel rod with architectural left & right wall mounts */}
+        {/* Clean horizontal matte-satin bar spanning across the stage */}
         <div
           aria-hidden="true"
-          className="pointer-events-none relative mx-auto flex max-w-4xl items-center px-2 sm:px-4"
+          className="pointer-events-none relative mx-auto max-w-5xl"
         >
-          {/* Left wall bracket */}
-          <div className="flex h-6 w-2.5 shrink-0 flex-col items-center justify-between rounded-[2px] border border-[#a9a49c] bg-gradient-to-b from-[#ece9e4] via-[#cac5bd] to-[#9f9a92] py-0.5 shadow-xs">
-            <span className="h-1 w-1 rounded-full bg-[#77726a]" />
-            <span className="h-1 w-1 rounded-full bg-[#77726a]" />
-          </div>
-
-          {/* Horizontal steel bar */}
-          <div className="h-[5px] flex-1 bg-gradient-to-b from-[#f0ede8] via-[#b8b3aa] to-[#87827a] shadow-[0_3px_8px_rgba(30,24,18,0.18)]" />
-
-          {/* Right wall bracket */}
-          <div className="flex h-6 w-2.5 shrink-0 flex-col items-center justify-between rounded-[2px] border border-[#a9a49c] bg-gradient-to-b from-[#ece9e4] via-[#cac5bd] to-[#9f9a92] py-0.5 shadow-xs">
-            <span className="h-1 w-1 rounded-full bg-[#77726a]" />
-            <span className="h-1 w-1 rounded-full bg-[#77726a]" />
-          </div>
+          <div className="h-[9px] w-full rounded-full bg-gradient-to-b from-[#f7f4ef] via-[#e2ddd5] to-[#cbc4ba] shadow-[0_4px_10px_rgba(62,38,18,0.16)]" />
         </div>
 
         {/* Garment hangers stage */}
-        <div
-          className="relative mx-auto -mt-[14px] max-w-4xl overflow-x-auto pb-6 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          style={{ perspective: "1200px" }}
-        >
+        <div className="relative mx-auto -mt-[14px] max-w-5xl overflow-x-auto pb-5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {loading ? (
-            <div className="flex min-h-[220px] items-start justify-center gap-4 px-8 sm:min-h-[250px] sm:gap-5">
-              {Array.from({ length: 7 }).map((_, idx) => (
+            <div className="flex min-h-[260px] items-start justify-center gap-2 px-8 sm:min-h-[300px] sm:gap-4">
+              {Array.from({ length: 5 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-col items-center opacity-60"
+                  className="flex flex-col items-center opacity-55"
                 >
-                  <div className="h-7 w-[1.5px] bg-[#9b968e]" />
-                  <div className="h-3.5 w-2 rounded-sm bg-[#6b4b38]/60" />
-                  <div className="mt-1 h-40 w-10 animate-pulse rounded-md bg-[#d8d3ca] sm:h-44 sm:w-12" />
+                  <div className="h-7 w-[2px] bg-[#b5aea5]" />
+                  <div className="h-3 w-20 rounded-t-full bg-[#cba074]/70" />
+                  <div className="mt-1 h-48 w-28 animate-pulse rounded-b-xl bg-accent/60 sm:h-56 sm:w-32" />
                 </div>
               ))}
             </div>
           ) : railItems.length === 0 ? (
             <div className="flex min-h-[210px] flex-col items-center justify-center px-6 py-10 text-center">
-              <p className="text-sm font-medium text-[#2c2520]">
+              <p className="text-sm font-medium text-foreground">
                 Your rail is currently clear.
               </p>
-              <p className="mt-1 text-xs text-[#6f665e]">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Add clothing items or clear active filters to hang pieces on the
                 rail.
               </p>
             </div>
           ) : (
             <ul
-              className="flex min-h-[235px] w-max min-w-full items-start justify-center px-10 sm:min-h-[270px] sm:px-14"
+              className="flex min-h-[285px] w-max min-w-full items-start justify-center px-10 sm:min-h-[330px] sm:px-14"
               role="list"
             >
               {railItems.map((item, idx) => {
                 const isActive = activeIndex === idx;
                 const hasActive = activeIndex !== null;
+                const hangerKind = getHangerKind(item.category);
+                const frameClasses = getGarmentFrameClasses(item.category);
 
-                // Part neighboring hangers gracefully away from the hovered garment
+                // Gently part neighboring hangers left/right when inspecting a piece
                 let shiftX = 0;
                 if (hasActive && !isActive && !reduced) {
                   const distance = idx - activeIndex;
                   const direction = distance < 0 ? -1 : 1;
-                  const magnitude = Math.abs(distance) === 1 ? 54 : 42;
+                  const magnitude = Math.abs(distance) === 1 ? 30 : 18;
                   shiftX = direction * magnitude;
                 }
 
-                // Slight varied drape length by category for realistic boutique rail silhouette
-                const garmentHeightClass =
-                  item.category === "dresses" ||
-                  item.category === "saree" ||
-                  item.category === "lehenga" ||
-                  item.category === "kurta" ||
-                  item.category === "kurti" ||
-                  item.category === "indo_western" ||
-                  item.category === "bottoms" ||
-                  item.category === "ethnic_bottoms"
-                    ? "h-[188px] sm:h-[212px]"
-                    : item.category === "footwear" ||
-                        item.category === "accessories"
-                      ? "h-[144px] sm:h-[162px]"
-                      : "h-[168px] sm:h-[190px]";
+                // Natural layered depth: tops/outerwear sit slightly in front of bottoms
+                const baseZ =
+                  hangerKind === "clip" ? 10 : hangerKind === "coat" ? 16 : 20;
 
                 return (
                   <motion.li
@@ -172,19 +360,20 @@ export function WardrobeRail({
                         ? undefined
                         : {
                             x: shiftX,
-                            zIndex: isActive ? 30 : 10,
+                            zIndex: isActive ? 40 : baseZ,
                           }
                     }
                     transition={{
                       type: "spring",
-                      stiffness: 260,
+                      stiffness: 250,
                       damping: 26,
-                      mass: 0.7,
+                      mass: 0.75,
                     }}
                     className={cn(
-                      "relative -mx-2.5 flex shrink-0 flex-col items-center sm:-mx-2",
-                      isActive ? "z-30" : "z-10"
+                      "relative -mx-4 flex shrink-0 flex-col items-center sm:-mx-5",
+                      isActive ? "z-40" : ""
                     )}
+                    style={{ zIndex: isActive ? 40 : baseZ }}
                     onMouseEnter={() => setActiveIndex(idx)}
                   >
                     <Link
@@ -194,106 +383,62 @@ export function WardrobeRail({
                       aria-label={`${item.name} — ${WARDROBE_CATEGORY_LABELS[item.category]}, ${item.color}, ${WARDROBE_STATUS_LABELS[item.status]}`}
                       className="group flex flex-col items-center focus-visible:outline-none"
                     >
-                      {/* Brushed chrome hook wrapping over the metal rail */}
-                      <svg
-                        viewBox="0 0 16 28"
-                        className="h-7 w-4 shrink-0 overflow-visible"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M8 2 C11.5 2, 12 6, 8.8 7.5 C7.6 8.2, 8 10.5, 8 12.5 L8 27"
-                          fill="none"
-                          stroke="#8d8880"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-
-                      {/* Walnut wood hanger neck & shoulders */}
+                      {/* Whole hanger + garment swings gently from the rail pivot point */}
                       <motion.div
                         animate={
                           reduced
-                            ? undefined
+                            ? { scale: isActive ? 1.04 : 1 }
                             : {
-                                rotateY: isActive ? 0 : 58,
-                                scaleX: isActive ? 1 : 0.72,
+                                scale: isActive ? 1.07 : hasActive ? 0.96 : 1,
+                                rotate: isActive ? [0, -1.2, 0.6, 0] : 0,
+                                opacity: isActive ? 1 : hasActive ? 0.8 : 1,
                               }
                         }
                         transition={{
-                          type: "spring",
-                          stiffness: 230,
-                          damping: 22,
+                          scale: {
+                            type: "spring",
+                            stiffness: 240,
+                            damping: 22,
+                          },
+                          rotate: {
+                            duration: 0.55,
+                            ease: "easeOut",
+                          },
+                          opacity: { duration: 0.2 },
                         }}
-                        className="relative -mt-1 flex flex-col items-center"
-                        style={{ transformStyle: "preserve-3d" }}
+                        style={{ transformOrigin: "top center" }}
+                        className="flex flex-col items-center"
                       >
-                        {/* Wood hanger block / shoulders */}
-                        <div className="h-3.5 w-3 rounded-t-[2px] bg-gradient-to-b from-[#6d4834] to-[#41281b] shadow-xs" />
+                        {/* Category-matched hanger physically hooked onto the satin rail */}
+                        {hangerKind === "clip" ? (
+                          <WoodenClipHanger uid={item.id} />
+                        ) : hangerKind === "hook" ? (
+                          <MinimalistSHook />
+                        ) : (
+                          <WoodenCoatHanger uid={item.id} />
+                        )}
+
+                        {/* Pure front-facing hanging outfit — zero card, border, or box */}
                         <div
                           className={cn(
-                            "-mt-0.5 h-2 rounded-t-full bg-gradient-to-r from-[#4b2f20] via-[#754f3a] to-[#3f2619] transition-all duration-300",
-                            isActive ? "w-24 sm:w-28" : "w-14 sm:w-16"
+                            "relative z-10 bg-transparent",
+                            frameClasses
                           )}
-                        />
+                        >
+                          <Image
+                            src={item.imageUrl}
+                            alt={`${item.name} (${item.color})`}
+                            fill
+                            sizes="190px"
+                            className="object-contain object-top mix-blend-multiply transition-all duration-300"
+                            style={{
+                              filter: isActive
+                                ? "drop-shadow(0 18px 22px rgba(60, 32, 14, 0.28))"
+                                : "drop-shadow(0 10px 14px rgba(60, 32, 14, 0.16))",
+                            }}
+                          />
+                        </div>
                       </motion.div>
-
-                      {/* Hanging outfit directly on the walnut hanger — no card, border, or frame */}
-                      <motion.div
-                        animate={
-                          reduced
-                            ? {
-                                scale: isActive ? 1.08 : 1,
-                              }
-                            : {
-                                rotateY: isActive ? 0 : 62,
-                                scale: isActive ? 1.16 : hasActive ? 0.92 : 0.98,
-                                y: isActive ? 6 : 0,
-                                opacity: isActive ? 1 : hasActive ? 0.72 : 0.98,
-                              }
-                        }
-                        transition={{
-                          type: "spring",
-                          stiffness: 220,
-                          damping: 22,
-                          mass: 0.75,
-                        }}
-                        style={{
-                          transformStyle: "preserve-3d",
-                          transformOrigin: "top center",
-                        }}
-                        className={cn(
-                          "relative z-10 -mt-1.5 w-[114px] bg-transparent sm:w-[134px]",
-                          garmentHeightClass
-                        )}
-                      >
-                        <Image
-                          src={item.imageUrl}
-                          alt={`${item.name} (${item.color})`}
-                          fill
-                          sizes="150px"
-                          className="object-contain object-top mix-blend-multiply transition-all duration-300"
-                          style={{
-                            filter: isActive
-                              ? "drop-shadow(0 18px 20px rgba(74, 37, 17, 0.24))"
-                              : "drop-shadow(0 8px 12px rgba(74, 37, 17, 0.14))",
-                          }}
-                        />
-                      </motion.div>
-
-                      {/* Soft studio floor contact shadow beneath each hanger */}
-                      <motion.div
-                        aria-hidden="true"
-                        animate={
-                          reduced
-                            ? undefined
-                            : {
-                                scaleX: isActive ? 1.15 : 0.55,
-                                opacity: isActive ? 0.32 : 0.16,
-                              }
-                        }
-                        transition={{ duration: 0.25 }}
-                        className="mt-3 h-2 w-20 rounded-full bg-[#241c17] blur-md"
-                      />
                     </Link>
                   </motion.li>
                 );
@@ -303,7 +448,7 @@ export function WardrobeRail({
         </div>
       </div>
 
-      {/* Centered studio footer caption & pill button (matches inspo layout) */}
+      {/* Whisper-minimal editorial caption & action below the hanging pieces */}
       <div className="relative z-10 mt-1 flex flex-col items-center text-center">
         <div className="min-h-[42px]">
           <AnimatePresence mode="wait">
@@ -344,7 +489,7 @@ export function WardrobeRail({
                   Your closet, hung to explore.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Hover to turn. Click any garment to open details.
+                  Hover any piece to bring it forward. Click to view details.
                 </p>
               </motion.div>
             )}
@@ -355,7 +500,7 @@ export function WardrobeRail({
           {activeItem ? (
             <Link
               href={`/wardrobe/${activeItem.id}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#1f1714]/20 bg-white/85 px-4 py-1.5 text-xs font-medium text-[#1f1714] shadow-xs backdrop-blur-xs transition-colors hover:border-[#1f1714]/40 hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/85 px-4 py-1.5 text-xs font-medium text-foreground shadow-xs backdrop-blur-xs transition-colors hover:border-primary/40 hover:bg-white"
             >
               <span>Inspect piece</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -363,7 +508,7 @@ export function WardrobeRail({
           ) : (
             <Link
               href="/wardrobe/add"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#1f1714]/20 bg-white/85 px-4 py-1.5 text-xs font-medium text-[#1f1714] shadow-xs backdrop-blur-xs transition-colors hover:border-[#1f1714]/40 hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/85 px-4 py-1.5 text-xs font-medium text-foreground shadow-xs backdrop-blur-xs transition-colors hover:border-primary/40 hover:bg-white"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Add to rail</span>
