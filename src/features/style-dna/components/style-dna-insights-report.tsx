@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { StyleDnaAiAnalysis } from "@/types/domain";
@@ -12,16 +13,28 @@ interface StyleDnaInsightsReportProps {
   primaryCtaLabel?: string;
 }
 
+/**
+ * Single unified editorial Style DNA dossier card revealed on scroll beneath
+ * the full-viewport atelier mannequin.
+ */
 export function StyleDnaInsightsReport({
   analysis,
   onEditAnswers,
   primaryCtaHref = "/stylist",
   primaryCtaLabel = "Explore AI Stylist",
 }: StyleDnaInsightsReportProps) {
+  const reduced = useReducedMotion();
+
   return (
-    <div className="space-y-6">
-      {/* Editorial Hero Banner — Primary Aesthetic & Fashion Personality */}
-      <section className="border border-[#e5e2dc] bg-white p-6 sm:p-8">
+    <motion.article
+      initial={reduced ? undefined : { opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="divide-y divide-[#eceae6] border border-[#e5e2dc] bg-white"
+    >
+      {/* 1. Primary Aesthetic, Fashion Personality & Secondary Influences */}
+      <div className="p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eceae6] pb-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#76726d]">
             Personalised Style DNA Profile
@@ -80,11 +93,11 @@ export function StyleDnaInsightsReport({
         <p className="mt-6 border-t border-[#eceae6] pt-4 text-sm leading-relaxed text-[#3a3632]">
           {analysis.overallSummary}
         </p>
-      </section>
+      </div>
 
-      {/* Colour Palette & Silhouettes */}
-      <section className="grid gap-6 md:grid-cols-2">
-        <div className="border border-[#e5e2dc] bg-white p-6">
+      {/* 2. Preferred Colour Palette & Clothing Silhouettes */}
+      <div className="grid divide-y divide-[#eceae6] md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="p-6 sm:p-8">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#76726d]">
             Preferred Colour Palette
           </p>
@@ -106,7 +119,7 @@ export function StyleDnaInsightsReport({
           </p>
         </div>
 
-        <div className="border border-[#e5e2dc] bg-white p-6">
+        <div className="p-6 sm:p-8">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#76726d]">
             Preferred Clothing Silhouettes
           </p>
@@ -127,10 +140,10 @@ export function StyleDnaInsightsReport({
             {analysis.preferredSilhouettes.guidance}
           </p>
         </div>
-      </section>
+      </div>
 
-      {/* Styling Strengths & Preferences */}
-      <section className="border border-[#e5e2dc] bg-white p-6">
+      {/* 3. Styling Strengths & Preferences */}
+      <div className="p-6 sm:p-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#76726d]">
           Styling Strengths &amp; Preferences
         </p>
@@ -147,10 +160,10 @@ export function StyleDnaInsightsReport({
             </li>
           ))}
         </ul>
-      </section>
+      </div>
 
-      {/* Personalised Outfit Recommendations (Concept-level styling formulas) */}
-      <section className="border border-[#e5e2dc] bg-white p-6">
+      {/* 4. Personalised Outfit Recommendations */}
+      <div className="p-6 sm:p-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#76726d]">
@@ -185,10 +198,10 @@ export function StyleDnaInsightsReport({
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Footer Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      {/* 5. Card Footer Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#faf9f7] px-6 py-5 sm:px-8">
         {onEditAnswers ? (
           <Button
             type="button"
@@ -211,6 +224,6 @@ export function StyleDnaInsightsReport({
           </Link>
         </Button>
       </div>
-    </div>
+    </motion.article>
   );
 }
