@@ -115,6 +115,14 @@
   h1,
   h2,
   h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Bodoni Moda", Didot, "Bodoni MT", serif;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
   .font-editorial {
     font-family: var(--font-display);
     font-weight: 400;
@@ -127,9 +135,17 @@
   }
 }
 
-/* Ensure display headings use Gloock cleanly even when utility font-sans/font-semibold classes are present */
+/* Page headings use the Didone face; decorative editorial text keeps Gloock. */
 h1,
 h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: "Bodoni Moda", Didot, "Bodoni MT", serif;
+  font-weight: 600;
+}
+
 .font-editorial {
   font-family: var(--font-display);
   font-weight: 400;

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -217,12 +216,6 @@ export function StyleDnaQuestionnaire({
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               Edit responses
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/style-dna">
-                Open Style DNA
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
             </Button>
           </div>
         </section>

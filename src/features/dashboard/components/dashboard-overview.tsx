@@ -444,7 +444,7 @@ export function DashboardOverview({
         <div className="grid gap-4 md:grid-cols-2">
           <Link
             href="/stylist"
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-none border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-none border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.32)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.38)] sm:min-h-[260px] sm:p-7 md:bg-[#f6f5f1]"
           >
             <Image
               src="/images/ai-stylist-bg.jpg"
@@ -452,11 +452,11 @@ export function DashboardOverview({
               fill
               sizes="(max-width: 768px) 100vw, 540px"
               aria-hidden="true"
-              className="pointer-events-none object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]"
+              className="pointer-events-none object-cover object-right transition-transform duration-500 group-hover:scale-[1.03] md:brightness-110 md:saturate-[0.2]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ece7df]/75 via-[#ece7df]/28 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ece7df]/75 via-[#ece7df]/28 to-transparent md:bg-[radial-gradient(ellipse_66%_78%_at_50%_50%,rgba(247,246,242,0.9)_0%,rgba(247,246,242,0.42)_64%,transparent_100%)]"
             />
             <div className="relative z-10 flex items-start justify-start">
               <span className="inline-flex items-center rounded-full border border-[#26150c]/12 bg-white/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4a2511] backdrop-blur-xs">
@@ -477,7 +477,7 @@ export function DashboardOverview({
 
           <Link
             href="/outfit-rescue"
-            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-none border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
+            className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-none border border-border/80 bg-[#e7e1d8] p-6 shadow-[0_10px_28px_-18px_rgba(74,37,17,0.3)] sm:bg-[#f6f5f1] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(74,37,17,0.36)] sm:min-h-[260px] sm:p-7"
           >
             <Image
               src="/images/outfit-rescue-bg.jpg"
@@ -485,11 +485,11 @@ export function DashboardOverview({
               fill
               sizes="(max-width: 768px) 100vw, 540px"
               aria-hidden="true"
-              className="pointer-events-none object-cover object-right transition-transform duration-500 group-hover:scale-[1.03]"
+              className="pointer-events-none object-cover object-right transition-transform duration-500 group-hover:scale-[1.03] sm:brightness-110 sm:saturate-[0.2]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ece7df]/75 via-[#ece7df]/28 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#ece7df]/75 via-[#ece7df]/28 to-transparent sm:bg-[radial-gradient(ellipse_66%_78%_at_50%_50%,rgba(247,246,242,0.9)_0%,rgba(247,246,242,0.42)_64%,transparent_100%)]"
             />
             <div className="relative z-10 flex items-start justify-start">
               <span className="inline-flex items-center rounded-full border border-[#26150c]/12 bg-white/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4a2511] backdrop-blur-xs">

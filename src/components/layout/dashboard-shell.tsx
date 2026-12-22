@@ -44,7 +44,6 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { label: "Wardrobe", href: "/wardrobe", icon: Shirt },
   { label: "AI Stylist", href: "/stylist", icon: Sparkles },
   { label: "Discover", href: "/discover", icon: Compass },
-  { label: "Profile", href: "/profile", icon: User },
 ];
 
 /**
@@ -196,14 +195,32 @@ export function DashboardShell({
 
       <div className="space-y-1 border-t border-border p-3">
         <Link
+          href="/profile"
+          onClick={onNavigate}
+          aria-current={
+            pathname === "/profile" || pathname.startsWith("/profile/")
+              ? "page"
+              : undefined
+          }
+          className={cn(
+            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+            pathname === "/profile" || pathname.startsWith("/profile/")
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "text-foreground/85 hover:bg-accent/70 hover:text-foreground"
+          )}
+        >
+          <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Profile</span>
+        </Link>
+        <Link
           href="/settings"
           onClick={onNavigate}
           aria-current={pathname === "/settings" ? "page" : undefined}
           className={cn(
             "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
             pathname === "/settings"
-              ? "bg-primary text-primary-foreground"
-              : "text-foreground/85 hover:bg-muted hover:text-foreground"
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "text-foreground/85 hover:bg-accent/70 hover:text-foreground"
           )}
         >
           <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -223,7 +240,7 @@ export function DashboardShell({
         Skip to content
       </a>
 
-      <aside className="hidden w-64 shrink-0 border-r border-[#ddc8b6] bg-[#f0e2d5] lg:fixed lg:inset-y-0 lg:left-0 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-[#e6d2a8] bg-[#f6ecd4] lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         {sidebarContent()}
       </aside>
 
@@ -238,7 +255,7 @@ export function DashboardShell({
             className="fixed inset-0 bg-foreground/25 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-[#ddc8b6] bg-[#f0e2d5] shadow-lg">
+          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-[#e6d2a8] bg-[#f6ecd4] shadow-lg">
             {sidebarContent(() => setDrawerOpen(false))}
           </aside>
         </div>
