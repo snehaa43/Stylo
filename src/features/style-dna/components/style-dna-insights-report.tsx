@@ -193,15 +193,15 @@ export function StyleDnaInsightsReport({
       </div>
 
       {/* 3. Styling Strengths & Preferences */}
-      <div className="bg-[linear-gradient(160deg,#56331c_0%,#3b2112_100%)] p-6 text-[#fffaf2] sm:p-8">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#e5cfa9]">
+      <div className="bg-white p-6 sm:p-8">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
           Styling Strengths &amp; Preferences
         </p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {analysis.stylingStrengths.map((strength, idx) => (
             <li
               key={strength}
-              className="flex items-start gap-3 border border-[#825b40] bg-white/10 p-3.5 text-xs leading-relaxed text-[#fff8ec] sm:text-sm"
+              className="flex items-start gap-3 border border-[#3a2011] bg-[linear-gradient(160deg,#56331c_0%,#3b2112_100%)] p-3.5 text-xs leading-relaxed text-[#fff8ec] sm:text-sm"
             >
               <span className="font-mono text-[11px] font-semibold text-[#e5cfa9]">
                 0{idx + 1}
