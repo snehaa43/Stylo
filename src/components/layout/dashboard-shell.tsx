@@ -240,7 +240,7 @@ export function DashboardShell({
         Skip to content
       </a>
 
-      <aside className="hidden w-64 shrink-0 border-r border-[#e6d2a8] bg-[#f6ecd4] lg:fixed lg:inset-y-0 lg:left-0 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-border bg-white lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         {sidebarContent()}
       </aside>
 
@@ -255,7 +255,7 @@ export function DashboardShell({
             className="fixed inset-0 bg-foreground/25 backdrop-blur-xs"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-[#e6d2a8] bg-[#f6ecd4] shadow-lg">
+          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-white shadow-lg">
             {sidebarContent(() => setDrawerOpen(false))}
           </aside>
         </div>
