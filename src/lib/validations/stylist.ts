@@ -58,16 +58,21 @@ export const geminiOutfitResponseSchema = z.object({
   outfits: z
     .array(
       z.object({
-        name: z.string().trim().min(2).max(120),
+        name: z.string().trim().min(2).max(200),
         itemIds: z.array(z.string().trim().min(1)).min(1).max(8),
-        occasion: z.string().trim().min(1).max(60),
-        style: z.string().trim().min(1).max(60),
-        explanation: z.string().trim().min(4).max(600),
-        stylingTip: z.string().trim().max(300).default(""),
+        occasion: z.string().trim().min(1).max(100),
+        style: z.string().trim().min(1).max(100),
+        explanation: z.string().trim().min(4).max(1600),
+        stylingTip: z
+          .string()
+          .trim()
+          .max(600)
+          .nullish()
+          .transform((v) => v ?? ""),
       })
     )
     .min(1)
-    .max(5),
+    .max(8),
 });
 
 export type RecommendOutfitsInput = z.infer<typeof recommendOutfitsSchema>;

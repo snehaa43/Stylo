@@ -154,6 +154,7 @@ function logAiTelemetry(entry: {
   status: "ok" | "fallback" | "error";
   tokenUsage?: { promptTokens?: number; outputTokens?: number };
   errorCode?: string;
+  issues?: string[];
 }) {
   if (process.env.NODE_ENV === "test") return;
   console.info(JSON.stringify({ service: "stylo-gemini", ...entry }));
@@ -175,7 +176,7 @@ async function callStructuredJson<T>(options: {
   maxRetries?: number;
 }): Promise<{ ok: true; data: T } | { ok: false; errorCode: string }> {
   const model = getConfiguredGeminiModel();
-  const timeoutMs = options.timeoutMs ?? 12_000;
+  const timeoutMs = options.timeoutMs ?? 25_000;
   const maxRetries = options.maxRetries ?? 1;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -208,6 +209,9 @@ async function callStructuredJson<T>(options: {
         latencyMs: Date.now() - started,
         status: "error",
         errorCode: "SCHEMA_VALIDATION_FAILED",
+        issues: validated.error.issues
+          .slice(0, 4)
+          .map((i) => `${i.path.join(".") || "root"}: ${i.message}`),
       });
     } catch (err) {
       const code = err instanceof Error ? err.message : "UNKNOWN_GEMINI_ERROR";
@@ -359,27 +363,44 @@ export async function reasonOutfitsWithGemini(options: {
 }
 
 const rescueOutputSchema = z.object({
-  summary: z.string().trim().min(4).max(500),
+  summary: z.string().trim().min(4).max(1500),
   wardrobeSuggestions: z
     .array(
       z.object({
-        title: z.string().trim().min(2).max(120),
-        itemIds: z.array(z.string().trim().min(1)).min(1).max(6),
-        explanation: z.string().trim().min(4).max(500),
-        tradeOff: z.string().trim().min(2).max(300),
+        title: z.string().trim().min(2).max(200),
+        itemIds: z.array(z.string().trim().min(1)).max(8).default([]),
+        explanation: z.string().trim().min(4).max(1200),
+        tradeOff: z
+          .string()
+          .trim()
+          .max(600)
+          .nullish()
+          .transform((v) => v || "Uses pieces currently available in your closet."),
       })
     )
-    .max(3),
+    .max(5)
+    .default([]),
   generalSuggestions: z
     .array(
       z.object({
-        title: z.string().trim().min(2).max(120),
-        explanation: z.string().trim().min(4).max(500),
-        tradeOff: z.string().trim().min(2).max(300),
+        title: z.string().trim().min(2).max(200),
+        explanation: z.string().trim().min(4).max(1200),
+        tradeOff: z
+          .string()
+          .trim()
+          .max(600)
+          .nullish()
+          .transform((v) => v || "General styling advice (not from your wardrobe)."),
       })
     )
-    .max(3),
-  followUpPrompt: z.string().trim().max(240),
+    .max(5)
+    .default([]),
+  followUpPrompt: z
+    .string()
+    .trim()
+    .max(400)
+    .nullish()
+    .transform((v) => v ?? ""),
 });
 
 export async function runOutfitRescueWithGemini(options: {
@@ -394,8 +415,10 @@ export async function runOutfitRescueWithGemini(options: {
   const result = await callStructuredJson({
     operation: "outfit_rescue",
     systemInstruction:
-      "You are Stylo's Outfit Rescue assistant. Always separate wardrobeSuggestions (using ONLY itemIds from availableWardrobe) from generalSuggestions (general styling advice not from the user's closet). Return strictly JSON.",
+      "You are Stylo's Outfit Rescue assistant. Always separate wardrobeSuggestions (using ONLY itemIds present in availableWardrobe) from generalSuggestions (general styling advice not from the user's closet). Return strictly JSON with exact top-level keys: summary (string), wardrobeSuggestions (array of { title, itemIds, explanation, tradeOff }), generalSuggestions (array of { title, explanation, tradeOff }), followUpPrompt (string).",
     prompt: JSON.stringify({
+      instruction:
+        'Return strictly JSON matching: { "summary": string, "wardrobeSuggestions": [{ "title": string, "itemIds": string[], "explanation": string, "tradeOff": string }], "generalSuggestions": [{ "title": string, "explanation": string, "tradeOff": string }], "followUpPrompt": string }.',
       question: options.question,
       occasion: options.occasion ?? null,
       followUpContext: options.followUpContext ?? null,
@@ -477,11 +500,29 @@ export async function runOutfitRescueWithGemini(options: {
 }
 
 const outfitCheckOutputSchema = z.object({
-  suitabilitySummary: z.string().trim().min(4).max(500),
-  coordinationNotes: z.array(z.string().trim().min(2).max(240)).min(1).max(5),
-  practicalityNotes: z.array(z.string().trim().min(2).max(240)).min(1).max(5),
-  suggestedAdjustments: z.array(z.string().trim().min(2).max(240)).min(1).max(5),
-  uncertaintyNotes: z.string().trim().min(4).max(300),
+  suitabilitySummary: z.string().trim().min(4).max(1200),
+  coordinationNotes: z
+    .array(z.string().trim().min(2).max(500))
+    .min(1)
+    .max(6),
+  practicalityNotes: z
+    .array(z.string().trim().min(2).max(500))
+    .min(1)
+    .max(6),
+  suggestedAdjustments: z
+    .array(z.string().trim().min(2).max(500))
+    .max(6)
+    .default([]),
+  uncertaintyNotes: z
+    .string()
+    .trim()
+    .max(600)
+    .nullish()
+    .transform(
+      (v) =>
+        v ||
+        "Visual guidance is based only on what is clearly visible in the image and provided context."
+    ),
 });
 
 export async function evaluateOutfitCheckWithGemini(options: {
@@ -529,9 +570,19 @@ export async function evaluateOutfitCheckWithGemini(options: {
 }
 
 const smartBuyNarrativeSchema = z.object({
-  reasoning: z.string().trim().min(4).max(600),
-  pattern: z.string().trim().min(1).max(40).default("solid"),
-  style: z.string().trim().min(1).max(60).default("minimal"),
+  reasoning: z.string().trim().min(4).max(1500),
+  pattern: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((v) => v || "solid"),
+  style: z
+    .string()
+    .trim()
+    .max(80)
+    .nullish()
+    .transform((v) => v || "minimal"),
 });
 
 export async function enrichSmartBuyReportWithGemini(options: {
@@ -573,11 +624,16 @@ export async function enrichSmartBuyReportWithGemini(options: {
 }
 
 const chatReplySchema = z.object({
-  reply: z.string().trim().min(2).max(1200),
-  referencedItemIds: z.array(z.string().trim().min(1)).max(6).default([]),
+  reply: z.string().trim().min(2).max(2400),
+  referencedItemIds: z
+    .array(z.string().trim().min(1))
+    .max(8)
+    .nullish()
+    .transform((v) => v ?? []),
   suggestionKind: z
     .enum(["owned_wardrobe", "general_advice", "mixed"])
-    .default("mixed"),
+    .nullish()
+    .transform((v) => v ?? "mixed"),
 });
 
 export async function generateChatReplyWithGemini(options: {

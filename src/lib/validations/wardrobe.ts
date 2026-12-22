@@ -101,17 +101,127 @@ export const wardrobeItemCreateSchema = z.object({
 
 export const wardrobeItemUpdateSchema = wardrobeItemCreateSchema.partial();
 
+const CATEGORY_SYNONYMS: Record<string, (typeof WARDROBE_CATEGORIES)[number]> = {
+  top: "tops",
+  tops: "tops",
+  shirt: "tops",
+  "t-shirt": "tops",
+  tshirt: "tops",
+  tee: "tops",
+  blouse: "tops",
+  tank: "tops",
+  camisole: "tops",
+  bottom: "bottoms",
+  bottoms: "bottoms",
+  jeans: "bottoms",
+  pants: "bottoms",
+  trousers: "bottoms",
+  chinos: "bottoms",
+  shorts: "bottoms",
+  skirt: "bottoms",
+  dress: "dresses",
+  dresses: "dresses",
+  jumpsuit: "dresses",
+  gown: "dresses",
+  outerwear: "outerwear",
+  jacket: "outerwear",
+  coat: "outerwear",
+  blazer: "outerwear",
+  cardigan: "outerwear",
+  hoodie: "outerwear",
+  sweater: "outerwear",
+  overshirt: "outerwear",
+  footwear: "footwear",
+  shoe: "footwear",
+  shoes: "footwear",
+  sneakers: "footwear",
+  boots: "footwear",
+  heels: "footwear",
+  sandals: "footwear",
+  loafers: "footwear",
+  accessories: "accessories",
+  accessory: "accessories",
+  bag: "accessories",
+  handbag: "accessories",
+  belt: "accessories",
+  necklace: "accessories",
+  jewelry: "accessories",
+  jewellery: "accessories",
+  scarf: "accessories",
+  hat: "accessories",
+  sunglasses: "accessories",
+  kurta: "kurta",
+  kurti: "kurti",
+  saree: "saree",
+  sari: "saree",
+  lehenga: "lehenga",
+  "indo-western": "indo_western",
+  indo_western: "indo_western",
+  "ethnic bottoms": "ethnic_bottoms",
+  ethnic_bottoms: "ethnic_bottoms",
+  palazzo: "ethnic_bottoms",
+};
+
+const OCCASION_SET = new Set<string>(OCCASIONS);
+
 export const clothingAnalysisOutputSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  category: z.enum(WARDROBE_CATEGORIES),
-  subcategory: z.string().trim().max(60).nullable().optional(),
-  color: z.string().trim().min(2).max(40),
-  pattern: z.string().trim().min(1).max(40),
-  style: z.string().trim().min(1).max(60),
-  fit: z.string().trim().min(1).max(40),
-  occasions: z.array(z.enum(OCCASIONS)).max(6),
-  confidence: z.enum(["high", "medium", "low"]),
-  notes: z.string().trim().max(400),
+  name: z.string().trim().min(2).max(160),
+  category: z.preprocess((raw) => {
+    if (typeof raw !== "string") return raw;
+    const normalized = raw.trim().toLowerCase().replaceAll("-", "_");
+    if ((WARDROBE_CATEGORIES as readonly string[]).includes(normalized)) {
+      return normalized;
+    }
+    const lower = raw.trim().toLowerCase();
+    return CATEGORY_SYNONYMS[lower] ?? CATEGORY_SYNONYMS[normalized] ?? lower;
+  }, z.enum(WARDROBE_CATEGORIES)),
+  subcategory: z.string().trim().max(80).nullable().optional(),
+  color: z.string().trim().min(2).max(60),
+  pattern: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((v) => v || "solid"),
+  style: z
+    .string()
+    .trim()
+    .max(80)
+    .nullish()
+    .transform((v) => v || "minimal"),
+  fit: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((v) => v || "regular"),
+  occasions: z.preprocess((raw) => {
+    if (!Array.isArray(raw)) return ["casual"];
+    const valid = raw
+      .map((item) =>
+        typeof item === "string"
+          ? item.trim().toLowerCase().replace(/\s+/g, "_")
+          : ""
+      )
+      .filter((item) => OCCASION_SET.has(item))
+      .slice(0, 6);
+    return valid.length > 0 ? valid : ["casual"];
+  }, z.array(z.enum(OCCASIONS)).max(6)),
+  confidence: z.preprocess((raw) => {
+    if (typeof raw === "string") {
+      const lower = raw.trim().toLowerCase();
+      if (lower === "high" || lower === "medium" || lower === "low") {
+        return lower;
+      }
+    }
+    return "medium";
+  }, z.enum(["high", "medium", "low"])),
+  notes: z
+    .string()
+    .trim()
+    .max(800)
+    .nullish()
+    .transform((v) => v ?? ""),
 });
 
 export type WardrobeItemCreateInput = z.infer<typeof wardrobeItemCreateSchema>;
