@@ -76,15 +76,15 @@ export function StyleDnaInsightsReport({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="divide-y divide-[#eadcc4] border border-[#e6d5b8] bg-[#fffdf9]"
+      className="divide-y divide-border border border-border bg-white"
     >
       {/* 1. Primary Aesthetic, Fashion Personality & Secondary Influences */}
-      <div className="bg-[linear-gradient(180deg,#fcf5e6_0%,#fffdf9_58%)] p-6 sm:p-8">
+      <div className="bg-white p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eadcc4] pb-4">
           <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8a6d56]">
             Personalised Style DNA Profile
           </p>
-          <span className="border border-[#e2cea9] bg-[#f6ecd4]/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#5c3a21]">
+          <span className="border border-border bg-white px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#5c3a21]">
             {analysis.source === "gemini"
               ? "Analysed by Stylo AI"
               : "Structured Style Analysis"}
@@ -104,28 +104,28 @@ export function StyleDnaInsightsReport({
             </p>
           </div>
 
-          <div className="flex flex-col justify-between border border-[#e6d5b8] bg-[#f8f0df]/75 p-5 lg:col-span-5">
+          <div className="flex flex-col justify-between border border-[#3a2011] bg-[linear-gradient(160deg,#56331c_0%,#3b2112_100%)] p-5 text-[#fffaf2] lg:col-span-5">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#e5cfa9]">
                 Fashion Personality
               </p>
-              <p className="mt-1.5 font-editorial text-xl text-[#3d2314]">
+              <p className="mt-1.5 font-editorial text-xl text-[#fffaf2]">
                 {analysis.fashionPersonality.archetype}
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-[#624836]">
+              <p className="mt-2 text-xs leading-relaxed text-[#f2e4ce]">
                 {analysis.fashionPersonality.summary}
               </p>
             </div>
 
-            <div className="mt-4 border-t border-[#e5d2b3] pt-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6d56]">
+            <div className="mt-4 border-t border-[#755138] pt-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e5cfa9]">
                 Secondary Influences
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {analysis.secondaryInfluences.map((inf) => (
                   <span
                     key={inf}
-                    className="border border-[#dec9a4] bg-[#fffbf2] px-2.5 py-1 text-[11px] font-medium text-[#4a2b17]"
+                    className="border border-[#825b40] bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[#fff8ec]"
                   >
                     {inf}
                   </span>
@@ -142,7 +142,7 @@ export function StyleDnaInsightsReport({
 
       {/* 2. Preferred Colour Palette & Clothing Silhouettes */}
       <div className="grid divide-y divide-[#eadcc4] md:grid-cols-2 md:divide-x md:divide-y-0">
-        <div className="bg-[#fdf8ee]/70 p-6 sm:p-8">
+        <div className="bg-white p-6 sm:p-8">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
             Preferred Colour Palette
           </p>
@@ -169,7 +169,7 @@ export function StyleDnaInsightsReport({
           </p>
         </div>
 
-        <div className="bg-[#fffdf9] p-6 sm:p-8">
+        <div className="bg-white p-6 sm:p-8">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
             Preferred Clothing Silhouettes
           </p>
@@ -180,7 +180,7 @@ export function StyleDnaInsightsReport({
             {analysis.preferredSilhouettes.shapes.map((shape) => (
               <span
                 key={shape}
-                className="border border-[#e2cea9] bg-[#f8f0df]/75 px-2.5 py-1 text-xs font-medium text-[#3d2314]"
+                className="border border-border bg-white px-2.5 py-1 text-xs font-medium text-[#3d2314]"
               >
                 {shape}
               </span>
@@ -193,7 +193,7 @@ export function StyleDnaInsightsReport({
       </div>
 
       {/* 3. Styling Strengths & Preferences */}
-      <div className="bg-[#fffdf9] p-6 sm:p-8">
+      <div className="bg-white p-6 sm:p-8">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
           Styling Strengths &amp; Preferences
         </p>
@@ -201,7 +201,7 @@ export function StyleDnaInsightsReport({
           {analysis.stylingStrengths.map((strength, idx) => (
             <li
               key={strength}
-              className="flex items-start gap-3 border border-[#eadcc4] bg-[#fbf4e6]/75 p-3.5 text-xs leading-relaxed text-[#3d2314] sm:text-sm"
+              className="flex items-start gap-3 border border-border bg-white p-3.5 text-xs leading-relaxed text-[#3d2314] sm:text-sm"
             >
               <span className="font-mono text-[11px] font-semibold text-[#8a5a36]">
                 0{idx + 1}
@@ -213,7 +213,7 @@ export function StyleDnaInsightsReport({
       </div>
 
       {/* 4. Personalised Outfit Recommendations */}
-      <div className="bg-[#fdf8ee]/55 p-6 sm:p-8">
+      <div className="bg-white p-6 sm:p-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
@@ -235,7 +235,7 @@ export function StyleDnaInsightsReport({
               className="flex flex-col justify-between border border-[#e6d5b8] bg-white p-4"
             >
               <div>
-                <span className="inline-block border border-[#e2cea9] bg-[#f6ecd4]/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c3a21]">
+                <span className="inline-block border border-border bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c3a21]">
                   {rec.occasion}
                 </span>
                 <h4 className="mt-3 font-editorial text-lg leading-snug text-[#4a2b17]">
@@ -251,7 +251,7 @@ export function StyleDnaInsightsReport({
       </div>
 
       {/* 5. Card Footer Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f6ecd4]/65 px-6 py-5 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-6 py-5 sm:px-8">
         {onEditAnswers ? (
           <Button
             type="button"
