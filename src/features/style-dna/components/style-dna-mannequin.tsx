@@ -162,10 +162,10 @@ export function StyleDnaMannequin({
   return (
     <section
       aria-label="Style DNA Atelier Mannequin"
-      className="relative flex min-h-[calc(100vh-7rem)] flex-col justify-between border border-[#e6d5b8] bg-[linear-gradient(180deg,#fffdf9_0%,#fdf9f0_100%)] px-5 py-6 sm:px-8 sm:py-7"
+      className="relative flex flex-col justify-between border border-border bg-white px-5 py-4 sm:px-7 sm:py-5 lg:h-[calc(100vh-8rem)] lg:min-h-[500px] lg:max-h-[760px]"
     >
       {/* Clean Top Editorial Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#eadcc4] pb-4">
+      <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[#eadcc4] pb-3">
         <div>
           <h1 className="font-editorial text-2xl leading-tight text-[#2b1a10] sm:text-3xl">
             Your Style DNA
@@ -184,9 +184,9 @@ export function StyleDnaMannequin({
       </div>
 
       {/* Center Full-Height Mannequin Stage with Highlighted Preference Callouts */}
-      <div className="relative my-auto grid flex-1 items-center gap-6 py-5 lg:grid-cols-12">
+      <div className="relative grid min-h-0 flex-1 items-center gap-5 py-3 lg:grid-cols-12">
         {/* Left Highlighted Preference Callouts */}
-        <div className="order-2 space-y-3 lg:order-1 lg:col-span-4 lg:space-y-9">
+        <div className="order-2 space-y-2.5 lg:order-1 lg:col-span-4 lg:space-y-5">
           {leftCallouts.map((item) => {
             const highlighted = activeZone === item.zone;
             return (
@@ -197,7 +197,7 @@ export function StyleDnaMannequin({
                 className={cn(
                   "group relative flex items-center justify-between border px-4 py-3 transition-all duration-200 lg:justify-end lg:border-0 lg:bg-transparent lg:px-0 lg:py-1 lg:text-right",
                   highlighted
-                    ? "border-[#3b2112] bg-[#faf4e8] lg:bg-transparent"
+                    ? "border-[#3b2112] bg-white lg:bg-transparent"
                     : "border-[#eadcc4] bg-white"
                 )}
               >
@@ -234,7 +234,7 @@ export function StyleDnaMannequin({
                       "h-2 w-2 rounded-full border transition-colors duration-200",
                       highlighted
                         ? "border-[#6b3d1e] bg-[#6b3d1e]"
-                        : "border-[#3b2112] bg-[#fffdf9]"
+                        : "border-[#3b2112] bg-white"
                     )}
                   />
                 </span>
@@ -244,12 +244,12 @@ export function StyleDnaMannequin({
         </div>
 
         {/* Center Full-Height Studio Mannequin Photograph */}
-        <div className="order-1 flex items-center justify-center lg:order-2 lg:col-span-4">
+        <div className="order-1 flex h-full min-h-0 items-center justify-center lg:order-2 lg:col-span-4">
           <motion.div
             initial={reduced ? undefined : { opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="relative h-[460px] w-full max-w-[330px] overflow-hidden border border-[#e6d5b8] bg-[#ebe2d5] shadow-[0_20px_44px_-28px_rgba(59,33,18,0.45)] sm:h-[560px] sm:max-w-[380px] lg:h-[calc(100vh-15.5rem)] lg:min-h-[480px] lg:max-h-[680px]"
+            className="relative aspect-[2/3] h-[340px] max-h-full max-w-full overflow-hidden border border-border bg-white shadow-[0_20px_44px_-28px_rgba(59,33,18,0.2)] sm:h-[400px] lg:h-full lg:max-h-[500px]"
           >
             <Image
               src="/images/style-dna-mannequin.jpg"
@@ -289,7 +289,7 @@ export function StyleDnaMannequin({
         </div>
 
         {/* Right Highlighted Preference Callouts */}
-        <div className="order-3 space-y-3 lg:col-span-4 lg:space-y-9">
+        <div className="order-3 space-y-2.5 lg:col-span-4 lg:space-y-5">
           {rightCallouts.map((item) => {
             const highlighted = activeZone === item.zone;
             return (
@@ -300,7 +300,7 @@ export function StyleDnaMannequin({
                 className={cn(
                   "group relative flex items-center justify-between border px-4 py-3 transition-all duration-200 lg:justify-start lg:border-0 lg:bg-transparent lg:px-0 lg:py-1",
                   highlighted
-                    ? "border-[#3b2112] bg-[#faf4e8] lg:bg-transparent"
+                    ? "border-[#3b2112] bg-white lg:bg-transparent"
                     : "border-[#eadcc4] bg-white"
                 )}
               >
@@ -314,7 +314,7 @@ export function StyleDnaMannequin({
                       "h-2 w-2 rounded-full border transition-colors duration-200",
                       highlighted
                         ? "border-[#6b3d1e] bg-[#6b3d1e]"
-                        : "border-[#3b2112] bg-[#fffdf9]"
+                        : "border-[#3b2112] bg-white"
                     )}
                   />
                   <span
@@ -359,7 +359,7 @@ export function StyleDnaMannequin({
       </div>
 
       {/* Bottom Scroll Prompt into the Unified Style DNA Card */}
-      <div className="flex flex-col items-center border-t border-[#eadcc4] pt-4 text-center">
+      <div className="flex shrink-0 flex-col items-center border-t border-[#eadcc4] pt-3 text-center">
         <button
           type="button"
           onClick={onScrollToDetails}
