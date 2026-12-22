@@ -213,15 +213,15 @@ export function StyleDnaMannequin({
   return (
     <section
       aria-label="Style DNA Atelier Mannequin"
-      className="relative flex min-h-[calc(100vh-7rem)] flex-col justify-between border border-[#e5e2dc] bg-white px-5 py-6 sm:px-8 sm:py-8"
+      className="relative flex min-h-[calc(100vh-7rem)] flex-col justify-between border border-[#e6d5b8] bg-[linear-gradient(180deg,#fffdf9_0%,#fdf9f0_100%)] px-5 py-6 sm:px-8 sm:py-8"
     >
       {/* Clean Top Editorial Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#eceae6] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#eadcc4] pb-4">
         <div>
-          <h1 className="font-editorial text-2xl leading-tight text-[#171615] sm:text-3xl">
+          <h1 className="font-editorial text-2xl leading-tight text-[#2b1a10] sm:text-3xl">
             Your Style DNA
           </h1>
-          <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#b44a1c]">
+          <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6b3d1e]">
             {analysis.primaryAesthetic.title}
           </p>
         </div>
@@ -253,19 +253,19 @@ export function StyleDnaMannequin({
                 )}
               >
                 <div className="space-y-0.5 lg:pr-5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a837b]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
                     {item.eyebrow}
                   </p>
                   <p
                     className={cn(
-                      "inline-block bg-[#171615] px-2.5 py-0.5 font-editorial text-base text-white transition-transform duration-200 sm:text-lg",
-                      highlighted && "scale-[1.03] bg-[#b44a1c]"
+                      "inline-block bg-[#3b2112] px-2.5 py-0.5 font-editorial text-base text-[#fffaf2] transition-transform duration-200 sm:text-lg",
+                      highlighted && "scale-[1.03] bg-[#6b3d1e]"
                     )}
                   >
                     {item.value}
                   </p>
                   {item.sub ? (
-                    <p className="text-[11px] text-[#6b655e]">{item.sub}</p>
+                    <p className="text-[11px] text-[#735742]">{item.sub}</p>
                   ) : null}
                 </div>
 
@@ -277,15 +277,15 @@ export function StyleDnaMannequin({
                   <span
                     className={cn(
                       "h-px w-10 transition-colors duration-200 xl:w-14",
-                      highlighted ? "bg-[#b44a1c]" : "bg-[#cfc9c0]"
+                      highlighted ? "bg-[#6b3d1e]" : "bg-[#d8c4a6]"
                     )}
                   />
                   <span
                     className={cn(
                       "h-2 w-2 rounded-full border transition-colors duration-200",
                       highlighted
-                        ? "border-[#b44a1c] bg-[#b44a1c]"
-                        : "border-[#171615] bg-white"
+                        ? "border-[#6b3d1e] bg-[#6b3d1e]"
+                        : "border-[#3b2112] bg-[#fffdf9]"
                     )}
                   />
                 </span>
@@ -673,9 +673,9 @@ export function StyleDnaMannequin({
                             : 342
                   }
                   r="9"
-                  fill="#b44a1c"
+                  fill="#6b3d1e"
                   fillOpacity="0.22"
-                  stroke="#b44a1c"
+                  stroke="#6b3d1e"
                   strokeWidth="1.6"
                 />
               ) : null}
@@ -708,26 +708,26 @@ export function StyleDnaMannequin({
                     className={cn(
                       "h-2 w-2 rounded-full border transition-colors duration-200",
                       highlighted
-                        ? "border-[#b44a1c] bg-[#b44a1c]"
-                        : "border-[#171615] bg-white"
+                        ? "border-[#6b3d1e] bg-[#6b3d1e]"
+                        : "border-[#3b2112] bg-[#fffdf9]"
                     )}
                   />
                   <span
                     className={cn(
                       "h-px w-10 transition-colors duration-200 xl:w-14",
-                      highlighted ? "bg-[#b44a1c]" : "bg-[#cfc9c0]"
+                      highlighted ? "bg-[#6b3d1e]" : "bg-[#d8c4a6]"
                     )}
                   />
                 </span>
 
                 <div className="space-y-0.5 lg:pl-5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a837b]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6d56]">
                     {item.eyebrow}
                   </p>
                   <p
                     className={cn(
-                      "inline-block bg-[#171615] px-2.5 py-0.5 font-editorial text-base text-white transition-transform duration-200 sm:text-lg",
-                      highlighted && "scale-[1.03] bg-[#b44a1c]"
+                      "inline-block bg-[#3b2112] px-2.5 py-0.5 font-editorial text-base text-[#fffaf2] transition-transform duration-200 sm:text-lg",
+                      highlighted && "scale-[1.03] bg-[#6b3d1e]"
                     )}
                   >
                     {item.value}
@@ -744,7 +744,7 @@ export function StyleDnaMannequin({
                       ))}
                     </div>
                   ) : item.sub ? (
-                    <p className="text-[11px] text-[#6b655e]">{item.sub}</p>
+                    <p className="text-[11px] text-[#735742]">{item.sub}</p>
                   ) : null}
                 </div>
               </div>
