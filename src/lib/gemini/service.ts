@@ -21,9 +21,13 @@ import {
   type OutfitCheckResult,
   type OutfitRescueResult,
   type SmartBuyReport,
+  type SmartBuyWebSearchItem,
+  type SmartBuyWebSearchResult,
+  type SmartBuyWebSource,
   type StyleDnaAiAnalysis,
   type StyleDnaQuestionnairePayload,
   type StyleProfile,
+  type WardrobeCategory,
   type WardrobeItem,
 } from "@/types/domain";
 
@@ -46,11 +50,13 @@ export interface GeminiCallRequest {
   prompt: string;
   image?: { mimeType: string; base64Data: string };
   timeoutMs: number;
+  useGoogleSearch?: boolean;
 }
 
 export interface GeminiCallResponse {
   text: string;
   tokenUsage?: { promptTokens?: number; outputTokens?: number };
+  webSources?: SmartBuyWebSource[];
 }
 
 export type GeminiTransport = (
@@ -87,11 +93,17 @@ async function defaultGeminiTransport(
   const generatePromise = ai.models.generateContent({
     model: req.model,
     contents,
-    config: {
-      systemInstruction: req.systemInstruction,
-      responseMimeType: "application/json",
-      temperature: 0.4,
-    },
+    config: req.useGoogleSearch
+      ? {
+          systemInstruction: req.systemInstruction,
+          tools: [{ googleSearch: {} }],
+          temperature: 0.4,
+        }
+      : {
+          systemInstruction: req.systemInstruction,
+          responseMimeType: "application/json",
+          temperature: 0.4,
+        },
   });
 
   const timeoutPromise = new Promise<never>((_, reject) => {
@@ -99,12 +111,32 @@ async function defaultGeminiTransport(
   });
 
   const response = await Promise.race([generatePromise, timeoutPromise]);
+
+  const rawChunks =
+    response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+  const webSources: SmartBuyWebSource[] = [];
+  const seenUrls = new Set<string>();
+  for (const chunk of rawChunks) {
+    const uri = chunk.web?.uri?.trim();
+    if (!uri || (!uri.startsWith("https://") && !uri.startsWith("http://"))) {
+      continue;
+    }
+    if (seenUrls.has(uri)) continue;
+    seenUrls.add(uri);
+    const title =
+      chunk.web?.title?.trim() ||
+      chunk.web?.domain?.trim() ||
+      new URL(uri).hostname.replace(/^www\./, "");
+    webSources.push({ title, url: uri });
+  }
+
   return {
     text: response.text ?? "",
     tokenUsage: {
       promptTokens: response.usageMetadata?.promptTokenCount,
       outputTokens: response.usageMetadata?.candidatesTokenCount,
     },
+    webSources: webSources.length > 0 ? webSources : undefined,
   };
 }
 
@@ -163,7 +195,13 @@ function logAiTelemetry(entry: {
 function extractJsonText(raw: string): string {
   const trimmed = raw.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  return fenced ? fenced[1]!.trim() : trimmed;
+  if (fenced?.[1]) return fenced[1].trim();
+  const firstBrace = trimmed.indexOf("{");
+  const lastBrace = trimmed.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1).trim();
+  }
+  return trimmed;
 }
 
 async function callStructuredJson<T>(options: {
@@ -174,7 +212,11 @@ async function callStructuredJson<T>(options: {
   image?: { mimeType: string; base64Data: string };
   timeoutMs?: number;
   maxRetries?: number;
-}): Promise<{ ok: true; data: T } | { ok: false; errorCode: string }> {
+  useGoogleSearch?: boolean;
+}): Promise<
+  | { ok: true; data: T; webSources?: SmartBuyWebSource[] }
+  | { ok: false; errorCode: string }
+> {
   const model = getConfiguredGeminiModel();
   const timeoutMs = options.timeoutMs ?? 25_000;
   const maxRetries = options.maxRetries ?? 1;
@@ -188,6 +230,7 @@ async function callStructuredJson<T>(options: {
         prompt: options.prompt,
         image: options.image,
         timeoutMs,
+        useGoogleSearch: options.useGoogleSearch,
       });
 
       const parsedJson: unknown = JSON.parse(extractJsonText(res.text));
@@ -200,7 +243,11 @@ async function callStructuredJson<T>(options: {
           status: "ok",
           tokenUsage: res.tokenUsage,
         });
-        return { ok: true, data: validated.data };
+        return {
+          ok: true,
+          data: validated.data,
+          webSources: res.webSources,
+        };
       }
 
       logAiTelemetry({
@@ -847,4 +894,371 @@ export async function analyzeStyleDnaQuestionnaireWithGemini(
   }
 
   return buildDeterministicStyleDnaAnalysis(payload);
+}
+
+function normalizeWardrobeCategory(
+  raw: unknown,
+  fallback: WardrobeCategory = "tops"
+): WardrobeCategory {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if ((WARDROBE_CATEGORIES as readonly string[]).includes(cleaned)) {
+    return cleaned as WardrobeCategory;
+  }
+  if (cleaned.includes("shirt") || cleaned.includes("blouse") || cleaned.includes("top")) {
+    return "tops";
+  }
+  if (cleaned.includes("trouser") || cleaned.includes("pant") || cleaned.includes("jean") || cleaned.includes("skirt")) {
+    return "bottoms";
+  }
+  if (cleaned.includes("jacket") || cleaned.includes("blazer") || cleaned.includes("coat") || cleaned.includes("cardigan")) {
+    return "outerwear";
+  }
+  if (cleaned.includes("shoe") || cleaned.includes("sneaker") || cleaned.includes("loafer") || cleaned.includes("heel") || cleaned.includes("sandal")) {
+    return "footwear";
+  }
+  if (cleaned.includes("dress")) return "dresses";
+  if (cleaned.includes("kurti")) return "kurti";
+  if (cleaned.includes("kurta")) return "kurta";
+  if (cleaned.includes("saree") || cleaned.includes("sari")) return "saree";
+  if (cleaned.includes("lehenga")) return "lehenga";
+  if (cleaned.includes("indo")) return "indo_western";
+  if (cleaned.includes("bag") || cleaned.includes("watch") || cleaned.includes("belt") || cleaned.includes("jewel") || cleaned.includes("scarf") || cleaned.includes("dupatta")) {
+    return "accessories";
+  }
+  return fallback;
+}
+
+const webSearchClothingItemSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  category: z.unknown(),
+  color: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((v) => v || "neutral"),
+  style: z
+    .string()
+    .trim()
+    .max(80)
+    .nullish()
+    .transform((v) => v || "minimal"),
+  whyItMatches: z.string().trim().min(4).max(500),
+  pairsWithOwnedItemIds: z
+    .array(z.string().trim())
+    .max(6)
+    .nullish()
+    .transform((v) => v ?? []),
+  searchQuery: z
+    .string()
+    .trim()
+    .max(160)
+    .nullish()
+    .transform((v) => v || ""),
+});
+
+const webSearchClothingResponseSchema = z.object({
+  summary: z.string().trim().min(4).max(800),
+  items: z.array(webSearchClothingItemSchema).min(1).max(6),
+});
+
+function buildGoogleShoppingUrl(query: string): string {
+  return `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(query)}`;
+}
+
+function buildDeterministicWebSearchFallback(options: {
+  occasion: string;
+  query?: string;
+  category?: WardrobeCategory;
+  availableItems: WardrobeItem[];
+}): SmartBuyWebSearchResult {
+  const occasionLabel = options.occasion.trim();
+  const lower = occasionLabel.toLowerCase();
+  const ownedNames = options.availableItems.slice(0, 2).map((i) => i.name);
+
+  const templates: Array<{
+    title: string;
+    category: WardrobeCategory;
+    color: string;
+    style: string;
+    whyItMatches: string;
+  }> = lower.includes("festive") || lower.includes("wedding") || lower.includes("traditional")
+    ? [
+        {
+          title: "Embroidered Ivory Silk-Blend Kurta",
+          category: "kurta",
+          color: "ivory",
+          style: "festive",
+          whyItMatches: `Refined festive piece suited for ${occasionLabel} that elevates neutral bottoms and footwear.`,
+        },
+        {
+          title: "Handwoven Chanderi Stole or Dupatta",
+          category: "accessories",
+          color: "champagne gold",
+          style: "indo_western",
+          whyItMatches: `Adds instant festive polish for ${occasionLabel} without duplicating core garments.`,
+        },
+        {
+          title: "Soft Metallic Kolhapuri or Jutti Flats",
+          category: "footwear",
+          color: "warm bronze",
+          style: "festive",
+          whyItMatches: `Comfortable occasion footwear that pairs effortlessly with both ethnic and Indo-western looks.`,
+        },
+        {
+          title: "Tailored Bandhgala or Structured Ethnic Jacket",
+          category: "outerwear",
+          color: "espresso brown",
+          style: "indo_western",
+          whyItMatches: `Versatile layering piece that dresses up simple silhouettes for ${occasionLabel}.`,
+        },
+      ]
+    : lower.includes("office") || lower.includes("work") || lower.includes("interview") || lower.includes("formal")
+      ? [
+          {
+            title: "Relaxed-Tailored Warm Taupe Linen Blazer",
+            category: "outerwear",
+            color: "taupe",
+            style: "smart_casual",
+            whyItMatches: `Polished outer layer for ${occasionLabel} that works over shirts, tops, and kurtis.`,
+          },
+          {
+            title: "High-Waisted Straight Tailored Trousers",
+            category: "bottoms",
+            color: "charcoal",
+            style: "minimal",
+            whyItMatches: `Clean, structured foundation for ${occasionLabel} with high repeat versatility.`,
+          },
+          {
+            title: "Crisp Poplin Button-Down Shirt",
+            category: "tops",
+            color: "off-white",
+            style: "old_money",
+            whyItMatches: `Timeless staple that creates an effortless, put-together silhouette for ${occasionLabel}.`,
+          },
+          {
+            title: "Minimal Leather Penny Loafers",
+            category: "footwear",
+            color: "espresso brown",
+            style: "minimal",
+            whyItMatches: `Refined all-day footwear designed for ${occasionLabel} and commutes.`,
+          },
+        ]
+      : [
+          {
+            title: "Lightweight Cotton-Linen Overshirt",
+            category: "outerwear",
+            color: "warm sand",
+            style: "minimal",
+            whyItMatches: `Easy layering piece suited for ${occasionLabel} that pairs with casual and smart-casual basics.`,
+          },
+          {
+            title: "Straight-Fit Relaxed Wide Trousers",
+            category: "bottoms",
+            color: "olive brown",
+            style: "casual",
+            whyItMatches: `Comfortable, balanced silhouette for ${occasionLabel} that complements neutral tops.`,
+          },
+          {
+            title: "Clean Minimal Everyday Leather Sneakers",
+            category: "footwear",
+            color: "cream",
+            style: "minimal",
+            whyItMatches: `Versatile footwear option for ${occasionLabel} that works across multiple outfits.`,
+          },
+          {
+            title: "Structured Everyday Crossbody Tote",
+            category: "accessories",
+            color: "chestnut brown",
+            style: "minimal",
+            whyItMatches: `Functional finishing touch for ${occasionLabel} that ties neutral outfits together.`,
+          },
+        ];
+
+  const filtered = options.category
+    ? templates.filter((t) => t.category === options.category)
+    : templates;
+
+  const chosen =
+    filtered.length > 0
+      ? filtered
+      : [
+          {
+            title: `${options.query?.trim() || "Versatile"} ${options.category ? options.category.replaceAll("_", " ") : "clothing piece"} for ${occasionLabel}`,
+            category: options.category ?? "tops",
+            color: "warm neutral",
+            style: "minimal",
+            whyItMatches: `Selected specifically to match ${occasionLabel} while pairing smoothly with existing staples.`,
+          },
+          ...templates.slice(0, 3),
+        ];
+
+  const items: SmartBuyWebSearchItem[] = chosen.map((item, idx) => {
+    const queryText = [options.query?.trim(), item.title, occasionLabel]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    return {
+      id: `web-fallback-${idx + 1}`,
+      title: item.title,
+      category: item.category,
+      color: item.color,
+      style: item.style,
+      whyItMatches: item.whyItMatches,
+      pairsWithOwned: ownedNames,
+      searchQuery: queryText,
+      shopUrl: buildGoogleShoppingUrl(queryText),
+    };
+  });
+
+  return {
+    occasion: occasionLabel,
+    query: options.query?.trim() || null,
+    summary: `Curated occasion-matched clothing ideas for ${occasionLabel} with direct web shopping searches (live AI web grounding is temporarily unavailable).`,
+    items,
+    webSources: [],
+    usedWebSearch: false,
+    isFallback: true,
+  };
+}
+
+export async function searchMatchingClothingOnWebWithGemini(options: {
+  occasion: string;
+  query?: string;
+  category?: WardrobeCategory;
+  availableItems: WardrobeItem[];
+  styleProfile: StyleProfile | null;
+}): Promise<SmartBuyWebSearchResult> {
+  const byId = new Map(options.availableItems.map((i) => [i.id, i]));
+  const occasionLabel = options.occasion.trim();
+  const queryHint = options.query?.trim() || "";
+
+  const styleDnaContext = options.styleProfile
+    ? {
+        preferredStyles: options.styleProfile.preferredStyles,
+        preferredColors: options.styleProfile.preferredColors,
+        preferredFits: options.styleProfile.preferredFits,
+        dislikedStyles: options.styleProfile.dislikedStyles,
+        primaryAesthetic:
+          options.styleProfile.questionnaireAnalysis?.primaryAesthetic.title ??
+          null,
+        paletteName:
+          options.styleProfile.questionnaireAnalysis?.preferredColourPalette
+            .paletteName ?? null,
+        fitFocus:
+          options.styleProfile.questionnaireAnalysis?.preferredSilhouettes
+            .fitFocus ?? null,
+      }
+    : null;
+
+  const systemInstruction =
+    'You are Stylo\'s Smart Buy Web Discovery stylist. Use live web search to find 4 to 6 real, current matching clothing pieces suited for the requested occasion that complement the user\'s existing wardrobe and Style DNA without duplicating what they already own. STRICT RULES: (1) Never invent prices. (2) Only put IDs in pairsWithOwnedItemIds that literally exist in availableWardrobe. (3) Return strictly valid JSON inside a ```json``` block with exact keys: {"summary": string, "items": [{"title": string, "category": string, "color": string, "style": string, "whyItMatches": string, "pairsWithOwnedItemIds": string[], "searchQuery": string}]}.';
+
+  const prompt = JSON.stringify({
+    occasion: occasionLabel,
+    optionalSearchHint: queryHint || null,
+    preferredCategory: options.category ?? "any",
+    styleDNA: styleDnaContext,
+    availableWardrobe: options.availableItems.map((i) => ({
+      id: i.id,
+      name: i.name,
+      category: i.category,
+      color: i.color,
+      style: i.style,
+      fit: i.fit,
+      occasions: i.occasions,
+    })),
+    allowedCategories: WARDROBE_CATEGORIES,
+  });
+
+  // First try Gemini with live Google Search grounding enabled
+  let result = await callStructuredJson({
+    operation: "smart_buy_web_search",
+    systemInstruction,
+    prompt,
+    schema: webSearchClothingResponseSchema,
+    useGoogleSearch: true,
+    maxRetries: 0,
+    timeoutMs: 28_000,
+  });
+
+  let usedWebSearch = result.ok;
+
+  // If grounded search fails (e.g., model does not support search tool), retry standard Gemini
+  if (!result.ok && result.errorCode !== "GEMINI_API_KEY_MISSING") {
+    usedWebSearch = false;
+    result = await callStructuredJson({
+      operation: "smart_buy_web_search_standard",
+      systemInstruction: systemInstruction.replace(
+        "Use live web search to find",
+        "Recommend"
+      ),
+      prompt,
+      schema: webSearchClothingResponseSchema,
+      useGoogleSearch: false,
+      maxRetries: 1,
+      timeoutMs: 25_000,
+    });
+  }
+
+  if (result.ok) {
+    const webSources = result.webSources ?? [];
+
+    const items: SmartBuyWebSearchItem[] = result.data.items.map((item, idx) => {
+      const normalizedCategory = normalizeWardrobeCategory(
+        item.category,
+        options.category ?? "tops"
+      );
+      const pairsWithOwned = Array.from(
+        new Set(
+          item.pairsWithOwnedItemIds
+            .map((id) => byId.get(id)?.name)
+            .filter((name): name is string => Boolean(name))
+        )
+      );
+      const searchQuery =
+        item.searchQuery || `${item.color} ${item.title} ${occasionLabel}`.trim();
+
+      // Match a verified grounded web source if available
+      const titleTokens = item.title
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      const matchedSource =
+        webSources.find((src) =>
+          titleTokens.some((tok) => src.title.toLowerCase().includes(tok))
+        ) ?? webSources[idx];
+
+      return {
+        id: `web-item-${idx + 1}`,
+        title: item.title,
+        category: normalizedCategory,
+        color: item.color,
+        style: item.style,
+        whyItMatches: item.whyItMatches,
+        pairsWithOwned,
+        searchQuery,
+        shopUrl: buildGoogleShoppingUrl(searchQuery),
+        sourceUrl: matchedSource?.url,
+        sourceTitle: matchedSource?.title,
+      };
+    });
+
+    return {
+      occasion: occasionLabel,
+      query: queryHint || null,
+      summary: result.data.summary,
+      items,
+      webSources,
+      usedWebSearch,
+    };
+  }
+
+  return buildDeterministicWebSearchFallback({
+    occasion: occasionLabel,
+    query: queryHint || undefined,
+    category: options.category,
+    availableItems: options.availableItems,
+  });
 }

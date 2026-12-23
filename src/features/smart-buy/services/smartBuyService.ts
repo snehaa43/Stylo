@@ -1,11 +1,15 @@
 import { apiFetch } from "@/lib/api/http-client";
 import { isMockModeEnabled } from "@/lib/config/flags";
 import { getMockStore } from "@/lib/mocks/store";
-import type { SmartBuyAnalyzeInput } from "@/lib/validations/smart-buy";
+import type {
+  SmartBuyAnalyzeInput,
+  SmartBuyWebSearchInput,
+} from "@/lib/validations/smart-buy";
 import type {
   ShoppingDecision,
   ShoppingItem,
   SmartBuyReport,
+  SmartBuyWebSearchResult,
 } from "@/types/domain";
 
 export interface SmartBuyService {
@@ -14,6 +18,7 @@ export interface SmartBuyService {
     input: SmartBuyAnalyzeInput,
     file?: File | null
   ): Promise<ShoppingItem>;
+  searchWeb(input: SmartBuyWebSearchInput): Promise<SmartBuyWebSearchResult>;
   updateDecision(id: string, status: ShoppingDecision): Promise<ShoppingItem>;
   deleteShoppingItem(id: string): Promise<void>;
 }
@@ -36,7 +41,9 @@ const mockSmartBuyService: SmartBuyService = {
         (w) =>
           w.category === category &&
           (w.color.toLowerCase() === color ||
-            w.name.toLowerCase().includes(input.productName.toLowerCase().split(" ")[0] ?? ""))
+            w.name
+              .toLowerCase()
+              .includes(input.productName.toLowerCase().split(" ")[0] ?? ""))
       )
       .slice(0, 3)
       .map((w) => ({
@@ -107,6 +114,65 @@ const mockSmartBuyService: SmartBuyService = {
     return created;
   },
 
+  async searchWeb(input) {
+    const store = getMockStore();
+    const owned = store.wardrobe
+      .filter((w) => w.status === "available")
+      .slice(0, 2)
+      .map((w) => w.name);
+    const occasion = input.occasion.trim();
+    const hint = input.query?.trim() || "";
+    const makeUrl = (q: string) =>
+      `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(q)}`;
+
+    const suggestions = [
+      {
+        id: "mock-web-1",
+        title: hint
+          ? `${hint} in Warm Taupe`
+          : "Tailored Linen Blend Overshirt",
+        category: input.category ?? ("outerwear" as const),
+        color: "warm taupe",
+        style: "minimal",
+        whyItMatches: `Pairs cleanly with your existing staples for ${occasion} while adding subtle structure.`,
+        pairsWithOwned: owned,
+        searchQuery: `${hint || "tailored linen overshirt"} warm taupe ${occasion}`,
+      },
+      {
+        id: "mock-web-2",
+        title: "Relaxed Straight-Leg Tailored Trousers",
+        category: input.category ?? ("bottoms" as const),
+        color: "espresso brown",
+        style: "smart_casual",
+        whyItMatches: `Creates an effortless ${occasion} silhouette that complements neutral tops in your closet.`,
+        pairsWithOwned: owned,
+        searchQuery: `relaxed straight leg trousers espresso brown ${occasion}`,
+      },
+      {
+        id: "mock-web-3",
+        title: "Minimal Leather Loafers",
+        category: input.category ?? ("footwear" as const),
+        color: "chestnut",
+        style: "old_money",
+        whyItMatches: `Elevates everyday outfits for ${occasion} without competing with statement pieces.`,
+        pairsWithOwned: owned,
+        searchQuery: `minimal leather loafers chestnut ${occasion}`,
+      },
+    ];
+
+    return {
+      occasion,
+      query: hint || null,
+      summary: `Matching clothing pieces selected for ${occasion} based on your Style DNA and available wardrobe.`,
+      items: suggestions.map((s) => ({
+        ...s,
+        shopUrl: makeUrl(s.searchQuery),
+      })),
+      webSources: [],
+      usedWebSearch: false,
+    };
+  },
+
   async updateDecision(id, status) {
     const store = getMockStore();
     const item = store.shoppingItems.find((s) => s.id === id);
@@ -143,6 +209,12 @@ const httpSmartBuyService: SmartBuyService = {
       });
     }
     return apiFetch<ShoppingItem>("/api/smart-buy/analyze", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  async searchWeb(input) {
+    return apiFetch<SmartBuyWebSearchResult>("/api/smart-buy/search", {
       method: "POST",
       body: JSON.stringify(input),
     });

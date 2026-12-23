@@ -487,6 +487,35 @@ export interface ShoppingItem {
   createdAt: string;
 }
 
+export interface SmartBuyWebSource {
+  title: string;
+  url: string;
+}
+
+export interface SmartBuyWebSearchItem {
+  id: string;
+  title: string;
+  category: WardrobeCategory;
+  color: string;
+  style: string;
+  whyItMatches: string;
+  pairsWithOwned: string[];
+  searchQuery: string;
+  shopUrl: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
+}
+
+export interface SmartBuyWebSearchResult {
+  occasion: string;
+  query: string | null;
+  summary: string;
+  items: SmartBuyWebSearchItem[];
+  webSources: SmartBuyWebSource[];
+  usedWebSearch: boolean;
+  isFallback?: boolean;
+}
+
 export interface WardrobeInsightsReport {
   totalItems: number;
   availableItems: number;

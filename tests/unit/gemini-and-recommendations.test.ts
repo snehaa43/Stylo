@@ -5,6 +5,7 @@ import {
   clearGeminiCacheForTest,
   generateChatReplyWithGemini,
   reasonOutfitsWithGemini,
+  searchMatchingClothingOnWebWithGemini,
   setGeminiTransportForTest,
 } from "@/lib/gemini/service";
 import {
@@ -369,5 +370,71 @@ describe("PRD §13.1 acceptance test & mocked Gemini reliability", () => {
 
     expect(res.isFallback).toBe(true);
     expect(res.referencedItems.some((i) => i.id === "item-2")).toBe(true);
+  });
+
+  it("returns grounded web clothing recommendations and filters unowned item IDs in Smart Buy web search", async () => {
+    const wardrobe = makeFiveItemWardrobe();
+
+    setGeminiTransportForTest(async (req) => {
+      expect(req.useGoogleSearch).toBe(true);
+      return {
+        text: JSON.stringify({
+          summary: "Tailored warm layers that pair with your existing staples for Office.",
+          items: [
+            {
+              title: "Warm Taupe Linen Blazer",
+              category: "jacket",
+              color: "taupe",
+              style: "minimal",
+              whyItMatches: "Polishes your Ivory Linen Shirt for office presentations.",
+              pairsWithOwnedItemIds: ["item-1", "invented-item-404"],
+              searchQuery: "warm taupe linen blazer office",
+            },
+          ],
+        }),
+        webSources: [
+          {
+            title: "Warm Taupe Linen Blazer — Editorial Guide",
+            url: "https://example.com/taupe-linen-blazer",
+          },
+        ],
+      };
+    });
+
+    const res = await searchMatchingClothingOnWebWithGemini({
+      occasion: "Office",
+      availableItems: wardrobe,
+      styleProfile: STYLE_PROFILE,
+    });
+
+    expect(res.usedWebSearch).toBe(true);
+    expect(res.isFallback).toBeUndefined();
+    expect(res.items).toHaveLength(1);
+    expect(res.items[0]?.category).toBe("outerwear");
+    expect(res.items[0]?.pairsWithOwned).toEqual(["Ivory Linen Shirt"]);
+    expect(res.items[0]?.shopUrl).toContain("google.com/search?tbm=shop");
+    expect(res.items[0]?.sourceUrl).toBe(
+      "https://example.com/taupe-linen-blazer"
+    );
+    expect(res.webSources).toHaveLength(1);
+  });
+
+  it("falls back cleanly with occasion-matched clothing links when Smart Buy web search fails", async () => {
+    const wardrobe = makeFiveItemWardrobe();
+
+    setGeminiTransportForTest(async () => {
+      throw new Error("GEMINI_TIMEOUT");
+    });
+
+    const res = await searchMatchingClothingOnWebWithGemini({
+      occasion: "Festive / Wedding",
+      availableItems: wardrobe,
+      styleProfile: STYLE_PROFILE,
+    });
+
+    expect(res.isFallback).toBe(true);
+    expect(res.usedWebSearch).toBe(false);
+    expect(res.items.length).toBeGreaterThan(0);
+    expect(res.items[0]?.shopUrl).toContain("google.com/search?tbm=shop");
   });
 });

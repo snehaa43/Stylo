@@ -25,4 +25,15 @@ export const smartBuyDecisionSchema = z.object({
   status: z.enum(["wishlist", "bought", "skipped", "undecided"]),
 });
 
+export const smartBuyWebSearchSchema = z.object({
+  occasion: z
+    .string()
+    .trim()
+    .min(2, "Enter or choose an occasion to search for matching pieces.")
+    .max(100),
+  query: z.string().trim().max(120).optional(),
+  category: z.enum(WARDROBE_CATEGORIES).optional(),
+});
+
 export type SmartBuyAnalyzeInput = z.infer<typeof smartBuyAnalyzeSchema>;
+export type SmartBuyWebSearchInput = z.infer<typeof smartBuyWebSearchSchema>;

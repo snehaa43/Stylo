@@ -28,6 +28,7 @@ import { POST as stylistRecommendPost } from "@/app/api/stylist/recommend/route"
 import { GET as outfitsGet } from "@/app/api/outfits/route";
 import { GET as calendarGet } from "@/app/api/calendar/route";
 import { POST as smartBuyPost } from "@/app/api/smart-buy/analyze/route";
+import { POST as smartBuySearchPost } from "@/app/api/smart-buy/search/route";
 import { GET as chatGet } from "@/app/api/chat/route";
 import { GET as weatherGet } from "@/app/api/weather/route";
 import { DELETE as accountDelete } from "@/app/api/account/route";
@@ -93,6 +94,12 @@ describe("Unauthorized private API enforcement (PRD §6.5, §12.1)", () => {
         new NextRequest("http://localhost:3000/api/smart-buy/analyze", {
           method: "POST",
           body: JSON.stringify({ productName: "Tote" }),
+        })
+      ),
+      smartBuySearchPost(
+        new NextRequest("http://localhost:3000/api/smart-buy/search", {
+          method: "POST",
+          body: JSON.stringify({ occasion: "Office" }),
         })
       ),
       chatGet(new NextRequest("http://localhost:3000/api/chat")),
