@@ -174,96 +174,6 @@ export default function StyloChatPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Session list */}
-        <aside className="flex flex-col border border-border bg-white lg:col-span-4">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
-            <h2 className="font-editorial text-lg font-medium text-[#3b2112]">
-              Sessions
-            </h2>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="rounded-none border-[#d6c9bc] text-[#3b2112] hover:bg-[#faf7f2]"
-              onClick={() => {
-                setActiveSessionId(null);
-                setMessages([]);
-                setSendError(null);
-                setMessagesError(null);
-              }}
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              New chat
-            </Button>
-          </div>
-
-          <div className="max-h-[480px] flex-1 space-y-1.5 overflow-y-auto p-4">
-            {!sessions || sessions.length === 0 ? (
-              <p className="border border-dashed border-border bg-[#faf7f2]/60 p-4 text-xs leading-relaxed text-muted-foreground">
-                No conversations yet. Pick a starter prompt or ask a fashion
-                question on the right.
-              </p>
-            ) : (
-              sessions.map((session) => {
-                const isSelected = activeSessionId === session.id;
-                return (
-                  <div
-                    key={session.id}
-                    className={cn(
-                      "group flex items-center justify-between gap-2 border transition-colors",
-                      isSelected
-                        ? "border-[#3b2112] bg-[#3b2112] text-white"
-                        : "border-transparent bg-transparent text-foreground hover:border-[#e5dfd7] hover:bg-[#faf7f2]"
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveSessionId(session.id);
-                        setSendError(null);
-                      }}
-                      className="min-w-0 flex-1 px-3 py-2.5 text-left text-sm"
-                    >
-                      <p className="truncate font-medium">{session.title}</p>
-                      <p
-                        className={cn(
-                          "mt-0.5 text-[11px]",
-                          isSelected
-                            ? "text-white/75"
-                            : "text-muted-foreground"
-                        )}
-                      >
-                        {new Date(session.createdAt).toLocaleDateString()}
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete conversation ${session.title}`}
-                      disabled={deletingId === session.id}
-                      onClick={(e) => handleDeleteSession(e, session.id)}
-                      className={cn(
-                        "mr-2 p-1.5 transition-opacity focus:opacity-100",
-                        isSelected
-                          ? "text-white/70 hover:text-white"
-                          : "text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
-                      )}
-                    >
-                      {deletingId === session.id ? (
-                        <Loader2
-                          className="h-3.5 w-3.5 animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </aside>
-
         {/* Active conversation */}
         <section className="flex min-h-[520px] flex-col border border-border bg-white lg:col-span-8">
           <div className="border-b border-border px-5 py-4">
@@ -418,6 +328,96 @@ export default function StyloChatPage() {
             </form>
           </div>
         </section>
+
+        {/* Session list */}
+        <aside className="flex flex-col border border-border bg-white lg:col-span-4">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-4">
+            <h2 className="font-editorial text-lg font-medium text-[#3b2112]">
+              Sessions
+            </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="rounded-none border-[#d6c9bc] text-[#3b2112] hover:bg-[#faf7f2]"
+              onClick={() => {
+                setActiveSessionId(null);
+                setMessages([]);
+                setSendError(null);
+                setMessagesError(null);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              New chat
+            </Button>
+          </div>
+
+          <div className="max-h-[480px] flex-1 space-y-1.5 overflow-y-auto p-4">
+            {!sessions || sessions.length === 0 ? (
+              <p className="border border-dashed border-border bg-[#faf7f2]/60 p-4 text-xs leading-relaxed text-muted-foreground">
+                No conversations yet. Pick a starter prompt or ask a fashion
+                question on the left.
+              </p>
+            ) : (
+              sessions.map((session) => {
+                const isSelected = activeSessionId === session.id;
+                return (
+                  <div
+                    key={session.id}
+                    className={cn(
+                      "group flex items-center justify-between gap-2 border transition-colors",
+                      isSelected
+                        ? "border-[#3b2112] bg-[#3b2112] text-white"
+                        : "border-transparent bg-transparent text-foreground hover:border-[#e5dfd7] hover:bg-[#faf7f2]"
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSessionId(session.id);
+                        setSendError(null);
+                      }}
+                      className="min-w-0 flex-1 px-3 py-2.5 text-left text-sm"
+                    >
+                      <p className="truncate font-medium">{session.title}</p>
+                      <p
+                        className={cn(
+                          "mt-0.5 text-[11px]",
+                          isSelected
+                            ? "text-white/75"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {new Date(session.createdAt).toLocaleDateString()}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete conversation ${session.title}`}
+                      disabled={deletingId === session.id}
+                      onClick={(e) => handleDeleteSession(e, session.id)}
+                      className={cn(
+                        "mr-2 p-1.5 transition-opacity focus:opacity-100",
+                        isSelected
+                          ? "text-white/70 hover:text-white"
+                          : "text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+                      )}
+                    >
+                      {deletingId === session.id ? (
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </aside>
       </div>
     </FadeIn>
   );
