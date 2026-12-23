@@ -18,6 +18,8 @@ const eslintConfig = [
       "playwright-report/**",
       "test-results/**",
       "next-env.d.ts",
+      "apps/**",
+      "packages/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),

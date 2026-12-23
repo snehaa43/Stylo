@@ -11,6 +11,20 @@ out/
 .env
 .env.*
 !.env.example
+!**/.env.example
+
+# Expo / React Native mobile
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/web-build/
+apps/mobile/ios/
+apps/mobile/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
 
 # Testing & coverage
 coverage/

@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Stylo",
+    "slug": "stylo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "stylo",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.stylo.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Stylo uses your camera to photograph clothing items for your Digital Wardrobe and Outfit Reality Check.",
+        "NSPhotoLibraryUsageDescription": "Stylo accesses your photo library so you can upload garments and outfit photos.",
+        "NSLocationWhenInUseUsageDescription": "Stylo uses your location optionally to show accurate local weather for daily outfit suggestions."
+      }
+    },
+    "android": {
+      "package": "com.stylo.app",
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Stylo to access your photos to upload garments to your Digital Wardrobe.",
+          "cameraPermission": "Allow Stylo to use your camera to capture garments and outfit checks."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Stylo to check local weather for daily outfit recommendations."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
