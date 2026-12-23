@@ -8,7 +8,16 @@ import {
 import { mapStyleProfileRow, mapWardrobeRow } from "@/lib/api/mappers";
 import { generateChatReplyWithGemini } from "@/lib/gemini/service";
 import { chatSendSchema } from "@/lib/validations/chat";
+import {
+  styleDnaAiAnalysisOutputSchema,
+  styleDnaQuestionnairePayloadSchema,
+} from "@/lib/validations/style-dna";
 import type { Json } from "@/types/database";
+import type {
+  StyleDnaAiAnalysis,
+  StyleDnaQuestionnairePayload,
+  WardrobeItem,
+} from "@/types/domain";
 
 export async function GET(request: NextRequest) {
   const auth = await requireApiUser();
@@ -37,17 +46,54 @@ export async function GET(request: NextRequest) {
 
     if (error) return jsonError("Could not load messages.", 500);
 
+    // Collect referenced wardrobe item IDs across messages and hydrate in one batch
+    const referencedIds = new Set<string>();
+    const parsedMetas = (rows ?? []).map((r) => {
+      const meta =
+        r.metadata &&
+        typeof r.metadata === "object" &&
+        !Array.isArray(r.metadata)
+          ? (r.metadata as Record<string, unknown>)
+          : {};
+      const ids = Array.isArray(meta.referencedItemIds)
+        ? meta.referencedItemIds.filter(
+            (id): id is string => typeof id === "string" && id.trim().length > 0
+          )
+        : [];
+      for (const id of ids) referencedIds.add(id);
+      return { meta, ids };
+    });
+
+    const itemsById = new Map<string, WardrobeItem>();
+    if (referencedIds.size > 0) {
+      const { data: itemRows } = await supabase
+        .from("wardrobe_items")
+        .select("*")
+        .eq("user_id", user.id)
+        .in("id", Array.from(referencedIds));
+
+      const mapped = await Promise.all(
+        (itemRows ?? []).map((row) => mapWardrobeRow(supabase, row))
+      );
+      for (const item of mapped) {
+        itemsById.set(item.id, item);
+      }
+    }
+
     return jsonOk(
-      (rows ?? []).map((r) => {
-        const meta =
-          r.metadata && typeof r.metadata === "object" && !Array.isArray(r.metadata)
-            ? (r.metadata as Record<string, unknown>)
-            : {};
+      (rows ?? []).map((r, idx) => {
+        const { meta, ids } = parsedMetas[idx] ?? { meta: {}, ids: [] };
+        const referencedItems = ids
+          .map((id) => itemsById.get(id))
+          .filter((item): item is WardrobeItem => Boolean(item));
+
         return {
           id: r.id,
           sessionId: r.session_id,
           role: r.role,
           content: r.content,
+          referencedItems:
+            referencedItems.length > 0 ? referencedItems : undefined,
           suggestionKind:
             typeof meta.suggestionKind === "string"
               ? meta.suggestionKind
@@ -126,6 +172,40 @@ export async function POST(request: NextRequest) {
     sessionRow = data;
   }
 
+  // Fetch recent conversation history BEFORE inserting the current turn so
+  // Gemini receives the most recent prior turns without duplicating latestMessage.
+  const [
+    { data: wardrobeRows },
+    { data: styleRow },
+    { data: snapshotRow },
+    { data: recentMessages },
+  ] = await Promise.all([
+    supabase
+      .from("wardrobe_items")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("status", "available"),
+    supabase
+      .from("style_profiles")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("style_preferences")
+      .select("preference_value, created_at")
+      .eq("user_id", user.id)
+      .eq("preference_type", "questionnaire_snapshot")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("chat_messages")
+      .select("role, content")
+      .eq("session_id", sessionRow.id)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+
   const { data: userMsgRow, error: msgErr } = await supabase
     .from("chat_messages")
     .insert({
@@ -141,37 +221,58 @@ export async function POST(request: NextRequest) {
     return jsonError("Could not store chat message.", 500);
   }
 
-  const [
-    { data: wardrobeRows },
-    { data: styleRow },
-    { data: priorMessages },
-  ] = await Promise.all([
-    supabase
-      .from("wardrobe_items")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("status", "available"),
-    supabase
-      .from("style_profiles")
-      .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("chat_messages")
-      .select("role, content")
-      .eq("session_id", sessionRow.id)
-      .order("created_at", { ascending: true })
-      .limit(12),
-  ]);
-
   const availableItems = await Promise.all(
     (wardrobeRows ?? []).map((r) => mapWardrobeRow(supabase, r))
   );
   const styleProfile = mapStyleProfileRow(styleRow ?? null, user.id);
 
+  // Hydrate questionnaire responses & analysis from snapshot fallback if needed
+  if (
+    (!styleProfile.questionnaireResponses ||
+      !styleProfile.questionnaireAnalysis) &&
+    snapshotRow?.preference_value
+  ) {
+    try {
+      const parsedSnapshot = JSON.parse(snapshotRow.preference_value) as {
+        questionnaireResponses?: unknown;
+        questionnaireAnalysis?: Record<string, unknown>;
+      };
+      if (!styleProfile.questionnaireResponses) {
+        const resCheck = styleDnaQuestionnairePayloadSchema.safeParse(
+          parsedSnapshot.questionnaireResponses
+        );
+        if (resCheck.success) {
+          styleProfile.questionnaireResponses =
+            resCheck.data as StyleDnaQuestionnairePayload;
+        }
+      }
+      if (
+        !styleProfile.questionnaireAnalysis &&
+        parsedSnapshot.questionnaireAnalysis
+      ) {
+        const raw = parsedSnapshot.questionnaireAnalysis;
+        const analysisCheck = styleDnaAiAnalysisOutputSchema.safeParse(raw);
+        if (analysisCheck.success) {
+          styleProfile.questionnaireAnalysis = {
+            ...analysisCheck.data,
+            generatedAt:
+              typeof raw.generatedAt === "string"
+                ? raw.generatedAt
+                : snapshotRow.created_at,
+            source: raw.source === "gemini" ? "gemini" : "fallback",
+          } satisfies StyleDnaAiAnalysis;
+        }
+      }
+    } catch {
+      // Ignore malformed snapshot
+    }
+  }
+
+  const orderedHistory = [...(recentMessages ?? [])].reverse();
+
   const aiReply = await generateChatReplyWithGemini({
     message: parsed.data.message,
-    history: priorMessages ?? [],
+    history: orderedHistory,
     availableItems,
     styleProfile,
   });
@@ -221,4 +322,27 @@ export async function POST(request: NextRequest) {
     },
     201
   );
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requireApiUser();
+  if (auth.errorResponse) return auth.errorResponse;
+  const { user, supabase } = auth.ctx;
+
+  const sessionId = request.nextUrl.searchParams.get("sessionId")?.trim();
+  if (!sessionId) {
+    return jsonError("sessionId is required.", 400);
+  }
+
+  const { error } = await supabase
+    .from("chat_sessions")
+    .delete()
+    .eq("id", sessionId)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return jsonError("Could not delete chat session.", 500);
+  }
+
+  return jsonOk({ deleted: true, sessionId });
 }

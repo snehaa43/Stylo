@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   analyzeClothingImageWithGemini,
   clearGeminiCacheForTest,
+  generateChatReplyWithGemini,
   reasonOutfitsWithGemini,
   setGeminiTransportForTest,
 } from "@/lib/gemini/service";
@@ -325,5 +326,48 @@ describe("PRD §13.1 acceptance test & mocked Gemini reliability", () => {
     expect(snapshot.reasonUnavailable).toContain("WEATHER_API_KEY");
 
     if (prevKey !== undefined) process.env.WEATHER_API_KEY = prevKey;
+  });
+
+  it("filters invented item IDs and normalizes suggestionKind in Stylo Chat", async () => {
+    const wardrobe = makeFiveItemWardrobe();
+
+    setGeminiTransportForTest(async () => ({
+      text: JSON.stringify({
+        reply:
+          "Pair your Ivory Linen Shirt with Indigo Straight Jeans for an effortless college look.",
+        referencedItemIds: ["item-1", "invented-id-999", "item-3"],
+        suggestionKind: "Owned Wardrobe",
+      }),
+    }));
+
+    const res = await generateChatReplyWithGemini({
+      message: "What should I wear to college?",
+      history: [],
+      availableItems: wardrobe,
+      styleProfile: STYLE_PROFILE,
+    });
+
+    expect(res.isFallback).toBeUndefined();
+    expect(res.suggestionKind).toBe("owned_wardrobe");
+    expect(res.referencedItems.map((i) => i.id)).toEqual(["item-1", "item-3"]);
+    expect(res.reply).toContain("Ivory Linen Shirt");
+  });
+
+  it("gracefully falls back in Stylo Chat when Gemini fails", async () => {
+    const wardrobe = makeFiveItemWardrobe();
+
+    setGeminiTransportForTest(async () => {
+      throw new Error("GEMINI_TIMEOUT");
+    });
+
+    const res = await generateChatReplyWithGemini({
+      message: "How can I style my black kurti?",
+      history: [],
+      availableItems: wardrobe,
+      styleProfile: STYLE_PROFILE,
+    });
+
+    expect(res.isFallback).toBe(true);
+    expect(res.referencedItems.some((i) => i.id === "item-2")).toBe(true);
   });
 });

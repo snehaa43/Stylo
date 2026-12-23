@@ -14,6 +14,7 @@ export interface ChatService {
   listSessions(): Promise<ChatSession[]>;
   getMessages(sessionId: string): Promise<ChatMessage[]>;
   sendMessage(input: ChatSendInput): Promise<ChatSendResponse>;
+  deleteSession(sessionId: string): Promise<void>;
 }
 
 const mockChatService: ChatService = {
@@ -89,6 +90,12 @@ const mockChatService: ChatService = {
 
     return { session, userMessage, assistantMessage };
   },
+
+  async deleteSession(sessionId) {
+    const store = getMockStore();
+    store.chatSessions = store.chatSessions.filter((s) => s.id !== sessionId);
+    delete store.chatMessages[sessionId];
+  },
 };
 
 const httpChatService: ChatService = {
@@ -105,6 +112,12 @@ const httpChatService: ChatService = {
       method: "POST",
       body: JSON.stringify(input),
     });
+  },
+  async deleteSession(sessionId) {
+    await apiFetch<{ deleted: boolean }>(
+      `/api/chat?sessionId=${encodeURIComponent(sessionId)}`,
+      { method: "DELETE" }
+    );
   },
 };
 

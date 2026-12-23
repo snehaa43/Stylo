@@ -623,17 +623,51 @@ export async function enrichSmartBuyReportWithGemini(options: {
   return { ...options.baseReport, isFallback: true };
 }
 
+const normalizedSuggestionKindSchema = z.preprocess((val) => {
+  if (typeof val !== "string") return "mixed";
+  const norm = val.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (
+    norm === "owned_wardrobe" ||
+    norm === "owned" ||
+    norm === "wardrobe" ||
+    norm === "owned_items"
+  ) {
+    return "owned_wardrobe";
+  }
+  if (
+    norm === "general_advice" ||
+    norm === "general" ||
+    norm === "advice" ||
+    norm === "general_tip"
+  ) {
+    return "general_advice";
+  }
+  return "mixed";
+}, z.enum(["owned_wardrobe", "general_advice", "mixed"]));
+
+const normalizedReferencedItemIdsSchema = z.preprocess((val) => {
+  if (!Array.isArray(val)) return [];
+  return val
+    .map((entry) => {
+      if (typeof entry === "string") return entry.trim();
+      if (
+        entry &&
+        typeof entry === "object" &&
+        "id" in entry &&
+        typeof (entry as { id?: unknown }).id === "string"
+      ) {
+        return (entry as { id: string }).id.trim();
+      }
+      return "";
+    })
+    .filter((id) => id.length > 0)
+    .slice(0, 8);
+}, z.array(z.string()));
+
 const chatReplySchema = z.object({
-  reply: z.string().trim().min(2).max(2400),
-  referencedItemIds: z
-    .array(z.string().trim().min(1))
-    .max(8)
-    .nullish()
-    .transform((v) => v ?? []),
-  suggestionKind: z
-    .enum(["owned_wardrobe", "general_advice", "mixed"])
-    .nullish()
-    .transform((v) => v ?? "mixed"),
+  reply: z.string().trim().min(1).max(6000),
+  referencedItemIds: normalizedReferencedItemIdsSchema,
+  suggestionKind: normalizedSuggestionKindSchema,
 });
 
 export async function generateChatReplyWithGemini(options: {
@@ -645,36 +679,59 @@ export async function generateChatReplyWithGemini(options: {
   reply: string;
   referencedItems: WardrobeItem[];
   suggestionKind: "owned_wardrobe" | "general_advice" | "mixed";
+  isFallback?: boolean;
 }> {
   const byId = new Map(options.availableItems.map((i) => [i.id, i]));
+
+  const styleDnaContext = options.styleProfile
+    ? {
+        preferredStyles: options.styleProfile.preferredStyles,
+        preferredColors: options.styleProfile.preferredColors,
+        preferredFits: options.styleProfile.preferredFits,
+        dislikedStyles: options.styleProfile.dislikedStyles,
+        comfortPreferences: options.styleProfile.comfortPreferences,
+        summary: options.styleProfile.summary,
+        primaryAesthetic:
+          options.styleProfile.questionnaireAnalysis?.primaryAesthetic.title ??
+          null,
+        fashionPersonality:
+          options.styleProfile.questionnaireAnalysis?.fashionPersonality
+            .archetype ?? null,
+        paletteName:
+          options.styleProfile.questionnaireAnalysis?.preferredColourPalette
+            .paletteName ?? null,
+        fitFocus:
+          options.styleProfile.questionnaireAnalysis?.preferredSilhouettes
+            .fitFocus ?? null,
+      }
+    : null;
 
   const result = await callStructuredJson({
     operation: "stylo_chat",
     systemInstruction:
-      "You are Stylo, a supportive personal fashion companion. Strictly distinguish items from the user's authorized wardrobe (only use IDs from availableWardrobe) vs general styling suggestions. Never claim an item is owned unless its ID is in availableWardrobe. Return strictly JSON with keys: reply, referencedItemIds, suggestionKind.",
+      'You are Stylo, a warm, knowledgeable personal fashion companion. Answer the user\'s styling question concisely and helpfully using their Style DNA and availableWardrobe. STRICT RULES: (1) Only reference item IDs that literally exist in availableWardrobe. Never invent wardrobe items or claim the user owns something not in availableWardrobe. (2) Clearly distinguish owned wardrobe pieces from general styling tips. (3) Never comment on body worth or attractiveness. (4) Return strictly valid JSON with exact keys: {"reply": string, "referencedItemIds": string[], "suggestionKind": "owned_wardrobe" | "general_advice" | "mixed"}.',
     prompt: JSON.stringify({
       latestMessage: options.message,
-      recentHistory: options.history.slice(-6),
-      styleDNA: options.styleProfile
-        ? {
-            preferredStyles: options.styleProfile.preferredStyles,
-            preferredColors: options.styleProfile.preferredColors,
-            comfortPreferences: options.styleProfile.comfortPreferences,
-          }
-        : null,
+      recentHistory: options.history.slice(-10),
+      styleDNA: styleDnaContext,
       availableWardrobe: options.availableItems.map((i) => ({
         id: i.id,
         name: i.name,
         category: i.category,
+        subcategory: i.subcategory,
         color: i.color,
+        pattern: i.pattern,
         style: i.style,
+        fit: i.fit,
+        occasions: i.occasions,
       })),
     }),
     schema: chatReplySchema,
   });
 
   if (result.ok) {
-    const referencedItems = result.data.referencedItemIds
+    const uniqueIds = Array.from(new Set(result.data.referencedItemIds));
+    const referencedItems = uniqueIds
       .map((id) => byId.get(id))
       .filter((x): x is WardrobeItem => Boolean(x));
 
@@ -688,14 +745,33 @@ export async function generateChatReplyWithGemini(options: {
     };
   }
 
-  const fallbackItems = options.availableItems.slice(0, 2);
+  // Honest deterministic fallback matching query keywords to owned items
+  const lower = options.message.toLowerCase();
+  const matched = options.availableItems.filter(
+    (item) =>
+      lower.includes(item.category.toLowerCase()) ||
+      lower.includes(item.color.toLowerCase()) ||
+      item.occasions.some((occ) =>
+        lower.includes(occ.replaceAll("_", " ").toLowerCase())
+      ) ||
+      item.name
+        .toLowerCase()
+        .split(/\s+/)
+        .some((word) => word.length > 3 && lower.includes(word))
+  );
+  const fallbackItems = (
+    matched.length > 0 ? matched : options.availableItems
+  ).slice(0, 3);
+
   return {
     reply:
       fallbackItems.length > 0
-        ? `AI chat is temporarily offline, so here is a quick wardrobe-based note: you currently have ${fallbackItems.map((i) => i.name).join(" and ")} available in your closet. Try AI Stylist for deterministic outfit combinations.`
-        : "AI chat is temporarily offline. Add items to your wardrobe to explore combinations when connectivity returns.",
+        ? `AI chat reasoning is temporarily unavailable, so here is a quick suggestion from your wardrobe: consider pairing your ${fallbackItems.map((i) => i.name).join(", ")}. You can also use AI Stylist for full outfit combinations.`
+        : "AI chat reasoning is temporarily unavailable right now. Add a few garments to your Digital Wardrobe or retry in a moment.",
     referencedItems: fallbackItems,
-    suggestionKind: fallbackItems.length > 0 ? "owned_wardrobe" : "general_advice",
+    suggestionKind:
+      fallbackItems.length > 0 ? "owned_wardrobe" : "general_advice",
+    isFallback: true,
   };
 }
 
