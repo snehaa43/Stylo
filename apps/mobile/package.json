@@ -14,8 +14,9 @@
     "@expo/vector-icons": "^14.0.4",
     "@stylo/shared": "*",
     "@supabase/supabase-js": "^2.49.4",
-    "expo": "~52.0.25",
+    "expo": "~52.0.49",
     "expo-constants": "~17.0.4",
+    "expo-font": "~13.0.4",
     "expo-image-picker": "~16.0.5",
     "expo-linking": "~7.0.4",
     "expo-location": "~18.0.5",
@@ -31,6 +32,9 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "~18.3.12",
+    "metro": "0.81.5",
+    "metro-cache": "0.81.5",
+    "metro-config": "0.81.5",
     "typescript": "^5.8.3"
   }
 }
