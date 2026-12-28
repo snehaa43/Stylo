@@ -20,6 +20,7 @@ import { toSafeAuthErrorMessage } from "./errors";
 export interface AuthActionResult {
   status: "idle" | "success" | "verify_email" | "error";
   message?: string;
+  code?: "email_not_confirmed";
 }
 
 async function getRequestOrigin(): Promise<string> {
@@ -130,13 +131,64 @@ export async function signInAction(
   });
 
   if (error) {
+    const errCode = error.code?.toLowerCase() ?? "";
+    const errMsg = error.message?.toLowerCase() ?? "";
+    const isUnconfirmed =
+      errCode === "email_not_confirmed" ||
+      errMsg.includes("email not confirmed");
+
     return {
       status: "error",
       message: toSafeAuthErrorMessage(error, "login"),
+      ...(isUnconfirmed ? { code: "email_not_confirmed" as const } : {}),
     };
   }
 
   redirect(sanitizeRedirectPath(nextPath, "/dashboard"));
+}
+
+export async function resendVerificationEmailAction(
+  email: string
+): Promise<AuthActionResult> {
+  const parsed = forgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Enter a valid email address to resend verification.",
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      status: "error",
+      message:
+        "Authentication is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    };
+  }
+
+  const supabase = await createClient();
+  const origin = await getRequestOrigin();
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo: `${origin}/auth/callback?next=/dashboard`,
+    },
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: toSafeAuthErrorMessage(error, "reset"),
+    };
+  }
+
+  return {
+    status: "success",
+    message:
+      "Confirmation email resent. Please check your inbox and spam folder.",
+  };
 }
 
 export async function signInWithGoogleAction(

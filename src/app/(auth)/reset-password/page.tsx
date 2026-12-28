@@ -21,16 +21,19 @@ export default async function ResetPasswordPage() {
   const user = await getAuthenticatedUser();
 
   return (
-    <Card>
-      <CardHeader className="space-y-1.5 text-center">
-        <CardTitle className="font-editorial text-2xl font-medium">
+    <Card className="rounded-none border border-[#d6c9bc] bg-white/96 text-foreground shadow-2xl backdrop-blur-md">
+      <CardHeader className="space-y-2 pb-4 pt-8 text-center">
+        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#7a5b47]">
+          Account Security
+        </p>
+        <CardTitle className="font-editorial text-3xl font-medium tracking-tight text-[#3b2112]">
           Set a new password
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-sm text-muted-foreground">
           Choose a strong password for your Stylo account.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-6 pb-8 sm:px-8">
         {user ? (
           <ResetPasswordForm />
         ) : (
@@ -39,7 +42,10 @@ export default async function ResetPasswordPage() {
               This password reset link is missing or has expired. Please request
               a new reset link.
             </Alert>
-            <Button asChild className="w-full">
+            <Button
+              asChild
+              className="h-11 w-full rounded-none bg-[#3b2112] text-white hover:bg-[#56331c]"
+            >
               <Link href="/forgot-password">Request a new reset link</Link>
             </Button>
           </div>

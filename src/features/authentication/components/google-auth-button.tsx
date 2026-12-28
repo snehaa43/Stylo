@@ -33,7 +33,7 @@ export function GoogleAuthButton({
       <Button
         type="button"
         variant="outline"
-        className="w-full"
+        className="h-11 w-full rounded-none border-[#d6c9bc] bg-white text-sm font-medium text-[#3b2112] hover:bg-[#faf7f2]"
         onClick={handleClick}
         disabled={isPending}
       >

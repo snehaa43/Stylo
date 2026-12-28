@@ -4,20 +4,26 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { signupSchema, type SignupInput } from "@/lib/validations/auth";
-import { signUpAction } from "@/features/authentication/actions";
+import {
+  resendVerificationEmailAction,
+  signUpAction,
+} from "@/features/authentication/actions";
 import { GoogleAuthButton } from "./google-auth-button";
 
 export function SignupForm() {
   const [isPending, startTransition] = useTransition();
+  const [isResending, startResendTransition] = useTransition();
+  const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   const {
     register,
@@ -36,41 +42,77 @@ export function SignupForm() {
   function onSubmit(values: SignupInput) {
     setServerError(null);
     setVerifyMessage(null);
+    setPendingEmail(null);
     startTransition(async () => {
       const result = await signUpAction(values);
       if (result?.status === "error" && result.message) {
         setServerError(result.message);
       } else if (result?.status === "verify_email" && result.message) {
         setVerifyMessage(result.message);
+        setPendingEmail(values.email);
+      }
+    });
+  }
+
+  function handleResend() {
+    if (!pendingEmail) return;
+    startResendTransition(async () => {
+      const res = await resendVerificationEmailAction(pendingEmail);
+      if (res.status === "success" && res.message) {
+        setServerError(null);
+        setVerifyMessage(res.message);
+      } else if (res.message) {
+        setServerError(res.message);
       }
     });
   }
 
   return (
-    <div className="space-y-6">
-      {verifyMessage ? <Alert variant="success">{verifyMessage}</Alert> : null}
+    <div className="space-y-5">
+      {verifyMessage ? (
+        <Alert variant="success" className="space-y-2.5">
+          <p>{verifyMessage}</p>
+          {pendingEmail ? (
+            <button
+              type="button"
+              disabled={isResending}
+              onClick={handleResend}
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-current px-3 py-1 text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-50"
+            >
+              {isResending ? (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              ) : null}
+              {isResending ? "Resending…" : "Resend confirmation email"}
+            </button>
+          ) : null}
+        </Alert>
+      ) : null}
       {serverError ? <Alert variant="destructive">{serverError}</Alert> : null}
 
-      <div className="space-y-3">
-        <GoogleAuthButton label="Sign up with Google" />
-      </div>
+      <GoogleAuthButton label="Continue with Google" />
 
       <div className="relative flex items-center gap-3">
-        <Separator className="flex-1" />
-        <span className="text-xs uppercase tracking-wider text-muted-foreground">
+        <Separator className="flex-1 bg-[#e5dfd7]" />
+        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
           or with email
         </span>
-        <Separator className="flex-1" />
+        <Separator className="flex-1 bg-[#e5dfd7]" />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <div className="space-y-2">
-          <Label htmlFor="signup-name">Full name</Label>
+        <div className="space-y-1.5">
+          <Label
+            htmlFor="signup-name"
+            className="text-xs font-semibold text-[#3b2112]"
+          >
+            Full name
+          </Label>
           <Input
             id="signup-name"
             type="text"
             autoComplete="name"
             placeholder="Aanya Sharma"
+            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "signup-name-error" : undefined}
             {...register("name")}
@@ -86,13 +128,19 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="signup-email">Email</Label>
+        <div className="space-y-1.5">
+          <Label
+            htmlFor="signup-email"
+            className="text-xs font-semibold text-[#3b2112]"
+          >
+            Email
+          </Label>
           <Input
             id="signup-email"
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
+            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "signup-email-error" : undefined}
             {...register("email")}
@@ -108,19 +156,39 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="signup-password">Password</Label>
-          <Input
-            id="signup-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters with letters and numbers"
-            aria-invalid={Boolean(errors.password)}
-            aria-describedby={
-              errors.password ? "signup-password-error" : undefined
-            }
-            {...register("password")}
-          />
+        <div className="space-y-1.5">
+          <Label
+            htmlFor="signup-password"
+            className="text-xs font-semibold text-[#3b2112]"
+          >
+            Password
+          </Label>
+          <div className="relative">
+            <Input
+              id="signup-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="At least 8 characters with letters and numbers"
+              className="h-11 rounded-none border-[#d6c9bc] bg-white pr-10 focus-visible:ring-[#3b2112]"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={
+                errors.password ? "signup-password-error" : undefined
+              }
+              {...register("password")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center text-[#7a5b47] transition-colors hover:text-[#3b2112]"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {errors.password ? (
             <p
               id="signup-password-error"
@@ -132,13 +200,19 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="signup-confirm-password">Confirm password</Label>
+        <div className="space-y-1.5">
+          <Label
+            htmlFor="signup-confirm-password"
+            className="text-xs font-semibold text-[#3b2112]"
+          >
+            Confirm password
+          </Label>
           <Input
             id="signup-confirm-password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             placeholder="Re-enter your password"
+            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
             aria-invalid={Boolean(errors.confirmPassword)}
             aria-describedby={
               errors.confirmPassword
@@ -158,7 +232,11 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button
+          type="submit"
+          className="h-11 w-full rounded-none bg-[#3b2112] text-sm font-medium text-white hover:bg-[#56331c]"
+          disabled={isPending}
+        >
           {isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -186,7 +264,7 @@ export function SignupForm() {
         Already have an account?{" "}
         <Link
           href="/login"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-semibold text-[#3b2112] underline-offset-4 hover:underline"
         >
           Sign in
         </Link>
