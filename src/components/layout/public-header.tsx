@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, Smartphone, X } from "lucide-react";
 import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 import { Button } from "@/components/ui/button";
+import { useClientAuthStatus } from "@/hooks/use-client-auth-status";
 import { cn } from "@/utils/cn";
 
 const PUBLIC_NAV_LINKS = [
@@ -18,8 +19,11 @@ interface PublicHeaderProps {
   isAuthenticated?: boolean;
 }
 
-export function PublicHeader({ isAuthenticated = false }: PublicHeaderProps) {
+export function PublicHeader({
+  isAuthenticated: initialAuthenticated = false,
+}: PublicHeaderProps) {
   const pathname = usePathname();
+  const isAuthenticated = useClientAuthStatus(initialAuthenticated);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [appModalOpen, setAppModalOpen] = useState(false);
 

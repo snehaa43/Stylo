@@ -1,11 +1,19 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk, requireApiUser } from "@/lib/api/helpers";
+import {
+  enforceUserRateLimit,
+  jsonError,
+  jsonOk,
+  requireApiUser,
+} from "@/lib/api/helpers";
 import { weatherQuerySchema } from "@/lib/validations/contextual";
 import { getWeatherSnapshot } from "@/lib/weather/provider";
 
 export async function GET(request: NextRequest) {
   const auth = await requireApiUser();
   if (auth.errorResponse) return auth.errorResponse;
+
+  const rateLimited = enforceUserRateLimit(auth.ctx.user.id, "weather");
+  if (rateLimited) return rateLimited;
 
   const parsed = weatherQuerySchema.safeParse({
     location: request.nextUrl.searchParams.get("location") ?? undefined,

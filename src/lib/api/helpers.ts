@@ -61,8 +61,8 @@ export async function requireApiUser(): Promise<
 
 export function enforceUserRateLimit(
   userId: string,
-  scope: "ai" | "upload",
-  limit = scope === "ai" ? 20 : 30,
+  scope: "ai" | "upload" | "weather" | "account",
+  limit = scope === "ai" ? 20 : scope === "account" ? 5 : 30,
   windowMs = 60_000
 ): NextResponse | null {
   const result = checkRateLimit(`${scope}:${userId}`, limit, windowMs);

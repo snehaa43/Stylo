@@ -1,5 +1,10 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk, requireApiUser } from "@/lib/api/helpers";
+import {
+  enforceUserRateLimit,
+  jsonError,
+  jsonOk,
+  requireApiUser,
+} from "@/lib/api/helpers";
 import { purgeAllUserStorageObjects } from "@/lib/api/upload";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteAccountSchema } from "@/lib/validations/account";
@@ -16,6 +21,9 @@ export async function DELETE(request: NextRequest) {
   const auth = await requireApiUser();
   if (auth.errorResponse) return auth.errorResponse;
   const { user, supabase } = auth.ctx;
+
+  const rateLimited = enforceUserRateLimit(user.id, "account", 5, 60_000);
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

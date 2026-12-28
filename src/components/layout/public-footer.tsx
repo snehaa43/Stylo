@@ -4,13 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { StyloWordmark } from "@/components/shared/stylo-wordmark";
+import { useClientAuthStatus } from "@/hooks/use-client-auth-status";
 
 interface PublicFooterProps {
   isAuthenticated?: boolean;
 }
 
-export function PublicFooter({ isAuthenticated = false }: PublicFooterProps) {
+export function PublicFooter({
+  isAuthenticated: initialAuthenticated = false,
+}: PublicFooterProps) {
   const pathname = usePathname();
+  const isAuthenticated = useClientAuthStatus(initialAuthenticated);
   const isLanding = pathname === "/";
 
   function handleSectionClick(

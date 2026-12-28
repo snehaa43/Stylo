@@ -1,16 +1,11 @@
 import { PublicHeader } from "@/components/layout/public-header";
 import { PublicFooter } from "@/components/layout/public-footer";
-import { getAuthenticatedUser } from "@/features/authentication/queries";
 
-export const dynamic = "force-dynamic";
-
-export default async function PublicLayout({
+export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getAuthenticatedUser();
-
   return (
     <div className="flex min-h-screen flex-col bg-transparent">
       <a
@@ -19,11 +14,11 @@ export default async function PublicLayout({
       >
         Skip to content
       </a>
-      <PublicHeader isAuthenticated={Boolean(user)} />
+      <PublicHeader />
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <PublicFooter isAuthenticated={Boolean(user)} />
+      <PublicFooter />
     </div>
   );
 }

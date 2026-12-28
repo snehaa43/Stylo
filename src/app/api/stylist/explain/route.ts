@@ -1,11 +1,19 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk, requireApiUser } from "@/lib/api/helpers";
+import {
+  enforceUserRateLimit,
+  jsonError,
+  jsonOk,
+  requireApiUser,
+} from "@/lib/api/helpers";
 import { explainOutfitSchema } from "@/lib/validations/stylist";
 
 export async function POST(request: NextRequest) {
   const auth = await requireApiUser();
   if (auth.errorResponse) return auth.errorResponse;
   const { user, supabase } = auth.ctx;
+
+  const rateLimited = enforceUserRateLimit(user.id, "ai");
+  if (rateLimited) return rateLimited;
 
   let body: unknown;
   try {

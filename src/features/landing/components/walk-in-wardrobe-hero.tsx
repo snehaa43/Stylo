@@ -20,6 +20,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { useClientAuthStatus } from "@/hooks/use-client-auth-status";
 
 export type LandingSectionId = "top" | "features" | "about" | "privacy" | "cta";
 
@@ -89,8 +90,9 @@ const PRIVACY_PILLARS = [
  *  - Unpins naturally into a deep obsidian (#070606) closing band with "Scroll Back Up" rewind.
  */
 export function WalkInWardrobeHero({
-  isAuthenticated = false,
+  isAuthenticated: initialAuthenticated = false,
 }: WalkInWardrobeHeroProps) {
+  const isAuthenticated = useClientAuthStatus(initialAuthenticated);
   const trackRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();

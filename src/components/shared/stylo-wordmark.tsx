@@ -1,29 +1,40 @@
+import Image from "next/image";
 import { cn } from "@/utils/cn";
 
 interface StyloWordmarkProps {
   className?: string;
   /** Visual height class (default: "h-6 sm:h-7") */
   sizeClassName?: string;
+  /** Whether to show the circular Stylo wardrobe emblem beside the wordmark */
+  showMark?: boolean;
 }
 
 /**
- * Custom Art Nouveau high-contrast "STYLO" wordmark inspired by luxury fashion
- * display typography: sculpted double-wave S with pointed calligraphic flick,
- * tall high-contrast T/Y/L/O, and a flowing wave ligature weaving from L into O.
- *
- * Uses `currentColor` so it adapts automatically on dark and light surfaces.
+ * Stylo brand lockup: circular wardrobe-rack emblem paired with the custom
+ * Art Nouveau high-contrast "STYLO" wordmark.
  */
 export function StyloWordmark({
   className,
   sizeClassName = "h-6 sm:h-7",
+  showMark = true,
 }: StyloWordmarkProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center select-none leading-none",
+        "inline-flex items-center gap-2.5 select-none leading-none",
         className
       )}
     >
+      {showMark ? (
+        <Image
+          src="/images/stylo-logo.png"
+          alt=""
+          width={36}
+          height={36}
+          aria-hidden="true"
+          className="h-8 w-8 shrink-0 rounded-full object-contain sm:h-9 sm:w-9"
+        />
+      ) : null}
       <svg
         viewBox="0 0 240 64"
         fill="none"
@@ -32,17 +43,14 @@ export function StyloWordmark({
         className={cn("w-auto", sizeClassName)}
       >
         {/* S — sculpted Art Nouveau double-wave S with tapered calligraphic flick */}
-        {/* Upper arch */}
         <path
           d="M 46.8 11.4 C 41.6 7.4, 34.8 6.0, 27.6 6.4 C 17.6 7.0, 10.2 13.0, 9.2 21.8 L 13.0 22.0 C 13.8 14.8, 19.6 10.0, 28.0 9.6 C 34.4 9.3, 40.4 10.8, 45.2 14.6 Z"
           fill="currentColor"
         />
-        {/* Outer sweeping leaf flick -> belly -> lower bowl */}
         <path
           d="M 1.5 20.6 C 7.2 22.8, 13.4 23.0, 21.2 22.4 C 28.6 21.8, 36.2 22.4, 42.4 25.4 C 49.4 28.8, 53.6 34.4, 53.6 41.4 C 53.6 51.0, 43.2 57.6, 28.2 57.6 C 19.2 57.6, 12.2 55.2, 6.8 50.8 L 8.4 47.4 C 13.4 51.6, 20.0 54.0, 28.2 54.0 C 40.4 54.0, 49.2 48.6, 49.2 41.2 C 49.2 35.4, 45.4 30.8, 39.2 28.2 C 33.8 25.9, 26.8 25.4, 19.8 26.0 C 12.2 26.6, 5.4 25.4, 1.5 20.6 Z"
           fill="currentColor"
         />
-        {/* Inner parallel sculpted wave inside S */}
         <path
           d="M 9.6 30.2 C 13.4 34.4, 19.2 35.8, 26.4 35.2 C 33.4 34.6, 39.2 33.2, 44.8 34.6 C 40.0 36.4, 34.0 37.8, 26.2 38.6 C 17.8 39.4, 11.4 37.2, 8.6 31.4 Z"
           fill="currentColor"
@@ -82,7 +90,7 @@ export function StyloWordmark({
           fill="currentColor"
         />
 
-        {/* O — tall high-contrast luxury oval (thick sides, delicate top/bottom) */}
+        {/* O — tall high-contrast luxury oval */}
         <path
           fillRule="evenodd"
           clipRule="evenodd"
