@@ -49,6 +49,9 @@ export const metadata: Metadata = {
   },
   description:
     "Your wardrobe. Your lifestyle. Your personal stylist. Organize what you own, understand your personal style, and make more intentional fashion decisions.",
+  other: {
+    "mitgo-verification": "814fc6c1-231a-4aee-9384-ad6aa238685d",
+  },
 };
 
 export default function RootLayout({
