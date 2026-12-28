@@ -6,17 +6,19 @@ import {
   EditorialCard,
   ErrorBanner,
   FieldInput,
+  OutlineButton,
   PrimaryButton,
   ScreenContainer,
 } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 
 export default function SignupScreen() {
-  const { signUp } = useAuth();
+  const { signUp, resendConfirmation } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -32,9 +34,24 @@ export default function SignupScreen() {
     if (res.error) {
       setError(res.error);
     } else if (res.needsConfirmation) {
-      setNotice("Account created. Check your email to confirm your address before signing in.");
+      setNotice(
+        "Account created. Check your Gmail inbox and Spam folder to confirm your address before signing in."
+      );
     }
     setSubmitting(false);
+  }
+
+  async function handleResend() {
+    if (!email.trim()) return;
+    setResending(true);
+    setError(null);
+    const res = await resendConfirmation(email);
+    if (res.error) {
+      setError(res.error);
+    } else {
+      setNotice("Confirmation email resent. Check your inbox and Spam folder.");
+    }
+    setResending(false);
   }
 
   return (
@@ -53,6 +70,12 @@ export default function SignupScreen() {
         {notice ? (
           <View style={styles.noticeBox}>
             <Text style={styles.noticeText}>{notice}</Text>
+            <OutlineButton
+              label={resending ? "Resending…" : "Resend confirmation email"}
+              disabled={resending}
+              onPress={() => void handleResend()}
+              style={{ marginTop: 10 }}
+            />
           </View>
         ) : null}
 

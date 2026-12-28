@@ -22,6 +22,7 @@ interface AuthContextValue {
     email: string,
     password: string
   ) => Promise<{ error?: string; needsConfirmation?: boolean }>;
+  resendConfirmation: (email: string) => Promise<{ error?: string }>;
   resetPassword: (email: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -117,25 +118,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = useCallback(
     async (name: string, email: string, password: string) => {
-      if (!getMobileEnv().isSupabaseConfigured) {
+      const env = getMobileEnv();
+      if (!env.isSupabaseConfigured) {
         return {
           error:
             "Supabase is not configured. Copy apps/mobile/.env.example to apps/mobile/.env first.",
         };
       }
       const supabase = getSupabaseClient();
+      const emailRedirectTo = env.apiBaseUrl
+        ? `${env.apiBaseUrl}/auth/callback?next=/dashboard`
+        : undefined;
+
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          data: { name: name.trim() },
+          data: { full_name: name.trim(), name: name.trim() },
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
         },
       });
       if (error) return { error: error.message };
+
+      // Supabase returns empty identities when an account already exists and
+      // does not send a new signup confirmation email.
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        return {
+          error:
+            "An account with this email already exists. Try signing in or resetting your password.",
+        };
+      }
+
       return { needsConfirmation: !data.session };
     },
     []
   );
+
+  const resendConfirmation = useCallback(async (email: string) => {
+    const env = getMobileEnv();
+    if (!env.isSupabaseConfigured) {
+      return { error: "Supabase is not configured." };
+    }
+    const supabase = getSupabaseClient();
+    const emailRedirectTo = env.apiBaseUrl
+      ? `${env.apiBaseUrl}/auth/callback?next=/dashboard`
+      : undefined;
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: emailRedirectTo ? { emailRedirectTo } : undefined,
+    });
+    if (error) return { error: error.message };
+    return {};
+  }, []);
 
   const resetPassword = useCallback(async (email: string) => {
     if (!getMobileEnv().isSupabaseConfigured) {
@@ -187,6 +226,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isConfigured: isSupabaseConfigured,
         signIn,
         signUp,
+        resendConfirmation,
         resetPassword,
         signOut,
         refreshProfile,
