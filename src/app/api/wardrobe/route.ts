@@ -6,7 +6,7 @@ import {
   parsePagination,
   requireApiUser,
 } from "@/lib/api/helpers";
-import { mapWardrobeRow } from "@/lib/api/mappers";
+import { mapWardrobeRow, mapWardrobeRows } from "@/lib/api/mappers";
 import { wardrobeItemCreateSchema } from "@/lib/validations/wardrobe";
 import type { Json } from "@/types/database";
 
@@ -52,9 +52,7 @@ export async function GET(request: NextRequest) {
     return jsonError("Could not load wardrobe items.", 500);
   }
 
-  const mapped = await Promise.all(
-    (data ?? []).map((row) => mapWardrobeRow(supabase, row))
-  );
+  const mapped = await mapWardrobeRows(supabase, data ?? []);
   const total = count ?? mapped.length;
 
   return jsonOk({

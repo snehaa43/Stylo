@@ -9,6 +9,30 @@ import type { Database } from "@/types/database";
 
 export const MEDIA_BUCKET = "stylo-media";
 const SIGNED_URL_TTL_SECONDS = 60 * 15; // 15 minutes short-lived signed URLs (PRD §12.1)
+const SIGNED_URL_CACHE_TTL_MS = 10 * 60 * 1000; // Cache signed URLs for 10 min (< 15 min expiry)
+const FALLBACK_GARMENT_IMAGE = "/images/wardrobe/ivory-linen-shirt.svg";
+
+const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+function getCachedSignedUrl(imagePath: string): string | null {
+  const entry = signedUrlCache.get(imagePath);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    signedUrlCache.delete(imagePath);
+    return null;
+  }
+  return entry.url;
+}
+
+function setCachedSignedUrl(imagePath: string, url: string) {
+  if (signedUrlCache.size > 500) {
+    signedUrlCache.clear();
+  }
+  signedUrlCache.set(imagePath, {
+    url,
+    expiresAt: Date.now() + SIGNED_URL_CACHE_TTL_MS,
+  });
+}
 
 export interface ValidatedUpload {
   valid: boolean;
@@ -125,20 +149,77 @@ export async function resolveMediaUrl(
   imagePath: string
 ): Promise<string> {
   if (!imagePath) {
-    return "/images/wardrobe/ivory-linen-shirt.svg";
+    return FALLBACK_GARMENT_IMAGE;
   }
   if (imagePath.startsWith("/")) {
     return imagePath;
   }
+
+  const cached = getCachedSignedUrl(imagePath);
+  if (cached) return cached;
 
   const { data, error } = await supabase.storage
     .from(MEDIA_BUCKET)
     .createSignedUrl(imagePath, SIGNED_URL_TTL_SECONDS);
 
   if (error || !data?.signedUrl) {
-    return "/images/wardrobe/ivory-linen-shirt.svg";
+    return FALLBACK_GARMENT_IMAGE;
   }
+  setCachedSignedUrl(imagePath, data.signedUrl);
   return data.signedUrl;
+}
+
+/**
+ * Resolves many storage paths in ONE batch Supabase Storage call (`createSignedUrls`)
+ * instead of N separate HTTP round-trips, with a 10-minute in-memory TTL cache.
+ */
+export async function resolveMediaUrlsBatch(
+  supabase: SupabaseClient<Database>,
+  imagePaths: readonly string[]
+): Promise<Map<string, string>> {
+  const result = new Map<string, string>();
+  const toSignSet = new Set<string>();
+
+  for (const path of imagePaths) {
+    if (!path) continue;
+    if (path.startsWith("/")) {
+      result.set(path, path);
+      continue;
+    }
+    const cached = getCachedSignedUrl(path);
+    if (cached) {
+      result.set(path, cached);
+    } else {
+      toSignSet.add(path);
+    }
+  }
+
+  const toSign = Array.from(toSignSet);
+  if (toSign.length === 0) {
+    return result;
+  }
+
+  const { data, error } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .createSignedUrls(toSign, SIGNED_URL_TTL_SECONDS);
+
+  if (!error && Array.isArray(data)) {
+    for (const entry of data) {
+      if (entry.path && entry.signedUrl) {
+        result.set(entry.path, entry.signedUrl);
+        setCachedSignedUrl(entry.path, entry.signedUrl);
+      }
+    }
+  }
+
+  // Fill any failed or missing paths with the safe local fallback
+  for (const path of toSign) {
+    if (!result.has(path)) {
+      result.set(path, FALLBACK_GARMENT_IMAGE);
+    }
+  }
+
+  return result;
 }
 
 export async function deleteStorageObjectIfOwned(
@@ -148,6 +229,7 @@ export async function deleteStorageObjectIfOwned(
 ): Promise<void> {
   if (!imagePath || imagePath.startsWith("/")) return;
   if (!imagePath.startsWith(`${userId}/`)) return;
+  signedUrlCache.delete(imagePath);
   await supabase.storage.from(MEDIA_BUCKET).remove([imagePath]);
 }
 

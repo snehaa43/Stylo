@@ -5,7 +5,7 @@ import {
   jsonOk,
   requireApiUser,
 } from "@/lib/api/helpers";
-import { mapWardrobeRow } from "@/lib/api/mappers";
+import { mapWardrobeRows } from "@/lib/api/mappers";
 import { runOutfitRescueWithGemini } from "@/lib/gemini/service";
 import { outfitRescueSchema } from "@/lib/validations/contextual";
 
@@ -38,9 +38,7 @@ export async function POST(request: NextRequest) {
     .eq("user_id", user.id)
     .eq("status", "available");
 
-  const available = await Promise.all(
-    (rows ?? []).map((r) => mapWardrobeRow(supabase, r))
-  );
+  const available = await mapWardrobeRows(supabase, rows ?? []);
   const anchorItem = parsed.data.selectedItemId
     ? available.find((w) => w.id === parsed.data.selectedItemId) ?? null
     : null;

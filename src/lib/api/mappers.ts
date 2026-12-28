@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { resolveMediaUrl } from "@/lib/api/upload";
+import { resolveMediaUrl, resolveMediaUrlsBatch } from "@/lib/api/upload";
 import {
   styleDnaAiAnalysisOutputSchema,
   styleDnaQuestionnairePayloadSchema,
@@ -22,11 +22,7 @@ type StyleProfileRow = Database["public"]["Tables"]["style_profiles"]["Row"];
 type SignalRow = Database["public"]["Tables"]["style_preferences"]["Row"];
 type OutfitRow = Database["public"]["Tables"]["outfits"]["Row"];
 
-export async function mapWardrobeRow(
-  supabase: SupabaseClient<Database>,
-  row: WardrobeRow
-): Promise<WardrobeItem> {
-  const imageUrl = await resolveMediaUrl(supabase, row.image_path);
+function buildWardrobeItem(row: WardrobeRow, imageUrl: string): WardrobeItem {
   return {
     id: row.id,
     userId: row.user_id,
@@ -50,6 +46,35 @@ export async function mapWardrobeRow(
         : {},
     createdAt: row.created_at,
   };
+}
+
+export async function mapWardrobeRow(
+  supabase: SupabaseClient<Database>,
+  row: WardrobeRow
+): Promise<WardrobeItem> {
+  const imageUrl = await resolveMediaUrl(supabase, row.image_path);
+  return buildWardrobeItem(row, imageUrl);
+}
+
+/**
+ * Batch-maps wardrobe rows using a single Supabase Storage `createSignedUrls`
+ * request + TTL cache instead of N separate storage HTTP round-trips.
+ */
+export async function mapWardrobeRows(
+  supabase: SupabaseClient<Database>,
+  rows: WardrobeRow[]
+): Promise<WardrobeItem[]> {
+  if (rows.length === 0) return [];
+  const urlMap = await resolveMediaUrlsBatch(
+    supabase,
+    rows.map((r) => r.image_path)
+  );
+  return rows.map((row) =>
+    buildWardrobeItem(
+      row,
+      urlMap.get(row.image_path) ?? "/images/wardrobe/ivory-linen-shirt.svg"
+    )
+  );
 }
 
 export function mapStyleProfileRow(
@@ -130,11 +155,18 @@ export async function hydrateOutfits(
   if (rows.length === 0) return [];
   const outfitIds = rows.map((r) => r.id);
 
-  const { data: joinRows } = await supabase
-    .from("outfit_items")
-    .select("id, outfit_id, wardrobe_item_id, position")
-    .in("outfit_id", outfitIds)
-    .order("position", { ascending: true });
+  const [{ data: joinRows }, { data: feedbackRows }] = await Promise.all([
+    supabase
+      .from("outfit_items")
+      .select("id, outfit_id, wardrobe_item_id, position")
+      .in("outfit_id", outfitIds)
+      .order("position", { ascending: true }),
+    supabase
+      .from("outfit_feedback")
+      .select("outfit_id, feedback_type, created_at")
+      .in("outfit_id", outfitIds)
+      .order("created_at", { ascending: false }),
+  ]);
 
   const itemIds = Array.from(
     new Set((joinRows ?? []).map((j) => j.wardrobe_item_id))
@@ -148,16 +180,8 @@ export async function hydrateOutfits(
           .in("id", itemIds)
       : { data: [] as WardrobeRow[] };
 
-  const mappedItems = await Promise.all(
-    (itemRows ?? []).map((r) => mapWardrobeRow(supabase, r))
-  );
+  const mappedItems = await mapWardrobeRows(supabase, itemRows ?? []);
   const itemById = new Map(mappedItems.map((i) => [i.id, i]));
-
-  const { data: feedbackRows } = await supabase
-    .from("outfit_feedback")
-    .select("outfit_id, feedback_type, created_at")
-    .in("outfit_id", outfitIds)
-    .order("created_at", { ascending: false });
 
   const latestFeedback = new Map<string, "like" | "dislike">();
   for (const fb of feedbackRows ?? []) {

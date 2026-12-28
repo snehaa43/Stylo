@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { invalidateApiCache } from "@/lib/api/http-client";
 
 export interface ServiceQueryState<T> {
   data: T | null;
@@ -17,28 +18,70 @@ export function useServiceQuery<T>(
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (forceRefresh = false) => {
+    const id = ++requestIdRef.current;
+    if (forceRefresh) {
+      invalidateApiCache();
+    }
     setLoading(true);
     setError(null);
     try {
       const result = await fetcher();
-      setData(result);
+      if (id === requestIdRef.current) {
+        setData(result);
+      }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while loading data."
-      );
+      if (id === requestIdRef.current) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while loading data."
+        );
+      }
     } finally {
-      setLoading(false);
+      if (id === requestIdRef.current) {
+        setLoading(false);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
   useEffect(() => {
-    void run();
-  }, [run]);
+    let active = true;
+    const id = ++requestIdRef.current;
 
-  return { data, loading, error, refetch: run, setData };
+    void (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await fetcher();
+        if (active && id === requestIdRef.current) {
+          setData(result);
+        }
+      } catch (err) {
+        if (active && id === requestIdRef.current) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Something went wrong while loading data."
+          );
+        }
+      } finally {
+        if (active && id === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  const refetch = useCallback(() => run(true), [run]);
+
+  return { data, loading, error, refetch, setData };
 }

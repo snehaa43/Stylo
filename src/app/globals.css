@@ -59,10 +59,10 @@
   --radius: 0.75rem;
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Typography tokens — Gloock (high-contrast condensed display serif) + Fraunces (optical editorial serif) */
-  --font-sans: "Fraunces", "Gloock", Georgia, serif;
-  --font-display: "Gloock", "Fraunces", Georgia, serif;
-  --font-mono: "Fraunces", "Gloock", Georgia, serif;
+  /* Typography tokens — self-hosted via next/font/google */
+  --font-sans: var(--font-fraunces), var(--font-gloock), Georgia, serif;
+  --font-display: var(--font-gloock), var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-fraunces), var(--font-gloock), Georgia, serif;
 }
 
 @theme inline {
@@ -118,7 +118,7 @@
   h4,
   h5,
   h6 {
-    font-family: "Bodoni Moda", Didot, "Bodoni MT", serif;
+    font-family: var(--font-bodoni), Didot, "Bodoni MT", serif;
     font-weight: 600;
     letter-spacing: 0.01em;
   }
@@ -142,7 +142,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: "Bodoni Moda", Didot, "Bodoni MT", serif;
+  font-family: var(--font-bodoni), Didot, "Bodoni MT", serif;
   font-weight: 600;
 }
 
@@ -152,17 +152,17 @@ h6 {
 }
 
 .font-script-editorial {
-  font-family: "WindSong", "Brush Script MT", cursive;
+  font-family: var(--font-windsong), "Brush Script MT", cursive;
   font-weight: 500;
 }
 
 .font-condensed-editorial {
-  font-family: "Anton", Impact, sans-serif;
+  font-family: var(--font-anton), Impact, sans-serif;
   font-weight: 400;
 }
 
 .font-didone {
-  font-family: "Bodoni Moda", Didot, "Bodoni MT", serif;
+  font-family: var(--font-bodoni), Didot, "Bodoni MT", serif;
   font-weight: 600;
 }
 

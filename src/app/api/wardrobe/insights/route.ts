@@ -1,5 +1,5 @@
 import { jsonError, jsonOk, requireApiUser } from "@/lib/api/helpers";
-import { mapWardrobeRow } from "@/lib/api/mappers";
+import { mapWardrobeRows } from "@/lib/api/mappers";
 import {
   WARDROBE_CATEGORY_LABELS,
   type WardrobeCategory,
@@ -27,9 +27,7 @@ export async function GET() {
     return jsonError("Could not compute wardrobe insights.", 500);
   }
 
-  const items = await Promise.all(
-    (itemRows ?? []).map((r) => mapWardrobeRow(supabase, r))
-  );
+  const items = await mapWardrobeRows(supabase, itemRows ?? []);
   const available = items.filter((i) => i.status === "available");
 
   // Compute wear counts strictly from recorded outfit_history -> outfit_items

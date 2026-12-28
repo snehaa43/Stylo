@@ -3,6 +3,7 @@ import { jsonError, jsonOk, requireApiUser } from "@/lib/api/helpers";
 import {
   deleteStorageObjectIfOwned,
   resolveMediaUrl,
+  resolveMediaUrlsBatch,
 } from "@/lib/api/upload";
 import { smartBuyDecisionSchema } from "@/lib/validations/smart-buy";
 import type { SmartBuyReport } from "@/types/domain";
@@ -20,20 +21,24 @@ export async function GET() {
 
   if (error) return jsonError("Could not load Smart Buy wishlist.", 500);
 
-  const items = await Promise.all(
-    (data ?? []).map(async (row) => ({
-      id: row.id,
-      userId: row.user_id,
-      name: row.name,
-      imagePath: row.image_path,
-      imageUrl: await resolveMediaUrl(supabase, row.image_path),
-      price: row.price !== null ? Number(row.price) : null,
-      currency: row.currency,
-      report: row.report as unknown as SmartBuyReport,
-      status: row.status,
-      createdAt: row.created_at,
-    }))
+  const rows = data ?? [];
+  const urlMap = await resolveMediaUrlsBatch(
+    supabase,
+    rows.map((r) => r.image_path)
   );
+  const items = rows.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    imagePath: row.image_path,
+    imageUrl:
+      urlMap.get(row.image_path) ?? "/images/wardrobe/ivory-linen-shirt.svg",
+    price: row.price !== null ? Number(row.price) : null,
+    currency: row.currency,
+    report: row.report as unknown as SmartBuyReport,
+    status: row.status,
+    createdAt: row.created_at,
+  }));
 
   return jsonOk(items);
 }

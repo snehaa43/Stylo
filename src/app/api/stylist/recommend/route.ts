@@ -8,7 +8,7 @@ import {
 import {
   hydrateOutfits,
   mapStyleProfileRow,
-  mapWardrobeRow,
+  mapWardrobeRows,
 } from "@/lib/api/mappers";
 import { reasonOutfitsWithGemini } from "@/lib/gemini/service";
 import {
@@ -56,9 +56,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Could not read your wardrobe.", 500);
   }
 
-  const wardrobe = await Promise.all(
-    (wardrobeRows ?? []).map((r) => mapWardrobeRow(supabase, r))
-  );
+  const wardrobe = await mapWardrobeRows(supabase, wardrobeRows ?? []);
   const styleProfile = mapStyleProfileRow(styleRow ?? null, user.id);
 
   // Deterministic ownership + availability + constraint filter (PRD §5.3)

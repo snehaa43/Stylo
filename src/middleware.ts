@@ -8,8 +8,11 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except static files and Next.js internals.
+     * Match page routes only. Skip static assets, Next.js internals, Vercel
+     * analytics endpoints, and /api/* (which verify auth directly via
+     * requireApiUser() so we avoid paying two Supabase Auth round-trips per
+     * API request).
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/|_next/static|_next/image|_vercel/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

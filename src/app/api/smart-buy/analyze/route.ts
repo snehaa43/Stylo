@@ -5,7 +5,7 @@ import {
   jsonOk,
   requireApiUser,
 } from "@/lib/api/helpers";
-import { mapWardrobeRow } from "@/lib/api/mappers";
+import { mapWardrobeRows } from "@/lib/api/mappers";
 import {
   resolveMediaUrl,
   uploadUserImage,
@@ -97,9 +97,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle(),
   ]);
 
-  const wardrobe = await Promise.all(
-    (wardrobeRows ?? []).map((r) => mapWardrobeRow(supabase, r))
-  );
+  const wardrobe = await mapWardrobeRows(supabase, wardrobeRows ?? []);
   const category = parsed.data.categoryHint ?? "tops";
   const color = parsed.data.colorHint?.trim().toLowerCase() || "neutral";
   const userBudget =

@@ -142,12 +142,45 @@ const openWeatherMapProvider: WeatherProvider = {
 
 let activeWeatherProvider: WeatherProvider = openWeatherMapProvider;
 
+const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
+const weatherCache = new Map<
+  string,
+  { snapshot: WeatherSnapshot; expiresAt: number }
+>();
+
+function getWeatherCacheKey(params: WeatherLookupParams): string | null {
+  if (params.lat !== undefined && params.lon !== undefined) {
+    return `geo:${params.lat.toFixed(2)},${params.lon.toFixed(2)}`;
+  }
+  const city = params.location?.trim().toLowerCase();
+  return city ? `city:${city}` : null;
+}
+
 export function setWeatherProviderForTest(provider: WeatherProvider | null) {
   activeWeatherProvider = provider ?? openWeatherMapProvider;
+  weatherCache.clear();
 }
 
 export async function getWeatherSnapshot(
   params: WeatherLookupParams
 ): Promise<WeatherSnapshot> {
-  return activeWeatherProvider.fetchWeather(params);
+  const key = getWeatherCacheKey(params);
+  if (key && process.env.WEATHER_API_KEY?.trim()) {
+    const hit = weatherCache.get(key);
+    if (hit && Date.now() < hit.expiresAt) {
+      return hit.snapshot;
+    }
+  }
+
+  const snapshot = await activeWeatherProvider.fetchWeather(params);
+  if (key && snapshot.available) {
+    if (weatherCache.size > 100) {
+      weatherCache.clear();
+    }
+    weatherCache.set(key, {
+      snapshot,
+      expiresAt: Date.now() + WEATHER_CACHE_TTL_MS,
+    });
+  }
+  return snapshot;
 }

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -13,34 +14,37 @@ const PROFILE_SELECT_COLUMNS =
 
 /**
  * Loads the verified authenticated user and their own row from `public.profiles`.
- * Identity is always derived server-side via `supabase.auth.getUser()`.
+ * Deduplicated per-request via `React.cache()` so `(dashboard)/layout.tsx` and
+ * nested pages never pay duplicate Supabase Auth + DB round-trips.
  */
-export async function getCurrentUserProfile(): Promise<UserWithProfile | null> {
-  if (!isSupabaseConfigured()) {
-    return null;
+export const getCurrentUserProfile = cache(
+  async (): Promise<UserWithProfile | null> => {
+    if (!isSupabaseConfigured()) {
+      return null;
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return null;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select(PROFILE_SELECT_COLUMNS)
+      .eq("id", user.id)
+      .maybeSingle();
+
+    return {
+      user,
+      profile: profile ?? null,
+    };
   }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return null;
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(PROFILE_SELECT_COLUMNS)
-    .eq("id", user.id)
-    .maybeSingle();
-
-  return {
-    user,
-    profile: profile ?? null,
-  };
-}
+);
 
 export function getDisplayName(
   profile: Pick<Profile, "name"> | null,

@@ -5,7 +5,7 @@ import {
   jsonOk,
   requireApiUser,
 } from "@/lib/api/helpers";
-import { mapStyleProfileRow, mapWardrobeRow } from "@/lib/api/mappers";
+import { mapStyleProfileRow, mapWardrobeRows } from "@/lib/api/mappers";
 import { generateChatReplyWithGemini } from "@/lib/gemini/service";
 import { chatSendSchema } from "@/lib/validations/chat";
 import {
@@ -72,9 +72,7 @@ export async function GET(request: NextRequest) {
         .eq("user_id", user.id)
         .in("id", Array.from(referencedIds));
 
-      const mapped = await Promise.all(
-        (itemRows ?? []).map((row) => mapWardrobeRow(supabase, row))
-      );
+      const mapped = await mapWardrobeRows(supabase, itemRows ?? []);
       for (const item of mapped) {
         itemsById.set(item.id, item);
       }
@@ -221,9 +219,7 @@ export async function POST(request: NextRequest) {
     return jsonError("Could not store chat message.", 500);
   }
 
-  const availableItems = await Promise.all(
-    (wardrobeRows ?? []).map((r) => mapWardrobeRow(supabase, r))
-  );
+  const availableItems = await mapWardrobeRows(supabase, wardrobeRows ?? []);
   const styleProfile = mapStyleProfileRow(styleRow ?? null, user.id);
 
   // Hydrate questionnaire responses & analysis from snapshot fallback if needed

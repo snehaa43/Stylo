@@ -1,6 +1,48 @@
 import type { Metadata } from "next";
+import {
+  Anton,
+  Bodoni_Moda,
+  Fraunces,
+  Gloock,
+  WindSong,
+} from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-fraunces",
+});
+
+const gloock = Gloock({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-gloock",
+});
+
+const bodoniModa = Bodoni_Moda({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-bodoni",
+});
+
+const windSong = WindSong({
+  subsets: ["latin"],
+  weight: "500",
+  display: "swap",
+  variable: "--font-windsong",
+});
+
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-anton",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -17,20 +59,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Gloock&family=WindSong:wght@500&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${gloock.variable} ${bodoniModa.variable} ${windSong.variable} ${anton.variable}`}
+    >
       <body className="min-h-screen bg-background text-foreground antialiased">
         {children}
         <Analytics />

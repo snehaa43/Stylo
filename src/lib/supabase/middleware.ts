@@ -52,6 +52,20 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  const needsAuthCheck =
+    isProtectedRoute(pathname) || isGuestOnlyAuthRoute(pathname);
+
+  // Skip the remote Supabase Auth round-trip on completely public pages when
+  // the visitor has no Supabase auth cookie at all (makes landing/docs instant).
+  if (!needsAuthCheck) {
+    const hasSupabaseCookie = request.cookies
+      .getAll()
+      .some((c) => c.name.startsWith("sb-"));
+    if (!hasSupabaseCookie) {
+      return NextResponse.next({ request });
+    }
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
