@@ -38,22 +38,32 @@ function AffiliateProductCard({
 }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(product.imageUrl) && !imageFailed;
+  const isEditorialPreview = Boolean(
+    product.imageUrl?.startsWith("/images/affiliate/")
+  );
 
   return (
     <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-border/80 bg-card shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-md">
       <div>
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#f6f4ef]">
           {showImage && product.imageUrl ? (
-            <Image
-              src={product.imageUrl}
-              alt={product.name}
-              fill
-              loading="lazy"
-              unoptimized={!shouldOptimizeImage(product.imageUrl)}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              onError={() => setImageFailed(true)}
-              className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
-            />
+            <>
+              <Image
+                src={product.imageUrl}
+                alt={product.name}
+                fill
+                loading="lazy"
+                unoptimized={!shouldOptimizeImage(product.imageUrl)}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                onError={() => setImageFailed(true)}
+                className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+              {isEditorialPreview ? (
+                <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-card/85 px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground backdrop-blur-xs">
+                  Style preview
+                </span>
+              ) : null}
+            </>
           ) : (
             <div
               className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-muted-foreground"

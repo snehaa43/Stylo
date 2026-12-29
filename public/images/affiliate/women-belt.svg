@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Slim warm brown leather women belt style preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#EDE7DD"/>
+    </linearGradient>
+    <linearGradient id="leather" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9A6847"/>
+      <stop offset="55%" stop-color="#75492D"/>
+      <stop offset="100%" stop-color="#4D2E1B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2D8A3"/>
+      <stop offset="50%" stop-color="#C89E5D"/>
+      <stop offset="100%" stop-color="#8D6830"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#26150C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#26150C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <ellipse cx="200" cy="346" rx="134" ry="20" fill="url(#shadow)"/>
+  <!-- Coiled slim leather waist belt -->
+  <g transform="translate(0,8)">
+    <!-- Back inner coil -->
+    <ellipse cx="200" cy="236" rx="108" ry="64" fill="none" stroke="#53321E" stroke-width="26"/>
+    <ellipse cx="200" cy="236" rx="95" ry="52" fill="#EDE7DD" opacity="0.55"/>
+    <!-- Mid leather loop -->
+    <path d="M88 242 C88 292 140 326 202 326 C264 326 314 292 314 242 C314 218 302 198 282 184" fill="none" stroke="url(#leather)" stroke-width="28" stroke-linecap="round"/>
+    <!-- Front curved belt band -->
+    <path d="M90 250 C106 300 156 322 214 320 C268 318 314 288 316 248" fill="none" stroke="#361E11" stroke-width="32" stroke-linecap="round"/>
+    <path d="M90 250 C106 300 156 322 214 320 C268 318 314 288 316 248" fill="none" stroke="url(#leather)" stroke-width="27" stroke-linecap="round"/>
+    <!-- Subtle saddle stitch -->
+    <path d="M104 266 C126 302 168 316 214 314 C260 312 296 290 306 264" fill="none" stroke="#DFC09F" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.6"/>
+    <!-- Refined oval brushed gold buckle -->
+    <ellipse cx="148" cy="306" rx="28" ry="20" transform="rotate(14 148 306)" fill="none" stroke="url(#gold)" stroke-width="7"/>
+    <line x1="128" y1="301" x2="156" y2="308" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+    <!-- Leather keeper loop -->
+    <rect x="176" y="294" width="16" height="32" rx="4" transform="rotate(6 184 310)" fill="#663E26" stroke="#361E11" stroke-width="1.6"/>
+    <!-- Belt holes along visible side -->
+    <g fill="#2C170C">
+      <circle cx="242" cy="310" r="2.6"/>
+      <circle cx="262" cy="304" r="2.6"/>
+      <circle cx="280" cy="295" r="2.6"/>
+    </g>
+  </g>
+</svg>

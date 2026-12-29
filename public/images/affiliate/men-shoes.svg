@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Classic tailored men leather shoes style preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#EDE7DD"/>
+    </linearGradient>
+    <linearGradient id="cognac" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7B4E32"/>
+      <stop offset="60%" stop-color="#58341E"/>
+      <stop offset="100%" stop-color="#3E2313"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#26150C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#26150C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <ellipse cx="204" cy="346" rx="142" ry="18" fill="url(#shadow)"/>
+  <!-- Back loafer silhouette -->
+  <g transform="translate(-14,-26) scale(0.93)" opacity="0.48">
+    <path d="M84 300 L96 244 C118 258 154 256 184 228 C206 218 232 238 258 260 C292 270 330 276 344 294 L344 314 L84 314 Z" fill="#5A3722"/>
+  </g>
+  <!-- Foreground classic penny loafer -->
+  <g transform="translate(6,12)">
+    <!-- Inner leather lining -->
+    <path d="M108 240 C134 256 164 254 186 234 L168 262 L106 258 Z" fill="#C9A889" stroke="#2D1A0E" stroke-width="1.4"/>
+    <!-- Main polished leather upper -->
+    <path d="M74 302 L86 240 C92 232 104 234 114 242 C136 258 164 256 184 234 C194 222 208 218 220 226 L264 260 C298 270 332 276 346 294 C350 300 348 310 340 312 L80 312 C74 312 72 308 74 302 Z" fill="url(#cognac)" stroke="#26150C" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Penny saddle strap -->
+    <path d="M188 236 L222 228 L244 274 L208 282 Z" fill="#4B2B18" stroke="#26150C" stroke-width="1.6" stroke-linejoin="round"/>
+    <ellipse cx="215" cy="252" rx="9" ry="4" transform="rotate(-14 215 252)" fill="#7B4E32" stroke="#26150C" stroke-width="1.2"/>
+    <!-- Apron hand-stitching -->
+    <path d="M236 258 C264 266 298 274 320 286" fill="none" stroke="#D5B392" stroke-width="1.3" stroke-dasharray="3.5 3" opacity="0.7"/>
+    <!-- Subtle shine highlight -->
+    <path d="M280 284 C304 286 324 290 334 298" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.18"/>
+    <!-- Stacked wooden heel & welted outsole -->
+    <path d="M74 310 L344 310 L344 322 C344 326 336 328 326 328 L174 328 L168 334 L76 334 L74 310 Z" fill="#23140C" stroke="#180D08" stroke-width="1.6" stroke-linejoin="round"/>
+    <!-- Welt stitch line -->
+    <line x1="78" y1="315" x2="340" y2="315" stroke="#A67B5B" stroke-width="1.1" stroke-dasharray="3 2.5" opacity="0.65"/>
+  </g>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Minimalist women sneakers style preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#EDE7DD"/>
+    </linearGradient>
+    <linearGradient id="upper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFECE6"/>
+    </linearGradient>
+    <linearGradient id="sole" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F5"/>
+      <stop offset="100%" stop-color="#E4DDD2"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#26150C" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#26150C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <ellipse cx="206" cy="348" rx="138" ry="18" fill="url(#shadow)"/>
+  <!-- Back sneaker (subtle depth pair) -->
+  <g transform="translate(-16,-24) scale(0.92)" opacity="0.58">
+    <path d="M88 292 L114 232 C122 214 134 214 146 226 C158 238 176 244 196 236 L220 218 L272 262 C298 272 326 276 340 288 C346 293 346 304 340 308 L94 308 C86 308 84 300 88 292 Z" fill="#F2EDE6" stroke="#4A3A2E" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M88 294 L344 294 L342 312 C340 318 334 320 326 320 L98 320 C90 320 86 314 86 306 Z" fill="#E6DFD5" stroke="#4A3A2E" stroke-width="1.5"/>
+  </g>
+  <!-- Foreground sneaker -->
+  <g transform="translate(8,14)">
+    <!-- Heel tab accent -->
+    <path d="M98 228 C104 214 116 212 126 222 L118 242 L94 242 Z" fill="#B89B7C" stroke="#30241C" stroke-width="1.7" stroke-linejoin="round"/>
+    <!-- Main upper -->
+    <path d="M74 302 L94 236 C100 220 116 220 128 232 C144 246 168 248 188 234 L208 214 C216 210 224 214 232 224 L274 264 C300 272 328 276 342 290 C348 296 348 306 342 310 L82 310 C74 310 70 306 74 302 Z" fill="url(#upper)" stroke="#30241C" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Quarter panel stitching -->
+    <path d="M126 296 C138 268 164 252 204 248 L244 296" fill="none" stroke="#8C7765" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <!-- Toe cap -->
+    <path d="M274 264 C284 278 294 290 300 306" fill="none" stroke="#30241C" stroke-width="1.4" opacity="0.6"/>
+    <!-- Laces -->
+    <g stroke="#30241C" stroke-width="2" stroke-linecap="round">
+      <line x1="210" y1="226" x2="224" y2="220"/>
+      <line x1="222" y1="238" x2="236" y2="232"/>
+      <line x1="234" y1="250" x2="248" y2="244"/>
+      <line x1="246" y1="262" x2="260" y2="256"/>
+    </g>
+    <!-- Eyelets -->
+    <g fill="#B89B7C">
+      <circle cx="212" cy="227" r="2.2"/>
+      <circle cx="224" cy="239" r="2.2"/>
+      <circle cx="236" cy="251" r="2.2"/>
+      <circle cx="248" cy="263" r="2.2"/>
+    </g>
+    <!-- Clean cupsole -->
+    <path d="M72 304 L344 304 L344 322 C344 330 336 334 324 334 L88 334 C76 334 70 328 70 318 Z" fill="url(#sole)" stroke="#30241C" stroke-width="2" stroke-linejoin="round"/>
+    <line x1="78" y1="316" x2="338" y2="316" stroke="#8C7765" stroke-width="1.1" opacity="0.55"/>
+  </g>
+</svg>

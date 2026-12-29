@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { StyloWordmark } from "@/components/shared/stylo-wordmark";
 import { useClientAuthStatus } from "@/hooks/use-client-auth-status";
 
@@ -37,36 +36,6 @@ export function PublicFooter({
   return (
     <footer className="relative z-10 border-t border-white/12 bg-[#070606] text-white">
       <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
-        {/* Top editorial CTA band */}
-        <div className="flex flex-col gap-6 border-b border-white/10 py-14 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-xl space-y-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#EBE1CC]/75">
-              Your Personal Fashion Companion
-            </p>
-            <h2 className="font-editorial text-3xl font-normal tracking-tight text-white sm:text-4xl">
-              Dress intentionally with the wardrobe you already own.
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={isAuthenticated ? "/dashboard" : "/signup"}
-              className="inline-flex items-center gap-2 rounded-full bg-[#EBE1CC] px-6 py-2.5 text-xs font-semibold tracking-wide text-[#141210] transition-colors hover:bg-[#f6efe0]"
-            >
-              {isAuthenticated ? "Enter Wardrobe" : "Get started free"}
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={(e) => handleSectionClick(e, "top")}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:bg-white/10 hover:text-white"
-            >
-              Back to top
-              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
         {/* Main structured footer columns */}
         <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand column */}

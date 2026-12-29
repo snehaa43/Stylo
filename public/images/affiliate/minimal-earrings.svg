@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Minimalist sculptural hoop earrings style preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#EDE7DD"/>
+    </linearGradient>
+    <linearGradient id="goldMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6E3B4"/>
+      <stop offset="45%" stop-color="#CFA462"/>
+      <stop offset="100%" stop-color="#8F6932"/>
+    </linearGradient>
+    <linearGradient id="goldInner" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B08748"/>
+      <stop offset="100%" stop-color="#EAD09B"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#26150C" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#26150C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <!-- Subtle editorial stone block surface -->
+  <ellipse cx="144" cy="346" rx="64" ry="12" fill="url(#shadow)"/>
+  <ellipse cx="262" cy="362" rx="64" ry="12" fill="url(#shadow)"/>
+  <!-- Left sculpted hoop earring -->
+  <g transform="translate(144,244) rotate(-8)">
+    <!-- Outer teardrop hoop -->
+    <path d="M0 -82 C38 -82 64 -44 64 12 C64 64 38 94 0 94 C-38 94 -64 64 -64 12 C-64 -44 -38 -82 0 -82 Z M0 -58 C-24 -58 -40 -30 -40 12 C-40 50 -24 70 0 70 C24 70 40 50 40 12 C40 -30 24 -58 0 -58 Z" fill="url(#goldMetal)" fill-rule="evenodd" stroke="#7E5C2A" stroke-width="1.5"/>
+    <!-- Hinge post -->
+    <path d="M-12 -82 L12 -82 L10 -66 L-10 -66 Z" fill="#E8CE96" stroke="#7E5C2A" stroke-width="1.2"/>
+    <line x1="-2" y1="-82" x2="-2" y2="-98" stroke="#9B753D" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Specular shine arc -->
+    <path d="M-46 -12 C-46 -42 -30 -64 -10 -70" fill="none" stroke="#FFF9E8" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/>
+    <path d="M46 28 C44 54 28 74 8 80" fill="none" stroke="#FFF9E8" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>
+  </g>
+  <!-- Right sculpted hoop earring -->
+  <g transform="translate(260,260) rotate(9)">
+    <path d="M0 -82 C38 -82 64 -44 64 12 C64 64 38 94 0 94 C-38 94 -64 64 -64 12 C-64 -44 -38 -82 0 -82 Z M0 -58 C-24 -58 -40 -30 -40 12 C-40 50 -24 70 0 70 C24 70 40 50 40 12 C40 -30 24 -58 0 -58 Z" fill="url(#goldMetal)" fill-rule="evenodd" stroke="#7E5C2A" stroke-width="1.5"/>
+    <path d="M-12 -82 L12 -82 L10 -66 L-10 -66 Z" fill="url(#goldInner)" stroke="#7E5C2A" stroke-width="1.2"/>
+    <line x1="2" y1="-82" x2="2" y2="-98" stroke="#9B753D" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-46 -12 C-46 -42 -30 -64 -10 -70" fill="none" stroke="#FFF9E8" stroke-width="3.2" stroke-linecap="round" opacity="0.7"/>
+    <path d="M46 28 C44 54 28 74 8 80" fill="none" stroke="#FFF9E8" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

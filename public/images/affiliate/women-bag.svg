@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Structured minimalist women handbag style preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#EDE7DD"/>
+    </linearGradient>
+    <linearGradient id="bagBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A3A31"/>
+      <stop offset="55%" stop-color="#352821"/>
+      <stop offset="100%" stop-color="#221914"/>
+    </linearGradient>
+    <linearGradient id="bagFlap" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#56443A"/>
+      <stop offset="100%" stop-color="#3A2C25"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#26150C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#26150C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <ellipse cx="200" cy="396" rx="118" ry="16" fill="url(#shadow)"/>
+  <!-- Shoulder handle arch -->
+  <path d="M136 206 C136 112 264 112 264 206" fill="none" stroke="#2D221C" stroke-width="14" stroke-linecap="round"/>
+  <path d="M136 206 C136 112 264 112 264 206" fill="none" stroke="#5E4B40" stroke-width="2" opacity="0.45"/>
+  <!-- Gold handle anchor rings -->
+  <rect x="129" y="198" width="14" height="14" rx="4" fill="none" stroke="#C59D5F" stroke-width="3"/>
+  <rect x="257" y="198" width="14" height="14" rx="4" fill="none" stroke="#C59D5F" stroke-width="3"/>
+  <!-- Structured trapezoid body -->
+  <path d="M98 214 C98 206 105 202 114 202 L286 202 C295 202 302 206 302 214 L314 374 C315 384 308 390 296 390 L104 390 C92 390 85 384 86 374 Z" fill="url(#bagBody)" stroke="#1A1310" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Subtle side gusset shading -->
+  <line x1="112" y1="210" x2="104" y2="384" stroke="#FFFFFF" stroke-width="1.2" opacity="0.1"/>
+  <line x1="288" y1="210" x2="296" y2="384" stroke="#000000" stroke-width="1.4" opacity="0.25"/>
+  <!-- Clean front flap -->
+  <path d="M98 212 C98 206 104 202 112 202 L288 202 C296 202 302 206 302 212 L298 278 C297 288 288 294 276 294 L124 294 C112 294 103 288 102 278 Z" fill="url(#bagFlap)" stroke="#1A1310" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Flap topstitching -->
+  <path d="M110 284 L290 284" fill="none" stroke="#BFA895" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+  <!-- Minimal brushed-gold clasp -->
+  <rect x="184" y="276" width="32" height="32" rx="5" fill="#D4AF72" stroke="#8C6B37" stroke-width="1.6"/>
+  <rect x="193" y="287" width="14" height="10" rx="2" fill="#352821"/>
+  <line x1="196" y1="292" x2="204" y2="292" stroke="#F0D8A8" stroke-width="2" stroke-linecap="round"/>
+</svg>

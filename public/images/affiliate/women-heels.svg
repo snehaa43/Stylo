@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500" role="img" aria-label="Minimalist women block heels style preview">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#EDE7DD"/>
+    </linearGradient>
+    <linearGradient id="leather" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#362F2B"/>
+      <stop offset="100%" stop-color="#191513"/>
+    </linearGradient>
+    <linearGradient id="insole" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D8C3AA"/>
+      <stop offset="100%" stop-color="#C1A486"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#26150C" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#26150C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <ellipse cx="204" cy="368" rx="126" ry="16" fill="url(#shadow)"/>
+  <!-- Secondary heel silhouette for editorial pair depth -->
+  <g transform="translate(-26,-16) scale(0.92)" opacity="0.42">
+    <path d="M114 252 L144 252 L140 356 L112 356 Z" fill="#2A2421"/>
+    <path d="M114 248 C154 248 186 280 226 322 C256 348 296 350 326 344 C334 342 336 352 328 356 C288 364 244 360 212 332 C178 302 152 268 114 264 Z" fill="#2A2421"/>
+  </g>
+  <!-- Foreground sleek block heel -->
+  <g transform="translate(8,8)">
+    <!-- Sculptural block heel -->
+    <path d="M104 252 L146 254 L141 356 L102 356 Z" fill="url(#leather)" stroke="#141110" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Subtle vertical highlight on block heel -->
+    <line x1="114" y1="262" x2="112" y2="348" stroke="#FFFFFF" stroke-width="1.2" opacity="0.16"/>
+    <!-- Back heel counter -->
+    <path d="M102 252 C98 214 102 178 114 162 L134 162 C136 196 144 232 154 254 Z" fill="url(#leather)" stroke="#141110" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Ankle strap -->
+    <path d="M108 172 C132 162 170 162 188 174 L184 188 C164 178 132 178 110 186 Z" fill="url(#leather)" stroke="#141110" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Brushed gold buckle -->
+    <rect x="166" y="168" width="14" height="16" rx="3" fill="none" stroke="#C59D5F" stroke-width="2.4"/>
+    <line x1="173" y1="168" x2="173" y2="184" stroke="#C59D5F" stroke-width="1.8"/>
+    <!-- Insole & curved arch -->
+    <path d="M104 246 C146 246 184 278 228 320 C260 348 302 348 332 342 C338 341 340 347 334 350 C298 358 254 356 220 326 C180 290 144 256 104 254 Z" fill="url(#insole)" stroke="#141110" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Outer dark sole line -->
+    <path d="M104 254 C146 256 180 290 220 328 C254 358 298 360 336 351 L336 357 C296 367 250 365 214 334 C178 300 146 266 104 262 Z" fill="#181412"/>
+    <!-- Minimalist front toe strap -->
+    <path d="M248 320 C258 298 282 296 296 312 L286 346 L246 340 Z" fill="url(#leather)" stroke="#141110" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M256 310 C268 304 282 306 290 315" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.18"/>
+  </g>
+</svg>
