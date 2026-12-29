@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,7 +21,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { FadeIn } from "@/components/shared/motion-wrapper";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState } from "@/components/shared/states";
+import { CompleteYourLook } from "@/components/stylist/complete-your-look";
 import { OutfitCard } from "@/components/stylist/outfit-card";
+import { getAffiliateService } from "@/features/affiliate/services/affiliateService";
 import { getStylistService } from "@/features/recommendations/services/stylistService";
 import {
   recommendOutfitsSchema,
@@ -32,12 +34,23 @@ import {
   OCCASIONS,
   STYLE_TAG_LABELS,
   STYLE_TAGS,
+  type MatchedAffiliateProduct,
   type Outfit,
 } from "@/types/domain";
 
 export default function StylistPage() {
   const service = getStylistService();
+  const affiliateService = getAffiliateService();
   const [outfits, setOutfits] = useState<Outfit[]>([]);
+  const [affiliateProducts, setAffiliateProducts] = useState<
+    MatchedAffiliateProduct[]
+  >([]);
+  const [affiliateLoading, setAffiliateLoading] = useState(false);
+  const [affiliateDisclosure, setAffiliateDisclosure] = useState<
+    string | undefined
+  >(undefined);
+  const [activeOccasion, setActiveOccasion] = useState<string | null>(null);
+  const affiliateRequestRef = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -62,9 +75,45 @@ export default function StylistPage() {
     },
   });
 
+  async function loadAffiliateMatches(
+    generatedOutfits: Outfit[],
+    occasion: string,
+    style?: string
+  ) {
+    const requestId = ++affiliateRequestRef.current;
+    if (generatedOutfits.length === 0) {
+      setAffiliateProducts([]);
+      setAffiliateLoading(false);
+      return;
+    }
+
+    setAffiliateLoading(true);
+    try {
+      const response = await affiliateService.recommendForOutfits({
+        outfitIds: generatedOutfits.map((o) => o.id),
+        occasion,
+        style,
+      });
+      if (affiliateRequestRef.current !== requestId) return;
+      setAffiliateProducts(response.products);
+      setAffiliateDisclosure(response.disclosure);
+    } catch {
+      // Affiliate failures must never break or distract from outfit recommendations.
+      if (affiliateRequestRef.current !== requestId) return;
+      setAffiliateProducts([]);
+    } finally {
+      if (affiliateRequestRef.current === requestId) {
+        setAffiliateLoading(false);
+      }
+    }
+  }
+
   async function onSubmit(values: RecommendOutfitsInput) {
     setError(null);
     setNotice(null);
+    affiliateRequestRef.current += 1;
+    setAffiliateProducts([]);
+    setAffiliateLoading(false);
     try {
       const result = await service.recommend({
         ...values,
@@ -75,8 +124,13 @@ export default function StylistPage() {
         location: values.location?.trim() || null,
       });
       setOutfits(result.outfits);
+      setActiveOccasion(values.occasion);
       if (result.notice) {
         setNotice(result.notice);
+      }
+      // Load complementary Amazon affiliate products asynchronously after outfits render.
+      if (result.outfits.length > 0) {
+        void loadAffiliateMatches(result.outfits, values.occasion, values.style);
       }
     } catch (err) {
       setError(
@@ -300,6 +354,22 @@ export default function StylistPage() {
             ))}
           </div>
         </section>
+      ) : null}
+
+      {outfits.length > 0 ? (
+        <CompleteYourLook
+          products={affiliateProducts}
+          loading={affiliateLoading}
+          occasion={activeOccasion}
+          disclosure={affiliateDisclosure}
+          onProductClick={(product) =>
+            affiliateService.trackClick({
+              productId: product.id,
+              matchedCategory: product.matchedCategory,
+              occasion: activeOccasion,
+            })
+          }
+        />
       ) : null}
     </FadeIn>
   );

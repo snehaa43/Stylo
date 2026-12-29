@@ -6,11 +6,16 @@ import {
   STYLE_DNA_QUESTIONS,
 } from "@/features/style-dna/questionnaire-data";
 import {
+  buildDeterministicMissingProducts,
+  filterOutOwnedSuggestions,
+} from "@/lib/affiliate/matcher";
+import {
   buildDeterministicFallbackOutfits,
   validateRecommendedOutfits,
   type CandidateCombination,
   type RecommendationContext,
 } from "@/lib/recommendations/engine";
+import { missingProductsResponseSchema } from "@/lib/validations/affiliate";
 import { styleDnaAiAnalysisOutputSchema } from "@/lib/validations/style-dna";
 import { geminiOutfitResponseSchema } from "@/lib/validations/stylist";
 import { clothingAnalysisOutputSchema } from "@/lib/validations/wardrobe";
@@ -18,6 +23,8 @@ import {
   WARDROBE_CATEGORIES,
   type ClothingAnalysisResult,
   type GeminiOutfitCandidate,
+  type MissingProductSuggestion,
+  type Outfit,
   type OutfitCheckResult,
   type OutfitRescueResult,
   type SmartBuyReport,
@@ -271,30 +278,43 @@ export async function analyzeClothingImageWithGemini(options: {
 export async function reasonOutfitsWithGemini(options: {
   candidates: CandidateCombination[];
   eligibleItems: WardrobeItem[];
+  allWardrobeItems?: WardrobeItem[];
   context: RecommendationContext;
   styleProfile: StyleProfile | null;
   limit: number;
-}): Promise<{ outfits: GeminiOutfitCandidate[]; usedFallback: boolean }> {
+}): Promise<{
+  outfits: GeminiOutfitCandidate[];
+  missingProducts: MissingProductSuggestion[];
+  usedFallback: boolean;
+}> {
   if (options.candidates.length === 0) {
-    return { outfits: [], usedFallback: false };
+    return { outfits: [], missingProducts: [], usedFallback: false };
   }
+
+  const ownedInventory = options.allWardrobeItems ?? options.eligibleItems;
 
   const cacheKey = crypto
     .createHash("sha256")
     .update(
       JSON.stringify({
-        op: "recommend",
+        op: "recommend_v2",
         context: options.context,
         limit: options.limit,
         candidateIds: options.candidates.map((c) => c.itemIds),
+        ownedSignature: ownedInventory
+          .filter((i) => i.status !== "archived")
+          .map((i) => `${i.category}:${i.color}:${i.name}`)
+          .slice(0, 40),
         style: options.styleProfile?.updatedAt ?? "none",
       })
     )
     .digest("hex");
 
-  const cached = getCache<{ outfits: GeminiOutfitCandidate[]; usedFallback: boolean }>(
-    cacheKey
-  );
+  const cached = getCache<{
+    outfits: GeminiOutfitCandidate[];
+    missingProducts: MissingProductSuggestion[];
+    usedFallback: boolean;
+  }>(cacheKey);
   if (cached) return cached;
 
   const compactCandidates = options.candidates.map((c) => ({
@@ -311,8 +331,19 @@ export async function reasonOutfitsWithGemini(options: {
     ruleScore: c.score,
   }));
 
+  const ownedSummary = ownedInventory
+    .filter((i) => i.status !== "archived")
+    .slice(0, 50)
+    .map((i) => ({
+      name: i.name,
+      category: i.category,
+      subcategory: i.subcategory,
+      color: i.color,
+      style: i.style,
+    }));
+
   const prompt = JSON.stringify({
-    instruction: `Select up to ${options.limit} best outfits strictly using ONLY the provided itemIds. NEVER invent new item IDs. Return JSON matching { "outfits": [{ "name", "itemIds", "occasion", "style", "explanation", "stylingTip" }] }.`,
+    instruction: `Select up to ${options.limit} best outfits strictly using ONLY the provided itemIds. NEVER invent new item IDs. Also identify up to 5 complementary missing products (e.g., footwear, bags, jewelry, belts, watches, or light layers) that would complete the selected outfits AND are NOT already owned in existingWardrobe or already included in the outfits. Return JSON matching { "outfits": [{ "name", "itemIds", "occasion", "style", "explanation", "stylingTip" }], "missingProducts": [{ "category", "product_name", "color", "style", "keywords", "reason" }] }.`,
     context: options.context,
     stylePreferences: options.styleProfile
       ? {
@@ -323,6 +354,7 @@ export async function reasonOutfitsWithGemini(options: {
           dislikedStyles: options.styleProfile.dislikedStyles,
         }
       : null,
+    existingWardrobe: ownedSummary,
     validCandidates: compactCandidates,
   });
 
@@ -331,7 +363,7 @@ export async function reasonOutfitsWithGemini(options: {
     const result = await callStructuredJson({
       operation: "outfit_recommendation",
       systemInstruction:
-        "You are Stylo's personal fashion stylist. Only reference itemIds present in validCandidates. Provide clear, honest explanations.",
+        "You are Stylo's personal fashion stylist. Only reference itemIds present in validCandidates. For missingProducts (max 5), suggest only genuinely complementary items not present in existingWardrobe or the chosen outfits. Never invent prices, brands, or product URLs. Provide clear, honest explanations.",
       prompt,
       schema: geminiOutfitResponseSchema,
       maxRetries: 0,
@@ -345,18 +377,51 @@ export async function reasonOutfitsWithGemini(options: {
     ).slice(0, options.limit);
 
     if (verified.length > 0) {
-      const payload = { outfits: verified, usedFallback: false };
+      const selectedItemIds = new Set(verified.flatMap((o) => o.itemIds));
+      const selectedItems = options.eligibleItems.filter((i) =>
+        selectedItemIds.has(i.id)
+      );
+      const filteredMissing = filterOutOwnedSuggestions(
+        result.data.missingProducts ?? [],
+        ownedInventory,
+        selectedItems
+      );
+      const payload = {
+        outfits: verified,
+        missingProducts: filteredMissing,
+        usedFallback: false,
+      };
       setCache(cacheKey, payload);
       return payload;
     }
   }
 
+  const fallbackOutfits = buildDeterministicFallbackOutfits(
+    options.candidates,
+    options.context,
+    options.limit
+  );
+  const byId = new Map(options.eligibleItems.map((i) => [i.id, i]));
+  const pseudoOutfits = fallbackOutfits.map((o) => ({
+    occasion: o.occasion,
+    style: o.style,
+    items: o.itemIds
+      .map((id, idx) => {
+        const item = byId.get(id);
+        return item
+          ? { id: `fb-${idx}`, outfitId: "fb", wardrobeItemId: id, position: idx, item }
+          : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null),
+  }));
+
   const fallback = {
-    outfits: buildDeterministicFallbackOutfits(
-      options.candidates,
-      options.context,
-      options.limit
-    ),
+    outfits: fallbackOutfits,
+    missingProducts: buildDeterministicMissingProducts({
+      outfits: pseudoOutfits,
+      wardrobeItems: ownedInventory,
+      styleProfile: options.styleProfile,
+    }),
     usedFallback: true,
   };
   return fallback;
@@ -847,4 +912,118 @@ export async function analyzeStyleDnaQuestionnaireWithGemini(
   }
 
   return buildDeterministicStyleDnaAnalysis(payload);
+}
+
+/**
+ * Identifies up to 5 missing complementary products for generated outfits when
+ * missingProducts were not already returned during the initial outfit-generation
+ * Gemini call. Reuses Stylo's structured JSON transport + TTL cache and falls
+ * back deterministically if Gemini is unavailable.
+ */
+export async function detectMissingProductsWithGemini(options: {
+  outfits: Outfit[];
+  wardrobeItems: WardrobeItem[];
+  styleProfile: StyleProfile | null;
+  occasion?: string | null;
+  style?: string | null;
+}): Promise<{
+  missingProducts: MissingProductSuggestion[];
+  usedFallback: boolean;
+}> {
+  if (options.outfits.length === 0) {
+    return { missingProducts: [], usedFallback: false };
+  }
+
+  const outfitItems = options.outfits.flatMap((o) => o.items.map((i) => i.item));
+  const activeWardrobe = options.wardrobeItems.filter(
+    (i) => i.status !== "archived"
+  );
+
+  const cacheKey = crypto
+    .createHash("sha256")
+    .update(
+      JSON.stringify({
+        op: "missing_products",
+        outfitIds: options.outfits.map((o) => o.id),
+        itemIds: outfitItems.map((i) => i.id),
+        occasion: options.occasion ?? options.outfits[0]?.occasion ?? null,
+        style: options.style ?? options.outfits[0]?.style ?? null,
+        wardrobeCount: activeWardrobe.length,
+        styleUpdatedAt: options.styleProfile?.updatedAt ?? "none",
+      })
+    )
+    .digest("hex");
+
+  const cached = getCache<{
+    missingProducts: MissingProductSuggestion[];
+    usedFallback: boolean;
+  }>(cacheKey);
+  if (cached) return cached;
+
+  const result = await callStructuredJson({
+    operation: "affiliate_missing_products",
+    systemInstruction:
+      "You are Stylo's personal wardrobe stylist. Analyse the generated outfits, Style DNA, occasion, and the user's existing wardrobe to identify up to 5 missing complementary products (such as footwear, bags, jewelry, belts, watches, or light layers) that elevate the outfit. STRICT RULES: Never suggest items already in the generated outfits or already owned in existingWardrobe. Never fabricate prices, store names, ratings, or URLs. Return strictly JSON matching { \"missingProducts\": [{ \"category\", \"product_name\", \"color\", \"style\", \"keywords\", \"reason\" }] }.",
+    prompt: JSON.stringify({
+      occasion: options.occasion ?? options.outfits[0]?.occasion ?? "casual",
+      aesthetic:
+        options.style ??
+        options.outfits[0]?.style ??
+        options.styleProfile?.preferredStyles[0] ??
+        "minimal",
+      styleDna: options.styleProfile
+        ? {
+            preferredStyles: options.styleProfile.preferredStyles,
+            preferredColors: options.styleProfile.preferredColors,
+            preferredFits: options.styleProfile.preferredFits,
+            dislikedStyles: options.styleProfile.dislikedStyles,
+            comfortPreferences: options.styleProfile.comfortPreferences,
+            primaryAesthetic:
+              options.styleProfile.questionnaireAnalysis?.primaryAesthetic
+                ?.title ?? null,
+          }
+        : null,
+      generatedOutfits: options.outfits.map((o) => ({
+        name: o.name,
+        occasion: o.occasion,
+        style: o.style,
+        items: o.items.map(({ item }) => ({
+          name: item.name,
+          category: item.category,
+          subcategory: item.subcategory,
+          color: item.color,
+          style: item.style,
+        })),
+      })),
+      existingWardrobe: activeWardrobe.slice(0, 50).map((i) => ({
+        name: i.name,
+        category: i.category,
+        subcategory: i.subcategory,
+        color: i.color,
+        style: i.style,
+      })),
+    }),
+    schema: missingProductsResponseSchema,
+    maxRetries: 1,
+  });
+
+  if (result.ok) {
+    const filtered = filterOutOwnedSuggestions(
+      result.data.missingProducts,
+      options.wardrobeItems,
+      outfitItems
+    );
+    const payload = { missingProducts: filtered, usedFallback: false };
+    setCache(cacheKey, payload);
+    return payload;
+  }
+
+  return {
+    missingProducts: buildDeterministicMissingProducts({
+      outfits: options.outfits,
+      wardrobeItems: options.wardrobeItems,
+      styleProfile: options.styleProfile,
+    }),
+    usedFallback: true,
+  };
 }

@@ -420,6 +420,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      affiliate_products: {
+        Row: {
+          id: string;
+          name: string;
+          category: string;
+          color: string;
+          style: string;
+          keywords: string[];
+          image_url: string | null;
+          affiliate_url: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category: string;
+          color?: string;
+          style?: string;
+          keywords?: string[];
+          image_url?: string | null;
+          affiliate_url: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category?: string;
+          color?: string;
+          style?: string;
+          keywords?: string[];
+          image_url?: string | null;
+          affiliate_url?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      affiliate_clicks: {
+        Row: {
+          id: string;
+          product_id: string;
+          matched_category: string | null;
+          occasion: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_id: string;
+          matched_category?: string | null;
+          occasion?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          matched_category?: string | null;
+          occasion?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;

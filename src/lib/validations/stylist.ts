@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { OCCASIONS } from "@/types/domain";
+import { missingProductSuggestionSchema } from "@/lib/validations/affiliate";
 
 export const recommendOutfitsSchema = z.object({
   occasion: z.enum(OCCASIONS),
@@ -73,6 +74,11 @@ export const geminiOutfitResponseSchema = z.object({
     )
     .min(1)
     .max(8),
+  missingProducts: z
+    .array(missingProductSuggestionSchema)
+    .max(5)
+    .optional()
+    .default([]),
 });
 
 export type RecommendOutfitsInput = z.infer<typeof recommendOutfitsSchema>;

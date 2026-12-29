@@ -555,3 +555,52 @@ export interface PaginatedResult<T> {
   total: number;
   hasMore: boolean;
 }
+
+export interface MissingProductSuggestion {
+  category: string;
+  product_name: string;
+  color: string;
+  style: string;
+  keywords: string[];
+  reason: string;
+}
+
+export interface AffiliateProduct {
+  id: string;
+  name: string;
+  category: string;
+  color: string;
+  style: string;
+  keywords: string[];
+  imageUrl: string | null;
+  affiliateUrl: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface MatchedAffiliateProduct {
+  id: string;
+  name: string;
+  category: string;
+  color: string;
+  style: string;
+  imageUrl: string | null;
+  affiliateUrl: string;
+  matchedCategory: string;
+  matchedProductName: string;
+  reason: string;
+  score: number;
+}
+
+export interface AffiliateRecommendationGroup {
+  suggestion: MissingProductSuggestion;
+  products: MatchedAffiliateProduct[];
+}
+
+export interface AffiliateRecommendResult {
+  groups: AffiliateRecommendationGroup[];
+  products: MatchedAffiliateProduct[];
+  missingProducts: MissingProductSuggestion[];
+  disclosure: string;
+  usedFallback?: boolean;
+}

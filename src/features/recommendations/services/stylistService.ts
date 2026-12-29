@@ -7,10 +7,16 @@ import type {
   RefineOutfitInput,
   SaveOutfitInput,
 } from "@/lib/validations/stylist";
-import type { Outfit, PaginatedResult, WardrobeItem } from "@/types/domain";
+import type {
+  MissingProductSuggestion,
+  Outfit,
+  PaginatedResult,
+  WardrobeItem,
+} from "@/types/domain";
 
 export interface StylistRecommendResult {
   outfits: Outfit[];
+  missingProducts?: MissingProductSuggestion[];
   usedFallback?: boolean;
   notice?: string;
 }

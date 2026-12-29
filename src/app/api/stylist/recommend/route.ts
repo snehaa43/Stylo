@@ -106,17 +106,24 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const { outfits: recommended, usedFallback } = await reasonOutfitsWithGemini({
+  const {
+    outfits: recommended,
+    missingProducts,
+    usedFallback,
+  } = await reasonOutfitsWithGemini({
     candidates,
     eligibleItems: eligible,
+    allWardrobeItems: wardrobe,
     context,
     styleProfile,
     limit: parsed.data.count,
   });
 
-  // Persist generated outfits + outfit_items for saving, feedback, and refinement
+  // Persist generated outfits + outfit_items for saving, feedback, and refinement.
+  // Also persist Gemini's missingProducts inside context_used so /api/affiliate/recommend
+  // can match them directly without issuing a duplicate Gemini API call.
   const insertedOutfitRows = [];
-  for (const rec of recommended) {
+  for (const [index, rec] of recommended.entries()) {
     const { data: outfitRow } = await supabase
       .from("outfits")
       .insert({
@@ -129,7 +136,10 @@ export async function POST(request: NextRequest) {
         context_used: {
           ...context,
           weatherSource,
-        } as Json,
+          ...(index === 0 && missingProducts.length > 0
+            ? { missingProducts }
+            : {}),
+        } as unknown as Json,
         is_saved: false,
       })
       .select("*")
@@ -150,6 +160,7 @@ export async function POST(request: NextRequest) {
   const hydrated = await hydrateOutfits(supabase, insertedOutfitRows);
   return jsonOk({
     outfits: hydrated,
+    missingProducts,
     usedFallback,
     notice: usedFallback
       ? "Generated with Stylo's deterministic rules while AI reasoning is unavailable."
