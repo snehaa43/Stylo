@@ -13,6 +13,6 @@ export const config = {
      * requireApiUser() so we avoid paying two Supabase Auth round-trips per
      * API request).
      */
-    "/((?!api/|_next/static|_next/image|_vercel/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api/|_next/static|_next/image|_vercel/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|html)$).*)",
   ],
 };
