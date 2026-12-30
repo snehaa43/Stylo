@@ -22,11 +22,16 @@ import {
   ErrorState,
   LoadingCardGrid,
 } from "@/components/shared/states";
+import { MetricRingCard } from "@/components/dashboard/metric-ring-card";
 import { OutfitCard } from "@/components/stylist/outfit-card";
 import { WardrobeItemCard } from "@/components/wardrobe/wardrobe-item-card";
-import type { DashboardInitialData } from "@/features/dashboard/queries";
+import {
+  computeDashboardMetrics,
+  type DashboardInitialData,
+} from "@/features/dashboard/metrics";
 import { getContextualService } from "@/features/outfit-rescue/services/contextualService";
 import { getStylistService } from "@/features/recommendations/services/stylistService";
+import { getStyleDnaService } from "@/features/style-dna/services/styleDnaService";
 import { getWardrobeService } from "@/features/wardrobe/services/wardrobeService";
 import { useServiceQuery } from "@/hooks/use-service-query";
 import type { WeatherSnapshot } from "@/types/domain";
@@ -125,13 +130,37 @@ export function DashboardOverview({
   const [manualError, setManualError] = useState<string | null>(null);
   const cityInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, loading, error, refetch } = useServiceQuery(
+  const { data, loading, error, refetch } = useServiceQuery<DashboardInitialData>(
     async () => {
-      const [wardrobe, savedOutfits] = await Promise.all([
-        getWardrobeService().listItems({ page: 1, pageSize: 4 }),
-        getStylistService().listSavedOutfits(1, 3),
-      ]);
-      return { wardrobe, savedOutfits };
+      const [wardrobe, savedOutfits, allWardrobe, styleDna] =
+        await Promise.all([
+          getWardrobeService().listItems({ page: 1, pageSize: 4 }),
+          getStylistService().listSavedOutfits(1, 3),
+          getWardrobeService().listItems({ page: 1, pageSize: 50 }),
+          getStyleDnaService().getStyleDna().catch(() => null),
+        ]);
+      const styleProfile = styleDna?.profile ?? null;
+      const styledItemIds = new Set(
+        savedOutfits.items.flatMap((o) => o.items.map((i) => i.wardrobeItemId))
+      );
+      const metrics = computeDashboardMetrics({
+        allItems: allWardrobe.items,
+        styledItemIds,
+        styleProfile: styleProfile
+          ? {
+              onboardingCompleted: styleProfile.onboardingCompleted,
+              hasQuestionnaire: Boolean(styleProfile.questionnaireResponses),
+              primaryAestheticTitle:
+                styleProfile.questionnaireAnalysis?.primaryAesthetic.title ??
+                null,
+              preferredStylesCount: styleProfile.preferredStyles.length,
+              preferredColorsCount: styleProfile.preferredColors.length,
+              preferredFitsCount: styleProfile.preferredFits.length,
+              comfortCount: styleProfile.comfortPreferences.length,
+            }
+          : null,
+      });
+      return { wardrobe, savedOutfits, metrics };
     },
     [],
     { initialData }
@@ -260,8 +289,6 @@ export function DashboardOverview({
     );
   }
 
-  const dailyOutfit = data.savedOutfits.items[0] ?? null;
-
   return (
     <FadeIn className="space-y-8">
       <PageHeader
@@ -287,41 +314,33 @@ export function DashboardOverview({
         }
       />
 
-      {/* Top row: Outfit suggestion + today's weather */}
+      {/* Top row: 4 wardrobe & style radial graphs (2 per vertical column) + today's weather */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
+        <div className="flex flex-col justify-between space-y-4 lg:col-span-2">
           <div className="flex items-end justify-between gap-3">
-            <h2 className="inline-flex items-baseline leading-none">
-              <span className="font-script-editorial relative z-10 -mr-2 text-[3.5rem] leading-[0.82] text-[#ff5a00] sm:text-[4.35rem]">
-                Outfit
-              </span>
-              <span className="font-condensed-editorial text-[1.4rem] uppercase leading-none tracking-[0.02em] text-heading sm:text-[1.7rem]">
-                SUGGESTION
-              </span>
-            </h2>
+            <div>
+              <h2 className="font-didone text-2xl uppercase tracking-[0.02em] text-heading">
+                Wardrobe snapshot
+              </h2>
+              <p className="mt-1 text-sm text-subheading">
+                Measured directly from your wardrobe, Style DNA, and saved looks.
+              </p>
+            </div>
             <Link
-              href="/stylist"
-              className="inline-flex items-center gap-1 pb-0.5 text-xs font-medium text-content transition-colors hover:text-foreground"
+              href="/wardrobe-insights"
+              prefetch={false}
+              className="inline-flex shrink-0 items-center gap-1 pb-0.5 text-xs font-medium text-content underline-offset-4 transition-colors hover:text-foreground hover:underline"
             >
-              Generate new
+              See more
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          {dailyOutfit ? (
-            <OutfitCard outfit={dailyOutfit} />
-          ) : (
-            <EmptyState
-              icon={Sparkles}
-              title="No outfit suggestion yet"
-              description="Add items to your wardrobe and generate a look in AI Stylist to see personalized suggestions using clothes you actually own."
-              action={
-                <Button asChild size="sm">
-                  <Link href="/stylist">Go to AI Stylist</Link>
-                </Button>
-              }
-            />
-          )}
+          <div className="grid flex-1 grid-cols-2 gap-4">
+            {data.metrics.map((metric) => (
+              <MetricRingCard key={metric.id} metric={metric} />
+            ))}
+          </div>
         </div>
 
         <div className="flex">
