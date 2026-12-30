@@ -103,6 +103,7 @@ export async function POST(request: NextRequest) {
     { data: outfitRows, error: outfitsErr },
     { data: wardrobeRows, error: wardrobeErr },
     { data: styleRow },
+    { data: profileRow },
     { data: productRows, error: productsErr },
   ] = await Promise.all([
     supabase
@@ -115,6 +116,11 @@ export async function POST(request: NextRequest) {
       .from("style_profiles")
       .select("*")
       .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("gender")
+      .eq("id", user.id)
       .maybeSingle(),
     supabase
       .from("affiliate_products")
@@ -195,6 +201,7 @@ export async function POST(request: NextRequest) {
       outfits: hydratedOutfits,
       wardrobeItems: wardrobe,
       styleProfile,
+      userGender: profileRow?.gender ?? null,
       occasion: parsed.data.occasion ?? hydratedOutfits[0]?.occasion ?? null,
       style: parsed.data.style ?? hydratedOutfits[0]?.style ?? null,
     });
@@ -208,6 +215,8 @@ export async function POST(request: NextRequest) {
     context: {
       occasion: parsed.data.occasion ?? hydratedOutfits[0]?.occasion ?? null,
       style: parsed.data.style ?? hydratedOutfits[0]?.style ?? null,
+      userGender: profileRow?.gender ?? null,
+      outfitItems,
     },
   });
 

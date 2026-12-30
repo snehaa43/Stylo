@@ -42,13 +42,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const [{ data: wardrobeRows, error: wErr }, { data: styleRow }] =
+  const [{ data: wardrobeRows, error: wErr }, { data: styleRow }, { data: profileRow }] =
     await Promise.all([
       supabase.from("wardrobe_items").select("*").eq("user_id", user.id),
       supabase
         .from("style_profiles")
         .select("*")
         .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("gender")
+        .eq("id", user.id)
         .maybeSingle(),
     ]);
 
@@ -116,6 +121,7 @@ export async function POST(request: NextRequest) {
     allWardrobeItems: wardrobe,
     context,
     styleProfile,
+    userGender: profileRow?.gender ?? null,
     limit: parsed.data.count,
   });
 

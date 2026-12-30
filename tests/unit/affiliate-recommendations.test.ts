@@ -218,6 +218,8 @@ describe("Amazon Affiliate Product Matching & Security", () => {
       suggestions,
       catalogue,
       context: { occasion: "party", style: "minimal" },
+      maxPerCategory: 3,
+      maxTotalProducts: 6,
     });
 
     expect(result.groups).toHaveLength(2);
@@ -324,6 +326,153 @@ describe("Amazon Affiliate Product Matching & Security", () => {
       styleProfile: STYLE_PROFILE,
     });
     expect(officeSuggestions.some((s) => s.product_name.toLowerCase().includes("loafer"))).toBe(true);
+  });
+
+  it("curates distinct occasion-specific subsets instead of displaying the entire catalogue", () => {
+    const eightItemCatalogue: AffiliateProduct[] = [
+      makeProduct({
+        id: "cat-sneakers",
+        name: "Women Sneakers",
+        category: "footwear",
+        color: "",
+        style: "casual",
+        keywords: ["women", "sneakers", "shoes", "footwear", "casual", "college", "everyday", "minimal", "travel"],
+        affiliateUrl: "https://link.amazon/A0eJSFTtZ",
+      }),
+      makeProduct({
+        id: "cat-heels",
+        name: "Women Heels",
+        category: "footwear",
+        color: "",
+        style: "chic",
+        keywords: ["women", "heels", "block heels", "footwear", "party", "date", "evening", "festive", "elegant"],
+        affiliateUrl: "https://link.amazon/B05Jpw2pJ",
+      }),
+      makeProduct({
+        id: "cat-mens-shoes",
+        name: "Men Shoes",
+        category: "footwear",
+        color: "",
+        style: "classic",
+        keywords: ["men", "mens", "shoes", "loafers", "footwear", "office", "formal", "casual", "smart casual"],
+        affiliateUrl: "https://link.amazon/B07qvFuhf",
+      }),
+      makeProduct({
+        id: "cat-bag",
+        name: "Women Bag",
+        category: "bags",
+        color: "",
+        style: "minimal",
+        keywords: ["women", "bag", "handbag", "tote", "shoulder bag", "crossbody", "everyday", "office", "college", "party"],
+        affiliateUrl: "https://link.amazon/B0geI4hxP",
+      }),
+      makeProduct({
+        id: "cat-watch",
+        name: "Classic Watch",
+        category: "watches",
+        color: "",
+        style: "classic",
+        keywords: ["watch", "wristwatch", "timepiece", "classic", "minimal", "office", "college", "everyday", "formal"],
+        affiliateUrl: "https://link.amazon/B0fFKmvds",
+      }),
+      makeProduct({
+        id: "cat-earrings",
+        name: "Minimal Earrings",
+        category: "jewelry",
+        color: "",
+        style: "minimal",
+        keywords: ["earrings", "earring", "jewelry", "jewellery", "minimal", "party", "date", "festive", "everyday"],
+        affiliateUrl: "https://link.amazon/B0gqnc4vc",
+      }),
+      makeProduct({
+        id: "cat-women-belt",
+        name: "Women Belt",
+        category: "belts",
+        color: "",
+        style: "minimal",
+        keywords: ["women", "belt", "waist belt", "leather", "minimal", "smart casual", "office", "casual"],
+        affiliateUrl: "https://link.amazon/B069NjqLw",
+      }),
+      makeProduct({
+        id: "cat-classic-belt",
+        name: "Classic Belt",
+        category: "belts",
+        color: "",
+        style: "classic",
+        keywords: ["belt", "classic", "leather", "office", "formal", "smart casual", "everyday"],
+        affiliateUrl: "https://link.amazon/B0awWt6wA",
+      }),
+    ];
+
+    const baseItems = [
+      {
+        id: "oi-1",
+        outfitId: "o-1",
+        wardrobeItemId: "w-1",
+        position: 0,
+        item: makeItem({ id: "w-1", name: "Black Satin Top", category: "tops", color: "black" }),
+      },
+    ];
+
+    // Party look for female user -> Heels + Earrings + Bag (NOT sneakers, NOT men's shoes, NOT all 8!)
+    const partySuggestions = buildDeterministicMissingProducts({
+      outfits: [{ occasion: "party", style: "chic", items: baseItems }],
+      wardrobeItems: [baseItems[0]!.item],
+      styleProfile: STYLE_PROFILE,
+      userGender: "female",
+    });
+    const partyMatched = matchAffiliateProducts({
+      suggestions: partySuggestions,
+      catalogue: eightItemCatalogue,
+      context: { occasion: "party", style: "chic", userGender: "female" },
+    });
+    const partyIds = partyMatched.products.map((p) => p.id);
+    expect(partyIds.length).toBeLessThanOrEqual(4);
+    expect(partyIds).toContain("cat-heels");
+    expect(partyIds).toContain("cat-earrings");
+    expect(partyIds).not.toContain("cat-sneakers");
+    expect(partyIds).not.toContain("cat-mens-shoes");
+
+    // College look for female user -> Sneakers + Bag + Watch (NOT heels, NOT men's shoes!)
+    const collegeSuggestions = buildDeterministicMissingProducts({
+      outfits: [{ occasion: "college", style: "casual", items: baseItems }],
+      wardrobeItems: [baseItems[0]!.item],
+      styleProfile: STYLE_PROFILE,
+      userGender: "female",
+    });
+    const collegeMatched = matchAffiliateProducts({
+      suggestions: collegeSuggestions,
+      catalogue: eightItemCatalogue,
+      context: { occasion: "college", style: "casual", userGender: "female" },
+    });
+    const collegeIds = collegeMatched.products.map((p) => p.id);
+    expect(collegeIds.length).toBeLessThanOrEqual(4);
+    expect(collegeIds).toContain("cat-sneakers");
+    expect(collegeIds).toContain("cat-watch");
+    expect(collegeIds).not.toContain("cat-heels");
+    expect(collegeIds).not.toContain("cat-mens-shoes");
+    // Visibly different products between Party and College!
+    expect(partyIds).not.toEqual(collegeIds);
+
+    // Office look for male user -> Men Shoes + Classic Watch + Classic Belt (ZERO women's items!)
+    const maleOfficeSuggestions = buildDeterministicMissingProducts({
+      outfits: [{ occasion: "office", style: "classic", items: baseItems }],
+      wardrobeItems: [baseItems[0]!.item],
+      styleProfile: STYLE_PROFILE,
+      userGender: "male",
+    });
+    const maleOfficeMatched = matchAffiliateProducts({
+      suggestions: maleOfficeSuggestions,
+      catalogue: eightItemCatalogue,
+      context: { occasion: "office", style: "classic", userGender: "male" },
+    });
+    const maleIds = maleOfficeMatched.products.map((p) => p.id);
+    expect(maleIds).toContain("cat-mens-shoes");
+    expect(maleIds).toContain("cat-watch");
+    expect(maleIds).toContain("cat-classic-belt");
+    expect(maleIds).not.toContain("cat-heels");
+    expect(maleIds).not.toContain("cat-bag");
+    expect(maleIds).not.toContain("cat-women-belt");
   });
 
   it("extracts missingProducts in the same single Gemini outfit-generation call and falls back cleanly on Gemini failure", async () => {
@@ -483,7 +632,7 @@ describe("Amazon Affiliate Product Matching & Security", () => {
               }),
             };
           }
-          if (table === "style_profiles") {
+          if (table === "style_profiles" || table === "profiles") {
             return {
               select: () => ({
                 eq: () => ({

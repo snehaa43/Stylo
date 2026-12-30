@@ -13,7 +13,9 @@ export const AMAZON_AFFILIATE_DISCLOSURE =
 
 const MAX_MISSING_SUGGESTIONS = 5;
 const MAX_PRODUCTS_PER_CATEGORY = 3;
-const MIN_MATCH_SCORE = 35;
+const DEFAULT_MAX_PER_CATEGORY = 1;
+const DEFAULT_MAX_TOTAL_PRODUCTS = 3;
+const MIN_MATCH_SCORE = 50;
 
 /**
  * Allowed Amazon Associates hostnames (full links and official Amazon shorteners).
@@ -413,22 +415,127 @@ export function filterOutOwnedSuggestions(
   return filtered;
 }
 
+function normalizeGender(
+  raw: string | null | undefined
+): "female" | "male" | null {
+  const norm = normalizeText(raw);
+  if (!norm) return null;
+  if (["female", "woman", "women", "girl", "feminine", "she", "her"].some((t) => norm === t || norm.startsWith(`${t} `))) {
+    return "female";
+  }
+  if (["male", "man", "men", "boy", "masculine", "he", "him"].some((t) => norm === t || norm.startsWith(`${t} `))) {
+    return "male";
+  }
+  return null;
+}
+
+function inferGenderFromOutfitItems(
+  items: WardrobeItem[] | undefined
+): "female" | "male" | null {
+  if (!items || items.length === 0) return null;
+  const womensCategories = new Set(["saree", "lehenga", "kurti", "dresses"]);
+  if (items.some((i) => womensCategories.has(i.category))) {
+    return "female";
+  }
+  return null;
+}
+
+function detectProductTargetGender(
+  product: AffiliateProduct
+): "female" | "male" | "unisex" {
+  const text = normalizeText(
+    `${product.name} ${product.category} ${product.keywords.join(" ")}`
+  );
+  const hasFemale =
+    /\b(women|womens|woman|ladies|girl|girls|heel|heels|stiletto|jhumka|jhumkas|potli|clutch|handbag|saree|lehenga|kurti)\b/.test(
+      text
+    );
+  const hasMale = /\b(men|mens|man|gentlemen|boy|boys)\b/.test(text);
+
+  if (hasFemale && !hasMale) return "female";
+  if (hasMale && !hasFemale) return "male";
+  return "unisex";
+}
+
+type FootwearSubtype = "heels" | "sneakers" | "formal" | "ethnic" | "sandals";
+
+function detectFootwearSubtype(text: string): FootwearSubtype | null {
+  const norm = normalizeText(text);
+  if (/\b(heel|heels|block heel|stiletto|pump|pumps|wedge|wedges)\b/.test(norm)) {
+    return "heels";
+  }
+  if (/\b(sneaker|sneakers|trainer|trainers|runner|running)\b/.test(norm)) {
+    return "sneakers";
+  }
+  if (/\b(jutti|juttis|mojari|kolhapuri)\b/.test(norm)) {
+    return "ethnic";
+  }
+  if (/\b(loafer|loafers|oxford|oxfords|derby|brogue|formal shoe|dress shoe|mens shoe|men shoe)\b/.test(norm)) {
+    return "formal";
+  }
+  if (/\b(sandal|sandals|flat|flats|mule|mules|slide|slides)\b/.test(norm)) {
+    return "sandals";
+  }
+  return null;
+}
+
+/**
+ * Prevents clearly incompatible footwear subtypes from matching
+ * (e.g. sneakers for a heels suggestion, or party heels for a sneakers suggestion).
+ */
+function hasFootwearSubtypeConflict(
+  suggestion: MissingProductSuggestion,
+  product: AffiliateProduct
+): boolean {
+  const sugSub = detectFootwearSubtype(
+    `${suggestion.product_name} ${suggestion.category} ${suggestion.keywords.join(" ")}`
+  );
+  const prodSub = detectFootwearSubtype(
+    `${product.name} ${product.category} ${product.keywords.join(" ")}`
+  );
+  if (!sugSub || !prodSub || sugSub === prodSub) return false;
+
+  // Allow ethnic/heels overlap slightly for festive looks, but block all other mismatches
+  if (
+    (sugSub === "ethnic" && prodSub === "heels") ||
+    (sugSub === "heels" && prodSub === "sandals")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Computes a weighted relevance score (0–100) between a missing-product
  * suggestion and an active affiliate catalogue record.
  *
  * Weights:
- * - Category match:    35 pts (hard gate: 0 => rejected)
- * - Colour match:      20 pts
+ * - Category match:    30 pts (hard gate: 0 => rejected)
+ * - Colour match:      18 pts
  * - Fashion style:     20 pts
- * - Keywords & name:   15 pts
- * - Occasion relevance:10 pts
+ * - Keywords & name:   18 pts
+ * - Occasion relevance:14 pts
  */
 export function scoreAffiliateProduct(
   suggestion: MissingProductSuggestion,
   product: AffiliateProduct,
-  context: { occasion?: string | null; style?: string | null }
+  context: {
+    occasion?: string | null;
+    style?: string | null;
+    userGender?: string | null;
+  }
 ): number {
+  // 0. Gender compatibility gate
+  const resolvedGender = normalizeGender(context.userGender);
+  const productGender = detectProductTargetGender(product);
+  if (
+    resolvedGender &&
+    productGender !== "unisex" &&
+    productGender !== resolvedGender
+  ) {
+    return 0;
+  }
+
   const sugCategoryNorm = normalizeText(suggestion.category);
   const prodCategoryNorm = normalizeText(product.category);
   const prodText = `${product.name} ${product.keywords.join(" ")}`;
@@ -439,12 +546,12 @@ export function scoreAffiliateProduct(
   );
   const prodGroup = resolveCategoryGroup(product.category, prodText);
 
-  // 1. Product category (35 points) — required relevance gate
+  // 1. Product category (30 points) — required relevance gate
   let categoryScore = 0;
   if (sugCategoryNorm && prodCategoryNorm && sugCategoryNorm === prodCategoryNorm) {
-    categoryScore = 35;
-  } else if (sugGroup && prodGroup && sugGroup === prodGroup) {
     categoryScore = 30;
+  } else if (sugGroup && prodGroup && sugGroup === prodGroup) {
+    categoryScore = 26;
   } else {
     const sugCatTokens = tokenize(suggestion.category);
     const prodCatTokens = new Set([
@@ -453,7 +560,7 @@ export function scoreAffiliateProduct(
       ...product.keywords.flatMap((k) => tokenize(k)),
     ]);
     if (sugCatTokens.some((t) => prodCatTokens.has(t))) {
-      categoryScore = 20;
+      categoryScore = 18;
     }
   }
 
@@ -461,7 +568,12 @@ export function scoreAffiliateProduct(
     return 0;
   }
 
-  // 2. Colour compatibility (20 points)
+  // Reject conflicting footwear subtypes (e.g. sneakers vs heels vs dress shoes)
+  if (sugGroup === "footwear" && hasFootwearSubtypeConflict(suggestion, product)) {
+    return 0;
+  }
+
+  // 2. Colour compatibility (18 points)
   let colorScore = 0;
   const sugColorNorm = normalizeText(suggestion.color);
   const prodColorNorm = normalizeText(product.color);
@@ -471,17 +583,17 @@ export function scoreAffiliateProduct(
   );
 
   if (sugColorNorm && prodColorNorm && sugColorNorm === prodColorNorm) {
-    colorScore = 20;
-  } else if (sugColorFamily && prodColorFamily && sugColorFamily === prodColorFamily) {
     colorScore = 18;
+  } else if (sugColorFamily && prodColorFamily && sugColorFamily === prodColorFamily) {
+    colorScore = 16;
   } else if (
     sugColorFamily &&
     prodColorFamily &&
     HARMONIOUS_COLOR_GROUPS[sugColorFamily]?.includes(prodColorFamily)
   ) {
-    colorScore = 11;
+    colorScore = 10;
   } else if (!sugColorNorm || !prodColorNorm) {
-    colorScore = 6;
+    colorScore = 5;
   }
 
   // 3. Fashion style match (20 points)
@@ -504,10 +616,10 @@ export function scoreAffiliateProduct(
   } else if (styleOverlap > 0) {
     styleScore = 16;
   } else if (prodStyleGroups.has("minimal") || prodStyleGroups.has("smart_casual")) {
-    styleScore = 6;
+    styleScore = 5;
   }
 
-  // 4. Keywords & product name overlap (15 points)
+  // 4. Keywords & product name overlap (18 points)
   const sugKeywords = new Set([
     ...suggestion.keywords.flatMap((k) => tokenize(k)),
     ...tokenize(suggestion.product_name),
@@ -524,10 +636,10 @@ export function scoreAffiliateProduct(
   }
   const keywordScore =
     sugKeywords.size > 0
-      ? Math.min(15, Math.round((kwHits / Math.min(sugKeywords.size, 5)) * 15))
+      ? Math.min(18, Math.round((kwHits / Math.min(sugKeywords.size, 4)) * 18))
       : 0;
 
-  // 5. Occasion relevance (10 points)
+  // 5. Occasion relevance (14 points)
   let occasionScore = 0;
   const occKey = normalizeText(context.occasion).replace(/\s+/g, "_");
   const occTerms = OCCASION_KEYWORDS[occKey] ?? tokenize(context.occasion);
@@ -535,8 +647,10 @@ export function scoreAffiliateProduct(
     const prodFullNorm = normalizeText(
       `${product.name} ${product.style} ${product.category} ${product.keywords.join(" ")}`
     );
+    const directOccHit =
+      occKey && prodFullNorm.includes(occKey.replaceAll("_", " "));
     const occHits = occTerms.filter((t) => prodFullNorm.includes(t)).length;
-    occasionScore = Math.min(10, occHits * 4);
+    occasionScore = Math.min(14, (directOccHit ? 8 : 0) + occHits * 3);
   }
 
   return Math.min(
@@ -547,21 +661,38 @@ export function scoreAffiliateProduct(
 
 /**
  * Matches Gemini's missing-product suggestions against active Supabase
- * affiliate_products rows, applying strict validation, deduplication, and
- * per-category limits (max 3 products per recommended missing-item category).
+ * affiliate_products rows, applying strict validation, gender/subtype filtering,
+ * deduplication, per-category limits (1 best match per slot by default, max 3),
+ * and an overall curated cap (default 4) so we never dump the entire catalogue.
  */
 export function matchAffiliateProducts(options: {
   suggestions: MissingProductSuggestion[];
   catalogue: AffiliateProduct[];
-  context: { occasion?: string | null; style?: string | null };
+  context: {
+    occasion?: string | null;
+    style?: string | null;
+    userGender?: string | null;
+    outfitItems?: WardrobeItem[];
+  };
   maxPerCategory?: number;
+  maxTotalProducts?: number;
   minScore?: number;
 }): {
   groups: AffiliateRecommendationGroup[];
   products: MatchedAffiliateProduct[];
 } {
-  const maxPerCategory = options.maxPerCategory ?? MAX_PRODUCTS_PER_CATEGORY;
+  const maxPerCategory = Math.min(
+    MAX_PRODUCTS_PER_CATEGORY,
+    Math.max(1, options.maxPerCategory ?? DEFAULT_MAX_PER_CATEGORY)
+  );
+  const maxTotalProducts = Math.max(
+    1,
+    options.maxTotalProducts ?? DEFAULT_MAX_TOTAL_PRODUCTS
+  );
   const minScore = options.minScore ?? MIN_MATCH_SCORE;
+  const effectiveGender =
+    normalizeGender(options.context.userGender) ??
+    inferGenderFromOutfitItems(options.context.outfitItems);
 
   // Only active products with valid HTTPS Amazon affiliate URLs are eligible.
   const eligibleCatalogue = options.catalogue.filter(
@@ -575,28 +706,42 @@ export function matchAffiliateProducts(options: {
 
   const cappedSuggestions = options.suggestions.slice(0, MAX_MISSING_SUGGESTIONS);
 
-  // Score every (suggestion, product) pair first so each product is assigned
-  // to its strongest matching missing-item category without duplication.
-  const scoredBySuggestion = cappedSuggestions.map((suggestion, idx) => {
-    const matches = eligibleCatalogue
-      .map((product) => ({
-        product,
-        score: scoreAffiliateProduct(suggestion, product, options.context),
-      }))
-      .filter((entry) => entry.score >= minScore)
-      .sort((a, b) => b.score - a.score);
-    return { idx, suggestion, matches };
-  });
+  // Score every (suggestion, product) pair and rank groups by their top match
+  // so the strongest occasion-fit categories are always selected first.
+  const scoredBySuggestion = cappedSuggestions
+    .map((suggestion, idx) => {
+      const matches = eligibleCatalogue
+        .map((product) => ({
+          product,
+          score: scoreAffiliateProduct(suggestion, product, {
+            occasion: options.context.occasion,
+            style: options.context.style,
+            userGender: effectiveGender,
+          }),
+        }))
+        .filter((entry) => entry.score >= minScore)
+        .sort((a, b) => b.score - a.score);
+      return {
+        idx,
+        suggestion,
+        matches,
+        topScore: matches[0]?.score ?? 0,
+      };
+    })
+    .filter((entry) => entry.matches.length > 0)
+    .sort((a, b) => b.topScore - a.topScore || a.idx - b.idx);
 
   const usedProductIds = new Set<string>();
   const groups: AffiliateRecommendationGroup[] = [];
   const flatProducts: MatchedAffiliateProduct[] = [];
 
   for (const { suggestion, matches } of scoredBySuggestion) {
+    if (flatProducts.length >= maxTotalProducts) break;
     const picked: MatchedAffiliateProduct[] = [];
 
     for (const { product, score } of matches) {
       if (picked.length >= maxPerCategory) break;
+      if (flatProducts.length >= maxTotalProducts) break;
       if (usedProductIds.has(product.id)) continue;
 
       usedProductIds.add(product.id);
@@ -627,13 +772,14 @@ export function matchAffiliateProducts(options: {
 
 /**
  * Deterministic fallback when Gemini is unavailable or fails schema validation.
- * Inspects actual outfit items + user wardrobe to suggest up to 4 genuinely
- * missing complementary categories (never inventing owned items).
+ * Selects 2–3 occasion-specific missing categories tailored to the outfit,
+ * occasion, and gender so different occasions produce visibly distinct pieces.
  */
 export function buildDeterministicMissingProducts(options: {
   outfits: Pick<Outfit, "occasion" | "style" | "items">[];
   wardrobeItems: WardrobeItem[];
   styleProfile: StyleProfile | null;
+  userGender?: string | null;
 }): MissingProductSuggestion[] {
   const outfitItems = options.outfits.flatMap((o) => o.items.map((i) => i.item));
   const primaryOutfit = options.outfits[0];
@@ -646,6 +792,10 @@ export function buildDeterministicMissingProducts(options: {
     new Set(outfitItems.map((i) => normalizeText(i.color)).filter(Boolean))
   );
   const anchorColor = outfitColors[0] || "black";
+  const gender =
+    normalizeGender(options.userGender) ??
+    inferGenderFromOutfitItems(outfitItems);
+  const isMale = gender === "male";
 
   const isEthnic =
     ["wedding", "festive", "traditional_day"].includes(occasion) ||
@@ -654,125 +804,188 @@ export function buildDeterministicMissingProducts(options: {
     );
   const isFormal = ["office", "internship"].includes(occasion);
   const isDressy = ["party", "date"].includes(occasion);
+  const hasFootwear = outfitItems.some((i) => i.category === "footwear");
 
   const rawCandidates: MissingProductSuggestion[] = [];
 
-  // 1. Footwear if outfit has no footwear
-  if (!outfitItems.some((i) => i.category === "footwear")) {
-    if (isEthnic) {
+  if (isEthnic) {
+    if (!hasFootwear) {
+      rawCandidates.push(
+        isMale
+          ? {
+              category: "footwear",
+              product_name: "Classic brown leather loafers",
+              color: "brown",
+              style: "classic",
+              keywords: ["loafers", "shoes", "footwear", "festive", "classic"],
+              reason: "Polishes ethnic silhouettes with comfortable structure.",
+            }
+          : {
+              category: "footwear",
+              product_name: "Embroidered beige juttis or heels",
+              color: "beige",
+              style: "ethnic",
+              keywords: ["juttis", "heels", "ethnic", "footwear", occasion],
+              reason: "Grounds ethnic and Indo-western silhouettes comfortably.",
+            }
+      );
+    }
+    if (!isMale) {
       rawCandidates.push({
-        category: "footwear",
-        product_name: "Embroidered beige juttis",
-        color: "beige",
+        category: "jewelry",
+        product_name: "Minimal gold earrings",
+        color: "gold",
         style: "ethnic",
-        keywords: ["juttis", "ethnic", "footwear", occasion, "comfortable"],
-        reason: "Grounds ethnic and Indo-western silhouettes comfortably.",
+        keywords: ["earrings", "jhumka", "gold", "jewelry", "festive", occasion],
+        reason: "Adds warm metallic polish near the neckline.",
       });
-    } else if (isDressy) {
       rawCandidates.push({
-        category: "footwear",
-        product_name: `${anchorColor === "white" ? "beige" : "black"} block heels`,
-        color: anchorColor === "white" ? "beige" : "black",
-        style,
-        keywords: ["heels", "block heels", "footwear", occasion, style],
-        reason: "Elevates the silhouette while staying steady through the evening.",
-      });
-    } else if (isFormal) {
-      rawCandidates.push({
-        category: "footwear",
-        product_name: "Classic black loafers",
-        color: "black",
-        style: "classic",
-        keywords: ["loafers", "footwear", "office", "structured", "polished"],
-        reason: "Adds a clean, structured finish suited for work settings.",
+        category: "bags",
+        product_name: "Festive potli or evening bag",
+        color: "gold",
+        style: "ethnic",
+        keywords: ["potli", "bag", "handbag", "festive", "ethnic", occasion],
+        reason: "Complements traditional textures while holding essentials.",
       });
     } else {
       rawCandidates.push({
+        category: "watches",
+        product_name: "Classic leather strap watch",
+        color: "brown",
+        style: "classic",
+        keywords: ["watch", "classic", "strap", occasion],
+        reason: "Adds subtle metallic polish to festive wear.",
+      });
+    }
+  } else if (isDressy) {
+    if (!hasFootwear) {
+      rawCandidates.push(
+        isMale
+          ? {
+              category: "footwear",
+              product_name: "Classic leather dress shoes",
+              color: "black",
+              style: "classic",
+              keywords: ["shoes", "loafers", "formal", "footwear", occasion],
+              reason: "Sharpens evening proportions cleanly.",
+            }
+          : {
+              category: "footwear",
+              product_name: `${anchorColor === "white" ? "beige" : "black"} block heels`,
+              color: anchorColor === "white" ? "beige" : "black",
+              style: "chic",
+              keywords: ["heels", "block heels", "footwear", occasion, "evening"],
+              reason: "Elevates the silhouette while staying steady through the evening.",
+            }
+      );
+    }
+    if (!isMale) {
+      rawCandidates.push({
+        category: "jewelry",
+        product_name: "Minimal statement earrings",
+        color: "silver",
+        style: "minimal",
+        keywords: ["earrings", "minimal", "jewelry", occasion, "evening"],
+        reason: "Brings understated light to the look without adding clutter.",
+      });
+      rawCandidates.push({
+        category: "bags",
+        product_name: "Small black evening handbag",
+        color: "black",
+        style: "minimal",
+        keywords: ["handbag", "bag", "shoulder bag", "party", "date", "chic"],
+        reason: "Anchors the palette without overpowering the outfit.",
+      });
+    } else {
+      rawCandidates.push({
+        category: "watches",
+        product_name: "Minimal leather dress watch",
+        color: "black",
+        style: "classic",
+        keywords: ["watch", "minimal", "classic", occasion],
+        reason: "Adds clean evening polish to the wrist line.",
+      });
+      rawCandidates.push({
+        category: "belts",
+        product_name: "Classic leather belt",
+        color: "black",
+        style: "classic",
+        keywords: ["belt", "leather", "classic", occasion],
+        reason: "Ties tailored trousers and footwear together.",
+      });
+    }
+  } else if (isFormal) {
+    if (!hasFootwear) {
+      rawCandidates.push({
         category: "footwear",
-        product_name: "Clean white sneakers",
+        product_name: "Classic structured loafers",
+        color: "black",
+        style: "classic",
+        keywords: ["loafers", "shoes", "footwear", "office", "formal", "classic"],
+        reason: "Adds a clean, structured finish suited for work settings.",
+      });
+    }
+    rawCandidates.push({
+      category: "watches",
+      product_name: "Minimal leather strap watch",
+      color: "brown",
+      style: "classic",
+      keywords: ["watch", "minimal", "classic", "office", "formal"],
+      reason: "Completes the wrist line with refined everyday structure.",
+    });
+    rawCandidates.push({
+      category: "belts",
+      product_name: "Structured leather belt",
+      color: "black",
+      style: "classic",
+      keywords: ["belt", "leather", "office", "formal", "minimal"],
+      reason: "Defines the waistline and sharpens tailored proportions.",
+    });
+    if (!isMale) {
+      rawCandidates.push({
+        category: "bags",
+        product_name: "Structured everyday tote bag",
+        color: "beige",
+        style: "minimal",
+        keywords: ["tote", "bag", "handbag", "office", "structured"],
+        reason: "Balances tailored silhouettes with practical work carry.",
+      });
+    }
+  } else {
+    // College / Casual / Travel
+    if (!hasFootwear) {
+      rawCandidates.push({
+        category: "footwear",
+        product_name: "Clean minimal sneakers",
         color: "white",
-        style,
-        keywords: ["sneakers", "footwear", "minimal", "everyday", occasion],
+        style: "casual",
+        keywords: ["sneakers", "footwear", "casual", "college", "everyday", occasion],
         reason: "Keeps the outfit versatile and comfortable for daily movement.",
       });
     }
+    if (!isMale) {
+      rawCandidates.push({
+        category: "bags",
+        product_name: "Minimal everyday shoulder bag",
+        color: "beige",
+        style: "minimal",
+        keywords: ["bag", "handbag", "tote", "crossbody", "college", "everyday", occasion],
+        reason: "Balances relaxed proportions with easy everyday carry.",
+      });
+    }
+    rawCandidates.push({
+      category: "watches",
+      product_name: "Minimal everyday watch",
+      color: "brown",
+      style,
+      keywords: ["watch", "minimal", "everyday", "college", occasion],
+      reason: "Adds a quiet polished detail without over-accessorizing.",
+    });
   }
-
-  // 2. Bag / Handbag
-  rawCandidates.push(
-    isEthnic
-      ? {
-          category: "bags",
-          product_name: "Gold embroidered potli bag",
-          color: "gold",
-          style: "ethnic",
-          keywords: ["potli", "clutch", "bag", "festive", "ethnic", occasion],
-          reason: "Complements traditional textures while holding essentials.",
-        }
-      : isFormal || occasion === "college"
-        ? {
-            category: "bags",
-            product_name: "Structured tan tote bag",
-            color: "beige",
-            style,
-            keywords: ["tote", "handbag", "structured", occasion, style],
-            reason: "Balances the outfit proportions with practical daily carry.",
-          }
-        : {
-            category: "bags",
-            product_name: "Small black shoulder bag",
-            color: "black",
-            style,
-            keywords: ["handbag", "shoulder bag", "mini bag", "crossbody", style],
-            reason: "Anchors the palette without overpowering the outfit.",
-          }
-  );
-
-  // 3. Jewelry
-  rawCandidates.push(
-    isEthnic
-      ? {
-          category: "jewelry",
-          product_name: "Minimal gold jhumka earrings",
-          color: "gold",
-          style: "ethnic",
-          keywords: ["jhumka", "earrings", "gold", "jewelry", "festive"],
-          reason: "Adds warm metallic polish near the neckline.",
-        }
-      : {
-          category: "jewelry",
-          product_name: "Minimal silver hoop earrings",
-          color: "silver",
-          style,
-          keywords: ["earrings", "hoops", "minimal", "silver", "jewelry"],
-          reason: "Brings understated light to the look without adding visual clutter.",
-        }
-  );
-
-  // 4. Watch or Belt / Layer
-  rawCandidates.push(
-    isFormal || style === "classic" || style === "minimal"
-      ? {
-          category: "watches",
-          product_name: "Minimal leather strap watch",
-          color: "brown",
-          style: "classic",
-          keywords: ["watch", "minimal", "classic", "strap", occasion],
-          reason: "Completes the wrist line with refined everyday structure.",
-        }
-      : {
-          category: "belts",
-          product_name: "Minimal black leather belt",
-          color: "black",
-          style,
-          keywords: ["belt", "leather", "minimal", "waist", style],
-          reason: "Defines the waistline and ties the top and bottom together.",
-        }
-  );
 
   return filterOutOwnedSuggestions(
     rawCandidates,
     options.wardrobeItems,
     outfitItems
-  ).slice(0, MAX_MISSING_SUGGESTIONS);
+  ).slice(0, 3);
 }

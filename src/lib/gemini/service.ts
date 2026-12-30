@@ -281,6 +281,7 @@ export async function reasonOutfitsWithGemini(options: {
   allWardrobeItems?: WardrobeItem[];
   context: RecommendationContext;
   styleProfile: StyleProfile | null;
+  userGender?: string | null;
   limit: number;
 }): Promise<{
   outfits: GeminiOutfitCandidate[];
@@ -305,6 +306,7 @@ export async function reasonOutfitsWithGemini(options: {
           .filter((i) => i.status !== "archived")
           .map((i) => `${i.category}:${i.color}:${i.name}`)
           .slice(0, 40),
+        userGender: options.userGender ?? null,
         style: options.styleProfile?.updatedAt ?? "none",
       })
     )
@@ -343,8 +345,9 @@ export async function reasonOutfitsWithGemini(options: {
     }));
 
   const prompt = JSON.stringify({
-    instruction: `Select up to ${options.limit} best outfits strictly using ONLY the provided itemIds. NEVER invent new item IDs. Also identify up to 5 complementary missing products (e.g., footwear, bags, jewelry, belts, watches, or light layers) that would complete the selected outfits AND are NOT already owned in existingWardrobe or already included in the outfits. Return JSON matching { "outfits": [{ "name", "itemIds", "occasion", "style", "explanation", "stylingTip" }], "missingProducts": [{ "category", "product_name", "color", "style", "keywords", "reason" }] }.`,
+    instruction: `Select up to ${options.limit} best outfits strictly using ONLY the provided itemIds. NEVER invent new item IDs. Also identify ONLY the 2 to 3 highest-impact complementary missing products (never a generic list of all accessory types) tailored specifically to the "${options.context.occasion}" occasion and chosen outfit that are NOT already owned in existingWardrobe or already included in the outfits. Return JSON matching { "outfits": [{ "name", "itemIds", "occasion", "style", "explanation", "stylingTip" }], "missingProducts": [{ "category", "product_name", "color", "style", "keywords", "reason" }] }.`,
     context: options.context,
+    userGender: options.userGender ?? null,
     stylePreferences: options.styleProfile
       ? {
           preferredStyles: options.styleProfile.preferredStyles,
@@ -421,6 +424,7 @@ export async function reasonOutfitsWithGemini(options: {
       outfits: pseudoOutfits,
       wardrobeItems: ownedInventory,
       styleProfile: options.styleProfile,
+      userGender: options.userGender ?? null,
     }),
     usedFallback: true,
   };
@@ -924,6 +928,7 @@ export async function detectMissingProductsWithGemini(options: {
   outfits: Outfit[];
   wardrobeItems: WardrobeItem[];
   styleProfile: StyleProfile | null;
+  userGender?: string | null;
   occasion?: string | null;
   style?: string | null;
 }): Promise<{
@@ -948,6 +953,7 @@ export async function detectMissingProductsWithGemini(options: {
         itemIds: outfitItems.map((i) => i.id),
         occasion: options.occasion ?? options.outfits[0]?.occasion ?? null,
         style: options.style ?? options.outfits[0]?.style ?? null,
+        userGender: options.userGender ?? null,
         wardrobeCount: activeWardrobe.length,
         styleUpdatedAt: options.styleProfile?.updatedAt ?? "none",
       })
@@ -963,7 +969,7 @@ export async function detectMissingProductsWithGemini(options: {
   const result = await callStructuredJson({
     operation: "affiliate_missing_products",
     systemInstruction:
-      "You are Stylo's personal wardrobe stylist. Analyse the generated outfits, Style DNA, occasion, and the user's existing wardrobe to identify up to 5 missing complementary products (such as footwear, bags, jewelry, belts, watches, or light layers) that elevate the outfit. STRICT RULES: Never suggest items already in the generated outfits or already owned in existingWardrobe. Never fabricate prices, store names, ratings, or URLs. Return strictly JSON matching { \"missingProducts\": [{ \"category\", \"product_name\", \"color\", \"style\", \"keywords\", \"reason\" }] }.",
+      "You are Stylo's personal wardrobe stylist. Analyse the generated outfits, Style DNA, occasion, and the user's existing wardrobe to identify ONLY the 2 to 3 highest-impact missing complementary products tailored strictly to this exact occasion and aesthetic (never return a generic list covering every accessory category). STRICT RULES: Match the user's gender if provided. Never suggest items already in the generated outfits or already owned in existingWardrobe. Never fabricate prices, store names, ratings, or URLs. Return strictly JSON matching { \"missingProducts\": [{ \"category\", \"product_name\", \"color\", \"style\", \"keywords\", \"reason\" }] }.",
     prompt: JSON.stringify({
       occasion: options.occasion ?? options.outfits[0]?.occasion ?? "casual",
       aesthetic:
@@ -971,6 +977,7 @@ export async function detectMissingProductsWithGemini(options: {
         options.outfits[0]?.style ??
         options.styleProfile?.preferredStyles[0] ??
         "minimal",
+      userGender: options.userGender ?? null,
       styleDna: options.styleProfile
         ? {
             preferredStyles: options.styleProfile.preferredStyles,
@@ -1023,6 +1030,7 @@ export async function detectMissingProductsWithGemini(options: {
       outfits: options.outfits,
       wardrobeItems: options.wardrobeItems,
       styleProfile: options.styleProfile,
+      userGender: options.userGender ?? null,
     }),
     usedFallback: true,
   };
