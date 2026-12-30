@@ -279,7 +279,7 @@ export default function StylistPage() {
         <section className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="font-editorial text-2xl font-medium text-foreground">
-              Recommended outfits ({outfits.length})
+              Recommended outfits
             </h2>
             <Input
               value={refineNote}

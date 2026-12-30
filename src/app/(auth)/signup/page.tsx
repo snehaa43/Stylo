@@ -23,18 +23,18 @@ export default async function SignupPage() {
 
   return (
     <Card className="rounded-none border border-[#d6c9bc] bg-white/96 text-foreground shadow-2xl backdrop-blur-md">
-      <CardHeader className="space-y-2 pb-4 pt-8 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#7a5b47]">
+      <CardHeader className="space-y-1 px-4 pb-3 pt-5 text-center sm:space-y-2 sm:px-6 sm:pb-4 sm:pt-8">
+        <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#7a5b47] sm:text-[11px]">
           Get Started
         </p>
-        <CardTitle className="font-editorial text-3xl font-medium tracking-tight text-[#3b2112]">
+        <CardTitle className="font-editorial text-2xl font-medium tracking-tight text-[#3b2112] sm:text-3xl">
           Create your account
         </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground">
+        <CardDescription className="text-xs text-muted-foreground sm:text-sm">
           Build your personal wardrobe and discover your Style DNA.
         </CardDescription>
       </CardHeader>
-      <CardContent className="px-6 pb-8 sm:px-8">
+      <CardContent className="px-4 pb-5 sm:px-8 sm:pb-8">
         <SignupForm />
       </CardContent>
     </Card>

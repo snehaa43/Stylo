@@ -55,8 +55,8 @@ export default function AuthLayout({
         </div>
       </header>
 
-      <main className="relative z-20 flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-md">{children}</div>
+      <main className="relative z-20 flex flex-1 items-center justify-center px-5 py-6 sm:px-6 sm:py-10">
+        <div className="w-full max-w-[330px] sm:max-w-md">{children}</div>
       </main>
 
       <footer className="relative z-20 py-5 text-center text-xs text-white/65">

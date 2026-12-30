@@ -30,6 +30,14 @@ interface OutfitCardProps {
   showDetailLink?: boolean;
 }
 
+function stripBracketedText(text: string): string {
+  return text
+    .replace(/\s*(?:\([^)]*\)|\[[^\]]*\])/g, "")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export function OutfitCard({
   outfit,
   onSave,
@@ -38,6 +46,12 @@ export function OutfitCard({
   busy = false,
   showDetailLink = true,
 }: OutfitCardProps) {
+  const cleanName = stripBracketedText(outfit.name) || outfit.name;
+  const cleanExplanation = stripBracketedText(outfit.explanation);
+  const cleanStylingTip = outfit.stylingTip
+    ? stripBracketedText(outfit.stylingTip)
+    : null;
+
   return (
     <Card className="flex flex-col justify-between overflow-hidden">
       <CardHeader className="space-y-2 pb-4">
@@ -61,14 +75,14 @@ export function OutfitCard({
         <CardTitle className="font-editorial text-xl font-medium">
           {showDetailLink ? (
             <Link href={`/stylist/${outfit.id}`} className="hover:underline">
-              {outfit.name}
+              {cleanName}
             </Link>
           ) : (
-            outfit.name
+            cleanName
           )}
         </CardTitle>
         <CardDescription className="leading-relaxed">
-          {outfit.explanation}
+          {cleanExplanation}
         </CardDescription>
       </CardHeader>
 
@@ -115,29 +129,11 @@ export function OutfitCard({
           ))}
         </div>
 
-        {outfit.stylingTip ? (
-          <div className="relative overflow-hidden rounded-none border border-border/80 bg-[#f6f5f1] px-8 py-6 text-center shadow-[0_10px_24px_-14px_rgba(38,21,12,0.22)] sm:px-14 sm:py-8">
-            <Image
-              src="/images/styling-tip-bg.jpg"
-              alt=""
-              fill
-              sizes="(max-width: 768px) 100vw, 560px"
-              aria-hidden="true"
-              className="pointer-events-none object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_66%_78%_at_50%_50%,rgba(247,246,242,0.9)_0%,rgba(247,246,242,0.42)_64%,transparent_100%)]"
-            />
-            <div className="relative z-10 mx-auto max-w-md space-y-1.5">
-              <p className="font-editorial text-xs uppercase tracking-[0.26em] text-[#26150c]/85">
-                Styling Tip
-              </p>
-              <p className="text-sm leading-relaxed text-[#26150c]">
-                {outfit.stylingTip}
-              </p>
-            </div>
-          </div>
+        {cleanStylingTip ? (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">Styling tip:</span>{" "}
+            {cleanStylingTip}
+          </p>
         ) : null}
       </CardContent>
 

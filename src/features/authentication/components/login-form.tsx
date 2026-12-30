@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import {
   resendVerificationEmailAction,
   signInAction,
+  signInAsLocalDemoAction,
 } from "@/features/authentication/actions";
 import { GoogleAuthButton } from "./google-auth-button";
 
@@ -30,6 +31,8 @@ export function LoginForm({
 }: LoginFormProps) {
   const [isPending, startTransition] = useTransition();
   const [isResending, startResendTransition] = useTransition();
+  const [isDemoPending, startDemoTransition] = useTransition();
+  const isDevMode = process.env.NODE_ENV === "development";
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(
     initialError ?? null
@@ -81,8 +84,19 @@ export function LoginForm({
     });
   }
 
+  function handleDemoLogin() {
+    setServerError(null);
+    setInfoMessage(null);
+    startDemoTransition(async () => {
+      const res = await signInAsLocalDemoAction(nextPath);
+      if (res?.status === "error" && res.message) {
+        setServerError(res.message);
+      }
+    });
+  }
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 sm:space-y-5">
       {infoMessage ? <Alert variant="success">{infoMessage}</Alert> : null}
       {serverError ? (
         <Alert variant="destructive" className="space-y-2.5">
@@ -105,6 +119,28 @@ export function LoginForm({
 
       <GoogleAuthButton label="Continue with Google" nextPath={nextPath} />
 
+      {isDevMode ? (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={isDemoPending || isPending}
+          onClick={handleDemoLogin}
+          className="h-9 w-full rounded-none border border-[#d6c9bc] bg-[#f7f3ee] text-xs font-medium text-[#3b2112] hover:bg-[#efe8df] sm:h-11 sm:text-sm"
+        >
+          {isDemoPending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Entering demo…</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span>Demo Login (Localhost only)</span>
+            </>
+          )}
+        </Button>
+      ) : null}
+
       <div className="relative flex items-center gap-3">
         <Separator className="flex-1 bg-[#e5dfd7]" />
         <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
@@ -113,8 +149,8 @@ export function LoginForm({
         <Separator className="flex-1 bg-[#e5dfd7]" />
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4" noValidate>
+        <div className="space-y-1 sm:space-y-1.5">
           <Label htmlFor="login-email" className="text-xs font-semibold text-[#3b2112]">
             Email
           </Label>
@@ -123,7 +159,7 @@ export function LoginForm({
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
-            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
+            className="h-9 rounded-none border-[#d6c9bc] bg-white text-xs focus-visible:ring-[#3b2112] sm:h-11 sm:text-sm"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "login-email-error" : undefined}
             {...register("email")}
@@ -139,7 +175,7 @@ export function LoginForm({
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1 sm:space-y-1.5">
           <div className="flex items-center justify-between">
             <Label
               htmlFor="login-password"
@@ -160,7 +196,7 @@ export function LoginForm({
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password"
-              className="h-11 rounded-none border-[#d6c9bc] bg-white pr-10 focus-visible:ring-[#3b2112]"
+              className="h-9 rounded-none border-[#d6c9bc] bg-white pr-10 text-xs focus-visible:ring-[#3b2112] sm:h-11 sm:text-sm"
               aria-invalid={Boolean(errors.password)}
               aria-describedby={
                 errors.password ? "login-password-error" : undefined
@@ -193,7 +229,7 @@ export function LoginForm({
 
         <Button
           type="submit"
-          className="h-11 w-full rounded-none bg-[#3b2112] text-sm font-medium text-white hover:bg-[#56331c]"
+          className="h-9 w-full rounded-none bg-[#3b2112] text-xs font-medium text-white hover:bg-[#56331c] sm:h-11 sm:text-sm"
           disabled={isPending}
         >
           {isPending ? (
@@ -207,7 +243,7 @@ export function LoginForm({
         </Button>
       </form>
 
-      <p className="pt-1 text-center text-sm text-muted-foreground">
+      <p className="pt-0.5 text-center text-xs text-muted-foreground sm:pt-1 sm:text-sm">
         New to Stylo?{" "}
         <Link
           href="/signup"

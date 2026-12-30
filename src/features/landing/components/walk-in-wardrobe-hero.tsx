@@ -38,44 +38,37 @@ interface WalkInWardrobeHeroProps {
 const FEATURE_HIGHLIGHTS = [
   {
     title: "Style DNA",
-    detail:
-      "Captures your preferred colors, fits, comfort, and western, ethnic, or Indo-western style.",
+    detail: "Your colors, fits & aesthetic.",
   },
   {
     title: "Digital Wardrobe",
-    detail:
-      "Upload clothing photos for editable AI attributes while tracking clean, laundry, and archived items.",
+    detail: "Snap, organize & track every piece.",
   },
   {
-    title: "AI Stylist & Outfit Rescue",
-    detail:
-      "Weather- and occasion-aware combinations built strictly from pieces you own, with clear reasoning.",
+    title: "AI Stylist",
+    detail: "Outfits built from clothes you own.",
   },
   {
-    title: "Smart Buy, Calendar & Insights",
-    detail:
-      "Check duplicates before buying, plan outfits ahead, and track real wear history.",
+    title: "Smart Buy",
+    detail: "Skip duplicates. Shop intentionally.",
   },
 ] as const;
 
 const PRIVACY_PILLARS = [
   {
     icon: Lock,
-    title: "Row-level isolation",
-    detail:
-      "Every wardrobe item, preference, and chat is protected by Supabase Row Level Security scoped only to your account.",
+    title: "Private Closet",
+    detail: "Locked strictly to your account.",
   },
   {
     icon: ShieldCheck,
-    title: "Private media access",
-    detail:
-      "Clothing images live in private per-user storage served via short-lived signed URLs — never public feeds.",
+    title: "Secure Photos",
+    detail: "Signed private links. Never public.",
   },
   {
     icon: Trash2,
-    title: "Full control & deletion",
-    detail:
-      "Edit your Style DNA anytime or permanently delete your account, profile, and stored images end to end.",
+    title: "Full Control",
+    detail: "Edit or delete everything anytime.",
   },
 ] as const;
 
@@ -315,54 +308,53 @@ export function WalkInWardrobeHero({
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl space-y-16 px-6 py-20 sm:px-10">
-          <div id="features" className="scroll-mt-24 space-y-4">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
-              Features
+        <section className="mx-auto max-w-5xl space-y-14 px-6 py-20 sm:px-10">
+          <div id="features" className="scroll-mt-24 space-y-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#F3DFC1]">
+              01 · Features
             </p>
-            <h2 className="text-3xl font-semibold">
-              Everything your wardrobe needs, in one place.
+            <h2 className="text-3xl font-semibold tracking-tight">
+              Your closet, <span className="font-editorial italic font-normal text-[#F3DFC1]">awakened.</span>
             </h2>
-            <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-4 border-t border-white/15 pt-4 sm:grid-cols-2">
               {FEATURE_HIGHLIGHTS.map((item) => (
-                <div key={item.title} className="space-y-1">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
+                <div key={item.title} className="space-y-0.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F3DFC1]">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-white/75">{item.detail}</p>
+                  <p className="text-xs text-white/80">{item.detail}</p>
                 </div>
               ))}
             </div>
           </div>
 
           <div id="about" className="scroll-mt-24 space-y-3">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
-              About Stylo
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#F3DFC1]">
+              02 · About Stylo
             </p>
-            <h2 className="text-3xl font-semibold">
-              Built around you and your wardrobe.
+            <h2 className="text-3xl font-semibold tracking-tight">
+              Wear more of <span className="font-editorial italic font-normal text-[#F3DFC1]">what you love.</span>
             </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-white/75">
-              Stylo helps you decide what to wear, make better use of the clothes
-              you already own, and shop with intention—built from day one for
-              Indian and global wardrobes.
+            <p className="max-w-lg text-sm leading-relaxed text-white/80">
+              Built for Indian &amp; global wardrobes — from sarees and kurtas to
+              everyday denim, with zero guesswork.
             </p>
           </div>
 
-          <div id="privacy" className="scroll-mt-24 space-y-4">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#EBE1CC]">
-              Privacy &amp; Control
+          <div id="privacy" className="scroll-mt-24 space-y-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-[#F3DFC1]">
+              03 · Privacy
             </p>
-            <h2 className="text-3xl font-semibold">
-              Your wardrobe stays private and yours.
+            <h2 className="text-3xl font-semibold tracking-tight">
+              Private by design. <span className="font-editorial italic font-normal text-[#F3DFC1]">Yours always.</span>
             </h2>
-            <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-3">
+            <div className="grid gap-x-8 gap-y-4 border-t border-white/15 pt-4 sm:grid-cols-3">
               {PRIVACY_PILLARS.map((item) => (
-                <div key={item.title} className="space-y-1">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
+                <div key={item.title} className="space-y-0.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F3DFC1]">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-white/75">{item.detail}</p>
+                  <p className="text-xs text-white/80">{item.detail}</p>
                 </div>
               ))}
             </div>
@@ -566,7 +558,7 @@ export function WalkInWardrobeHero({
           </motion.div>
 
           {/* =================================================================
-              STOP 2: FEATURES (22% -> 49%, Open left editorial typography — no cards)
+              STOP 2: FEATURES (22% -> 49%, Compact editorial typography)
               ================================================================= */}
           <motion.div
             style={{ opacity: featuresOpacity, y: featuresY }}
@@ -576,30 +568,32 @@ export function WalkInWardrobeHero({
             }`}
           >
             <div
-              className={`max-w-lg space-y-6 ${
+              className={`max-w-md space-y-5 ${
                 activeStop === 1 ? "pointer-events-auto" : "pointer-events-none"
               }`}
             >
-              <div className="inline-flex items-center gap-2 text-[#EBE1CC]">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.22em]">
-                  Features
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#F3DFC1]/30 bg-black/40 px-3 py-1 backdrop-blur-md">
+                <Sparkles className="h-3 w-3 text-[#F3DFC1]" aria-hidden="true" />
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#F3DFC1]">
+                  01 · Features
                 </span>
               </div>
 
-              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
-                Everything your wardrobe
+              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.65rem]">
+                Your closet,
                 <br />
-                needs, in one place.
+                <span className="font-editorial italic font-normal text-[#F3DFC1]">
+                  awakened.
+                </span>
               </h2>
 
-              <div className="grid gap-x-8 gap-y-5 border-t border-white/15 pt-5 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3.5 border-t border-white/15 pt-4">
                 {FEATURE_HIGHLIGHTS.map((item) => (
-                  <div key={item.title} className="space-y-1">
-                    <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
+                  <div key={item.title} className="space-y-0.5">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F3DFC1]">
                       {item.title}
                     </h3>
-                    <p className="text-xs leading-relaxed text-white/80 sm:text-[13px]">
+                    <p className="text-xs leading-snug text-white/80">
                       {item.detail}
                     </p>
                   </div>
@@ -611,9 +605,9 @@ export function WalkInWardrobeHero({
                   type="button"
                   tabIndex={activeStop === 1 ? 0 : -1}
                   onClick={() => scrollToSection("about")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F3DFC1] transition-opacity hover:opacity-80"
                 >
-                  Next: About Stylo
+                  Next · About
                   <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -621,7 +615,7 @@ export function WalkInWardrobeHero({
           </motion.div>
 
           {/* =================================================================
-              STOP 3: ABOUT STYLO (50% -> 75%, Open right editorial typography — no cards)
+              STOP 3: ABOUT STYLO (50% -> 75%, Compact right editorial typography)
               ================================================================= */}
           <motion.div
             style={{ opacity: aboutOpacity, y: aboutY }}
@@ -631,44 +625,44 @@ export function WalkInWardrobeHero({
             }`}
           >
             <div
-              className={`max-w-lg space-y-6 ${
+              className={`max-w-md space-y-5 ${
                 activeStop === 2 ? "pointer-events-auto" : "pointer-events-none"
               }`}
             >
-              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
-                About Stylo
-              </p>
+              <div className="inline-flex items-center rounded-full border border-[#F3DFC1]/30 bg-black/40 px-3 py-1 backdrop-blur-md">
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#F3DFC1]">
+                  02 · About Stylo
+                </span>
+              </div>
 
-              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
-                Built around you
+              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.65rem]">
+                Wear more of
                 <br />
-                and your wardrobe.
+                <span className="font-editorial italic font-normal text-[#F3DFC1]">
+                  what you love.
+                </span>
               </h2>
 
-              <p className="max-w-md text-sm leading-relaxed text-white/82 sm:text-base">
-                Stylo is a personal fashion companion that helps you decide
-                what to wear, make better use of the clothes you already own,
-                and shop with intention—without generic advice or unnecessary
-                purchases.
+              <p className="max-w-sm text-xs leading-relaxed text-white/85 sm:text-sm">
+                Effortless daily styling from your real wardrobe — without
+                generic trends or impulse buys.
               </p>
 
-              <div className="grid gap-x-8 gap-y-4 border-t border-white/15 pt-5 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
-                    Indian &amp; Global Wardrobes
+              <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-t border-white/15 pt-4">
+                <div className="space-y-0.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F3DFC1]">
+                    Indian &amp; Global
                   </h3>
-                  <p className="text-xs leading-relaxed text-white/78 sm:text-[13px]">
-                    First-class support for sarees, kurtas, kurtis, lehengas,
-                    western, and Indo-western styling.
+                  <p className="text-xs leading-snug text-white/80">
+                    Sarees, kurtis, denim &amp; tailored looks.
                   </p>
                 </div>
-                <div className="space-y-1">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
-                    Honest, Practical Guidance
+                <div className="space-y-0.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F3DFC1]">
+                    Honest Styling
                   </h3>
-                  <p className="text-xs leading-relaxed text-white/78 sm:text-[13px]">
-                    Explains why outfits work, respects your budget and comfort,
-                    and never fabricates wear data.
+                  <p className="text-xs leading-snug text-white/80">
+                    Real closet logic. Zero guesswork.
                   </p>
                 </div>
               </div>
@@ -678,9 +672,9 @@ export function WalkInWardrobeHero({
                   type="button"
                   tabIndex={activeStop === 2 ? 0 : -1}
                   onClick={() => scrollToSection("privacy")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F3DFC1] transition-opacity hover:opacity-80"
                 >
-                  Next: Privacy &amp; Control
+                  Next · Privacy
                   <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -688,7 +682,7 @@ export function WalkInWardrobeHero({
           </motion.div>
 
           {/* =================================================================
-              STOP 4: PRIVACY & CONTROL (76% -> 99%, Open left editorial typography — no cards)
+              STOP 4: PRIVACY & CONTROL (76% -> 99%, Compact left editorial typography)
               ================================================================= */}
           <motion.div
             style={{ opacity: privacyOpacity, y: privacyY }}
@@ -698,34 +692,38 @@ export function WalkInWardrobeHero({
             }`}
           >
             <div
-              className={`max-w-lg space-y-6 ${
+              className={`max-w-md space-y-5 ${
                 activeStop === 3 ? "pointer-events-auto" : "pointer-events-none"
               }`}
             >
-              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#EBE1CC]">
-                Privacy &amp; Control
-              </p>
+              <div className="inline-flex items-center rounded-full border border-[#F3DFC1]/30 bg-black/40 px-3 py-1 backdrop-blur-md">
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-[#F3DFC1]">
+                  03 · Privacy
+                </span>
+              </div>
 
-              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.75rem]">
-                Your wardrobe stays
+              <h2 className="font-sans text-3xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-4xl lg:text-[2.65rem]">
+                Private by design.
                 <br />
-                private and yours.
+                <span className="font-editorial italic font-normal text-[#F3DFC1]">
+                  Yours always.
+                </span>
               </h2>
 
-              <div className="space-y-4 border-t border-white/15 pt-5">
+              <div className="space-y-3 border-t border-white/15 pt-4">
                 {PRIVACY_PILLARS.map((pillar) => {
                   const Icon = pillar.icon;
                   return (
-                    <div key={pillar.title} className="flex items-start gap-3.5">
+                    <div key={pillar.title} className="flex items-start gap-3">
                       <Icon
-                        className="mt-0.5 h-4 w-4 shrink-0 text-[#EBE1CC]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F3DFC1]"
                         aria-hidden="true"
                       />
-                      <div className="space-y-0.5">
-                        <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#EBE1CC]">
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F3DFC1]">
                           {pillar.title}
                         </h3>
-                        <p className="text-xs leading-relaxed text-white/80 sm:text-[13px]">
+                        <p className="text-xs text-white/80">
                           {pillar.detail}
                         </p>
                       </div>
@@ -739,9 +737,9 @@ export function WalkInWardrobeHero({
                   type="button"
                   tabIndex={activeStop === 3 ? 0 : -1}
                   onClick={() => scrollToSection("cta")}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wide text-[#EBE1CC] transition-opacity hover:opacity-80"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-[#F3DFC1] transition-opacity hover:opacity-80"
                 >
-                  Continue to get started
+                  Get started
                   <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>

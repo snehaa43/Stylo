@@ -68,7 +68,7 @@ export function SignupForm() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 sm:space-y-5">
       {verifyMessage ? (
         <Alert variant="success" className="space-y-2.5">
           <p>{verifyMessage}</p>
@@ -99,8 +99,8 @@ export function SignupForm() {
         <Separator className="flex-1 bg-[#e5dfd7]" />
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <div className="space-y-1.5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-2.5 sm:space-y-4" noValidate>
+        <div className="space-y-1 sm:space-y-1.5">
           <Label
             htmlFor="signup-name"
             className="text-xs font-semibold text-[#3b2112]"
@@ -112,7 +112,7 @@ export function SignupForm() {
             type="text"
             autoComplete="name"
             placeholder="Aanya Sharma"
-            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
+            className="h-9 rounded-none border-[#d6c9bc] bg-white text-xs focus-visible:ring-[#3b2112] sm:h-11 sm:text-sm"
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "signup-name-error" : undefined}
             {...register("name")}
@@ -128,7 +128,7 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1 sm:space-y-1.5">
           <Label
             htmlFor="signup-email"
             className="text-xs font-semibold text-[#3b2112]"
@@ -140,7 +140,7 @@ export function SignupForm() {
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
-            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
+            className="h-9 rounded-none border-[#d6c9bc] bg-white text-xs focus-visible:ring-[#3b2112] sm:h-11 sm:text-sm"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "signup-email-error" : undefined}
             {...register("email")}
@@ -156,7 +156,7 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1 sm:space-y-1.5">
           <Label
             htmlFor="signup-password"
             className="text-xs font-semibold text-[#3b2112]"
@@ -169,7 +169,7 @@ export function SignupForm() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               placeholder="At least 8 characters with letters and numbers"
-              className="h-11 rounded-none border-[#d6c9bc] bg-white pr-10 focus-visible:ring-[#3b2112]"
+              className="h-9 rounded-none border-[#d6c9bc] bg-white pr-10 text-xs focus-visible:ring-[#3b2112] sm:h-11 sm:text-sm"
               aria-invalid={Boolean(errors.password)}
               aria-describedby={
                 errors.password ? "signup-password-error" : undefined
@@ -200,7 +200,7 @@ export function SignupForm() {
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1 sm:space-y-1.5">
           <Label
             htmlFor="signup-confirm-password"
             className="text-xs font-semibold text-[#3b2112]"
@@ -212,7 +212,7 @@ export function SignupForm() {
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             placeholder="Re-enter your password"
-            className="h-11 rounded-none border-[#d6c9bc] bg-white focus-visible:ring-[#3b2112]"
+            className="h-9 rounded-none border-[#d6c9bc] bg-white text-xs focus-visible:ring-[#3b2112] sm:h-11 sm:text-sm"
             aria-invalid={Boolean(errors.confirmPassword)}
             aria-describedby={
               errors.confirmPassword
@@ -234,7 +234,7 @@ export function SignupForm() {
 
         <Button
           type="submit"
-          className="h-11 w-full rounded-none bg-[#3b2112] text-sm font-medium text-white hover:bg-[#56331c]"
+          className="h-9 w-full rounded-none bg-[#3b2112] text-xs font-medium text-white hover:bg-[#56331c] sm:h-11 sm:text-sm"
           disabled={isPending}
         >
           {isPending ? (
@@ -248,7 +248,7 @@ export function SignupForm() {
         </Button>
       </form>
 
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-[11px] text-muted-foreground sm:text-xs">
         By creating an account, you agree to our{" "}
         <Link href="/terms" className="underline underline-offset-4">
           Terms
@@ -260,7 +260,7 @@ export function SignupForm() {
         .
       </p>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-xs text-muted-foreground sm:text-sm">
         Already have an account?{" "}
         <Link
           href="/login"

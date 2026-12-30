@@ -1,7 +1,13 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  isLocalDemoHostname,
+  isLocalDevEnvironment,
+  LOCAL_DEMO_COOKIE,
+  LOCAL_DEMO_UI_COOKIE,
+} from "@/lib/auth/local-demo";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -223,7 +229,49 @@ export async function signInWithGoogleAction(
   redirect(data.url);
 }
 
+export async function signInAsLocalDemoAction(
+  nextPath?: string
+): Promise<AuthActionResult> {
+  if (!isLocalDevEnvironment()) {
+    return {
+      status: "error",
+      message: "Demo login is only available in local development.",
+    };
+  }
+
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
+  if (!isLocalDemoHostname(host)) {
+    return {
+      status: "error",
+      message: "Demo login is restricted to localhost.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(LOCAL_DEMO_COOKIE, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 12,
+  });
+  cookieStore.set(LOCAL_DEMO_UI_COOKIE, "1", {
+    httpOnly: false,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 12,
+  });
+
+  redirect(sanitizeRedirectPath(nextPath, "/dashboard"));
+}
+
 export async function signOutAction(): Promise<void> {
+  if (isLocalDevEnvironment()) {
+    const cookieStore = await cookies();
+    cookieStore.delete(LOCAL_DEMO_COOKIE);
+    cookieStore.delete(LOCAL_DEMO_UI_COOKIE);
+  }
+
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     await supabase.auth.signOut();

@@ -6,6 +6,10 @@ import {
 } from "@/features/profile/queries";
 import { DashboardOverview } from "@/features/dashboard/components/dashboard-overview";
 import { getDashboardInitialData } from "@/features/dashboard/queries";
+import {
+  isLocalDevEnvironment,
+  LOCAL_DEMO_USER_ID,
+} from "@/lib/auth/local-demo";
 import { isMockModeEnabled } from "@/lib/config/flags";
 
 export const metadata: Metadata = {
@@ -20,9 +24,12 @@ export default async function DashboardPage() {
   }
 
   const displayName = getDisplayName(session.profile, session.user);
-  const initialData = isMockModeEnabled()
-    ? null
-    : await getDashboardInitialData(session.user.id);
+  const isLocalDemo =
+    isLocalDevEnvironment() && session.user.id === LOCAL_DEMO_USER_ID;
+  const initialData =
+    isMockModeEnabled() || isLocalDemo
+      ? null
+      : await getDashboardInitialData(session.user.id);
 
   return (
     <DashboardOverview

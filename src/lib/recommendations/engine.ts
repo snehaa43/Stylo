@@ -224,7 +224,7 @@ export function buildDeterministicFallbackOutfits(
       itemIds: cand.itemIds,
       occasion: context.occasion,
       style: context.style || cand.items[0]?.style || "minimal",
-      explanation: `Combines your available ${names} (${cand.reasons.slice(0, 2).join("; ") || "coordinated wardrobe staples"}).`,
+      explanation: `Combines your available ${names} — ${cand.reasons.slice(0, 2).join("; ") || "coordinated wardrobe staples"}.`,
       stylingTip:
         "Adjust layers or accessories you own to match comfort and weather.",
     };

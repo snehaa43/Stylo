@@ -1,5 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  isLocalDemoHostname,
+  isLocalDevEnvironment,
+  LOCAL_DEMO_COOKIE,
+} from "@/lib/auth/local-demo";
 import type { Database } from "@/types/database";
 import { isSupabaseConfigured } from "./env";
 
@@ -38,6 +43,22 @@ export function isGuestOnlyAuthRoute(pathname: string): boolean {
 
 export async function updateSession(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Strictly local development on localhost only: allow Demo Login cookie
+  // without touching production auth behavior.
+  if (
+    isLocalDevEnvironment() &&
+    isLocalDemoHostname(request.nextUrl.hostname) &&
+    request.cookies.get(LOCAL_DEMO_COOKIE)?.value === "1"
+  ) {
+    if (isGuestOnlyAuthRoute(pathname)) {
+      const dashboardUrl = request.nextUrl.clone();
+      dashboardUrl.pathname = "/dashboard";
+      dashboardUrl.search = "";
+      return NextResponse.redirect(dashboardUrl);
+    }
+    return NextResponse.next({ request });
+  }
 
   if (!isSupabaseConfigured()) {
     // Fail closed on protected routes even if env vars are not configured yet.
