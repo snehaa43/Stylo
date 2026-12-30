@@ -2,34 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowRight,
-  Bookmark,
   CloudSun,
   Loader2,
   LocateFixed,
   MapPin,
   MapPinOff,
   Plus,
-  RefreshCw,
   Sparkles,
 } from "lucide-react";
 import Image from "next/image";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { FadeIn } from "@/components/shared/motion-wrapper";
 import { PageHeader } from "@/components/shared/page-header";
 import {
@@ -44,18 +29,7 @@ import { getContextualService } from "@/features/outfit-rescue/services/contextu
 import { getStylistService } from "@/features/recommendations/services/stylistService";
 import { getWardrobeService } from "@/features/wardrobe/services/wardrobeService";
 import { useServiceQuery } from "@/hooks/use-service-query";
-import {
-  recommendOutfitsSchema,
-  type RecommendOutfitsInput,
-} from "@/lib/validations/stylist";
-import {
-  OCCASION_LABELS,
-  OCCASIONS,
-  STYLE_TAG_LABELS,
-  STYLE_TAGS,
-  type Outfit,
-  type WeatherSnapshot,
-} from "@/types/domain";
+import type { WeatherSnapshot } from "@/types/domain";
 
 type LocationStatus =
   | "detecting"
@@ -148,32 +122,6 @@ export function DashboardOverview({
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
   const [manualError, setManualError] = useState<string | null>(null);
   const cityInputRef = useRef<HTMLInputElement>(null);
-
-  const stylistService = getStylistService();
-  const [generatedOutfits, setGeneratedOutfits] = useState<Outfit[]>([]);
-  const [stylistNotice, setStylistNotice] = useState<string | null>(null);
-  const [stylistError, setStylistError] = useState<string | null>(null);
-  const [busyOutfitId, setBusyOutfitId] = useState<string | null>(null);
-  const [refineNote, setRefineNote] = useState("");
-
-  const {
-    register,
-    handleSubmit,
-    getValues,
-    formState: { isSubmitting: isGeneratingOutfits },
-  } = useForm({
-    resolver: zodResolver(recommendOutfitsSchema),
-    defaultValues: {
-      occasion: "college" as const,
-      style: "minimal",
-      weatherOverride: "",
-      comfort: "breathable fabrics",
-      commute: "",
-      extraRequirements: "",
-      location: profileCity ?? "",
-      count: 3,
-    },
-  });
 
   const { data, loading, error, refetch } = useServiceQuery(async () => {
     const [wardrobe, savedOutfits, insights] = await Promise.all([
@@ -280,89 +228,6 @@ export function DashboardOverview({
     }
   }
 
-  async function handleGenerateOutfits(values: RecommendOutfitsInput) {
-    setStylistError(null);
-    setStylistNotice(null);
-    try {
-      const result = await stylistService.recommend({
-        ...values,
-        weatherOverride: values.weatherOverride?.trim() || null,
-        comfort: values.comfort?.trim() || null,
-        commute: values.commute?.trim() || null,
-        extraRequirements: values.extraRequirements?.trim() || null,
-        location: values.location?.trim() || null,
-      });
-      setGeneratedOutfits(result.outfits);
-      if (result.notice) {
-        setStylistNotice(result.notice);
-      }
-    } catch (err) {
-      setStylistError(
-        err instanceof Error
-          ? err.message
-          : "Could not generate outfit recommendations right now."
-      );
-    }
-  }
-
-  async function handleSaveOutfit(outfit: Outfit) {
-    setBusyOutfitId(outfit.id);
-    try {
-      const updated = await stylistService.toggleSaveOutfit(
-        outfit.id,
-        !outfit.isSaved
-      );
-      setGeneratedOutfits((prev) =>
-        prev.map((o) => (o.id === outfit.id ? updated : o))
-      );
-      setStylistNotice(
-        updated.isSaved
-          ? `Saved "${updated.name}" to your Saved Outfits.`
-          : `Removed "${updated.name}" from Saved Outfits.`
-      );
-    } finally {
-      setBusyOutfitId(null);
-    }
-  }
-
-  async function handleOutfitFeedback(
-    outfit: Outfit,
-    type: "like" | "dislike"
-  ) {
-    setBusyOutfitId(outfit.id);
-    try {
-      await stylistService.submitFeedback({
-        outfitId: outfit.id,
-        feedbackType: type,
-      });
-      setGeneratedOutfits((prev) =>
-        prev.map((o) => (o.id === outfit.id ? { ...o, feedback: type } : o))
-      );
-      setStylistNotice(`Recorded your ${type} feedback for "${outfit.name}".`);
-    } finally {
-      setBusyOutfitId(null);
-    }
-  }
-
-  async function handleReplaceOutfitItem(outfit: Outfit, itemId: string) {
-    setBusyOutfitId(outfit.id);
-    try {
-      const refined = await stylistService.refine({
-        outfitId: outfit.id,
-        instruction:
-          refineNote.trim() ||
-          "Swap this piece for another available wardrobe item",
-        replaceItemId: itemId,
-      });
-      setGeneratedOutfits((prev) =>
-        prev.map((o) => (o.id === outfit.id ? refined : o))
-      );
-      setStylistNotice(`Swapped item in "${refined.name}".`);
-    } finally {
-      setBusyOutfitId(null);
-    }
-  }
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -390,6 +255,8 @@ export function DashboardOverview({
     );
   }
 
+  const dailyOutfit = data.savedOutfits.items[0] ?? null;
+
   return (
     <FadeIn className="space-y-8">
       <PageHeader
@@ -415,164 +282,41 @@ export function DashboardOverview({
         }
       />
 
-      {/* Top row: AI Stylist context generator + today's weather */}
+      {/* Top row: Outfit suggestion + today's weather */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col space-y-3 lg:col-span-2">
+        <div className="space-y-3 lg:col-span-2">
           <div className="flex items-end justify-between gap-3">
-            <div>
-              <h2 className="font-didone text-2xl uppercase tracking-[0.02em] text-heading">
-                AI Stylist
-              </h2>
-              <p className="mt-1 text-sm text-subheading">
-                Build outfit combinations strictly from available items in your wardrobe.
-              </p>
-            </div>
+            <h2 className="inline-flex items-baseline leading-none">
+              <span className="font-script-editorial relative z-10 -mr-2 text-[3.5rem] leading-[0.82] text-[#ff5a00] sm:text-[4.35rem]">
+                Outfit
+              </span>
+              <span className="font-condensed-editorial text-[1.4rem] uppercase leading-none tracking-[0.02em] text-heading sm:text-[1.7rem]">
+                SUGGESTION
+              </span>
+            </h2>
             <Link
-              href="/outfits"
-              className="inline-flex shrink-0 items-center gap-1.5 pb-0.5 text-xs font-medium text-content transition-colors hover:text-foreground"
+              href="/stylist"
+              className="inline-flex items-center gap-1 pb-0.5 text-xs font-medium text-content transition-colors hover:text-foreground"
             >
-              <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-              Saved Outfits
+              Generate new
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <Card className="flex-1 border-border/80 shadow-[0_14px_34px_-22px_rgba(38,21,12,0.28)]">
-            <CardHeader className="pb-4">
-              <CardTitle className="font-editorial text-xl font-medium text-heading">
-                Choose your context
-              </CardTitle>
-              <CardDescription className="text-subheading">
-                Override weather or add commute and dress-code requirements. Items
-                marked in laundry or archived are automatically excluded.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={handleSubmit(handleGenerateOutfits)}
-                className="space-y-4"
-              >
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dashboard-stylist-occasion">Occasion</Label>
-                    <Select
-                      id="dashboard-stylist-occasion"
-                      {...register("occasion")}
-                    >
-                      {OCCASIONS.map((occ) => (
-                        <option key={occ} value={occ}>
-                          {OCCASION_LABELS[occ]}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dashboard-stylist-style">
-                      Preferred style
-                    </Label>
-                    <Select
-                      id="dashboard-stylist-style"
-                      {...register("style")}
-                    >
-                      {STYLE_TAGS.map((tag) => (
-                        <option key={tag} value={tag}>
-                          {STYLE_TAG_LABELS[tag]}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dashboard-stylist-weather">
-                      Weather override (optional)
-                    </Label>
-                    <Input
-                      id="dashboard-stylist-weather"
-                      placeholder="e.g. Humid 31°C, light rain"
-                      {...register("weatherOverride")}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dashboard-stylist-comfort">
-                      Comfort preference
-                    </Label>
-                    <Input
-                      id="dashboard-stylist-comfort"
-                      placeholder="e.g. breathable fabrics"
-                      {...register("comfort")}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dashboard-stylist-commute">
-                      Commute (optional)
-                    </Label>
-                    <Input
-                      id="dashboard-stylist-commute"
-                      placeholder="e.g. Metro + 15 min walk"
-                      {...register("commute")}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dashboard-stylist-location">
-                      City for live weather (optional)
-                    </Label>
-                    <Input
-                      id="dashboard-stylist-location"
-                      placeholder="e.g. Mumbai, Bengaluru"
-                      {...register("location")}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="dashboard-stylist-extra">
-                    Extra requirements (optional)
-                  </Label>
-                  <Textarea
-                    id="dashboard-stylist-extra"
-                    rows={2}
-                    placeholder="e.g. Presenting in front of faculty, avoid heavy layers"
-                    {...register("extraRequirements")}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <Button type="submit" disabled={isGeneratingOutfits}>
-                    {isGeneratingOutfits ? (
-                      <Loader2
-                        className="h-4 w-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    {isGeneratingOutfits
-                      ? "Building combinations…"
-                      : "Generate outfit recommendations"}
-                  </Button>
-
-                  {generatedOutfits.length > 0 ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isGeneratingOutfits}
-                      onClick={() =>
-                        void handleGenerateOutfits(
-                          recommendOutfitsSchema.parse(getValues())
-                        )
-                      }
-                    >
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                      Regenerate
-                    </Button>
-                  ) : null}
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+          {dailyOutfit ? (
+            <OutfitCard outfit={dailyOutfit} />
+          ) : (
+            <EmptyState
+              icon={Sparkles}
+              title="No outfit suggestion yet"
+              description="Add items to your wardrobe and generate a look in AI Stylist to see personalized suggestions using clothes you actually own."
+              action={
+                <Button asChild size="sm">
+                  <Link href="/stylist">Go to AI Stylist</Link>
+                </Button>
+              }
+            />
+          )}
         </div>
 
         <div className="flex">
@@ -689,40 +433,6 @@ export function DashboardOverview({
           </div>
         </div>
       </section>
-
-      {/* Generated outfit recommendations (no Shop on Amazon section on Dashboard) */}
-      {stylistError ? <ErrorState message={stylistError} /> : null}
-      {stylistNotice ? <Alert variant="success">{stylistNotice}</Alert> : null}
-
-      {generatedOutfits.length > 0 ? (
-        <section className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="font-didone text-2xl uppercase tracking-[0.02em] text-heading">
-              Recommended outfits ({generatedOutfits.length})
-            </h2>
-            <Input
-              value={refineNote}
-              onChange={(e) => setRefineNote(e.target.value)}
-              placeholder="Optional swap note before clicking Swap on an item…"
-              aria-label="Optional swap note"
-              className="sm:max-w-xs"
-            />
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            {generatedOutfits.map((outfit) => (
-              <OutfitCard
-                key={outfit.id}
-                outfit={outfit}
-                busy={busyOutfitId === outfit.id}
-                onSave={(o) => void handleSaveOutfit(o)}
-                onFeedback={(o, t) => void handleOutfitFeedback(o, t)}
-                onReplaceItem={(o, id) => void handleReplaceOutfitItem(o, id)}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       {/* Quick access */}
       <section className="space-y-4">
