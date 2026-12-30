@@ -1,15 +1,14 @@
 "use client";
 
-import { ExternalLink, ShoppingBag } from "lucide-react";
+import Image from "next/image";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AMAZON_AFFILIATE_DISCLOSURE } from "@/lib/affiliate/matcher";
 
 export const AMAZON_SHOPPING_URL = "https://link.amazon/B0fhkzHTA";
 
 export interface CompleteYourLookProps {
   occasion?: string | null;
   shoppingUrl?: string;
-  disclosure?: string;
 }
 
 /**
@@ -19,7 +18,6 @@ export interface CompleteYourLookProps {
 export function CompleteYourLook({
   occasion,
   shoppingUrl = AMAZON_SHOPPING_URL,
-  disclosure = AMAZON_AFFILIATE_DISCLOSURE,
 }: CompleteYourLookProps) {
   const occasionLabel = occasion ? occasion.replaceAll("_", " ") : null;
 
@@ -42,8 +40,14 @@ export function CompleteYourLook({
 
       <div className="flex flex-col gap-5 rounded-xl border border-border/80 bg-card p-6 shadow-2xs transition-all duration-200 hover:border-foreground/20 hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-[#f6f4ef] text-[#5c3d28]">
-            <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl shadow-xs">
+            <Image
+              src="/images/affiliate/amazon-logo.svg"
+              alt="Amazon"
+              width={56}
+              height={56}
+              className="h-full w-full object-contain"
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -77,8 +81,6 @@ export function CompleteYourLook({
           </a>
         </Button>
       </div>
-
-      <p className="text-xs text-muted-foreground/85">{disclosure}</p>
     </section>
   );
 }
