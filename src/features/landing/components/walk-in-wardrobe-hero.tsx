@@ -383,7 +383,7 @@ export function WalkInWardrobeHero({
         className="relative h-[520vh] w-full"
       >
         <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#070606]">
-          {/* ANGLE 1: Walnut Doorway Threshold (straight forward dolly) */}
+          {/* ANGLE 1: Walnut Doorway Threshold (straight forward dolly — LCP image) */}
           <motion.div
             style={{
               scale: angle1Scale,
@@ -397,6 +397,7 @@ export function WalkInWardrobeHero({
               alt="Open walnut doorway looking into a warm-lit walk-in wardrobe"
               fill
               priority
+              quality={80}
               sizes="100vw"
               className="object-cover object-center"
             />
@@ -415,7 +416,8 @@ export function WalkInWardrobeHero({
               src="/images/landing/wardrobe-inside.jpg"
               alt="Inside the illuminated center aisle of the walk-in wardrobe"
               fill
-              priority
+              loading="lazy"
+              quality={75}
               sizes="100vw"
               className="object-cover object-center"
             />
@@ -434,7 +436,8 @@ export function WalkInWardrobeHero({
               src="/images/landing/wardrobe-angle.jpg"
               alt="Angled interior view across hanging garments, bouclé bench, and backlit mirror"
               fill
-              priority
+              loading="lazy"
+              quality={75}
               sizes="100vw"
               className="object-cover object-center"
             />
@@ -453,7 +456,8 @@ export function WalkInWardrobeHero({
               src="/images/landing/wardrobe-sanctuary.jpg"
               alt="Close architectural view of the backlit full-length mirror and glowing display shelves"
               fill
-              priority
+              loading="lazy"
+              quality={75}
               sizes="100vw"
               className="object-cover object-center"
             />

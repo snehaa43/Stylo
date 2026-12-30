@@ -5,6 +5,8 @@ import {
   getDisplayName,
 } from "@/features/profile/queries";
 import { DashboardOverview } from "@/features/dashboard/components/dashboard-overview";
+import { getDashboardInitialData } from "@/features/dashboard/queries";
+import { isMockModeEnabled } from "@/lib/config/flags";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -18,10 +20,15 @@ export default async function DashboardPage() {
   }
 
   const displayName = getDisplayName(session.profile, session.user);
+  const initialData = isMockModeEnabled()
+    ? null
+    : await getDashboardInitialData(session.user.id);
+
   return (
     <DashboardOverview
       displayName={displayName}
       profileCity={session.profile?.city ?? null}
+      initialData={initialData}
     />
   );
 }

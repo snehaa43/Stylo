@@ -87,6 +87,8 @@ export default function AddWardrobeItemPage() {
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     setFileError(null);
     const file = e.target.files?.[0];
+    // Reset input value so selecting the same file again still triggers onChange.
+    e.target.value = "";
     if (!file) return;
 
     const validation = validateImageFileClient(file);
@@ -205,8 +207,7 @@ export default function AddWardrobeItemPage() {
                   <input
                     id="wardrobe-file"
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    capture="environment"
+                    accept="image/*"
                     onChange={handleFileChange}
                     className="sr-only"
                   />

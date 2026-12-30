@@ -93,6 +93,7 @@ function NavList({
           <li key={item.href}>
             <Link
               href={item.href}
+              prefetch={false}
               onClick={onNavigate}
               aria-current={isActive ? "page" : undefined}
               className={cn(
@@ -196,6 +197,7 @@ export function DashboardShell({
       <div className="space-y-1 border-t border-border p-3">
         <Link
           href="/profile"
+          prefetch={false}
           onClick={onNavigate}
           aria-current={
             pathname === "/profile" || pathname.startsWith("/profile/")
@@ -214,6 +216,7 @@ export function DashboardShell({
         </Link>
         <Link
           href="/settings"
+          prefetch={false}
           onClick={onNavigate}
           aria-current={pathname === "/settings" ? "page" : undefined}
           className={cn(

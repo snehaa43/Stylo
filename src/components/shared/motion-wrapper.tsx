@@ -1,7 +1,5 @@
-"use client";
-
-import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
+import { cn } from "@/utils/cn";
 
 interface FadeInProps {
   children: ReactNode;
@@ -10,24 +8,16 @@ interface FadeInProps {
 }
 
 /**
- * Subtle editorial entrance animation honoring user reduced-motion preference
- * (PRD §11.1, §12 Accessibility).
+ * Lightweight zero-JS CSS entrance animation honoring prefers-reduced-motion.
+ * Avoids pulling framer-motion into every dashboard page bundle.
  */
 export function FadeIn({ children, className, delay = 0 }: FadeInProps) {
-  const shouldReduceMotion = useReducedMotion();
-
-  if (shouldReduceMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
+    <div
+      className={cn("stylo-fade-in", className)}
+      style={delay > 0 ? { animationDelay: `${Math.round(delay * 1000)}ms` } : undefined}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

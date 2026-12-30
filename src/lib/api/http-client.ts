@@ -4,7 +4,7 @@ interface ApiEnvelope<T> {
   error?: string;
 }
 
-const GET_CACHE_TTL_MS = 30_000;
+const GET_CACHE_TTL_MS = 60_000;
 const getResponseCache = new Map<string, { data: unknown; expiresAt: number }>();
 const inflightGets = new Map<string, Promise<unknown>>();
 

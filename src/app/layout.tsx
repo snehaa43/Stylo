@@ -21,6 +21,7 @@ const gloock = Gloock({
   subsets: ["latin"],
   weight: "400",
   display: "swap",
+  preload: false,
   variable: "--font-gloock",
 });
 
@@ -34,6 +35,7 @@ const windSong = WindSong({
   subsets: ["latin"],
   weight: "500",
   display: "swap",
+  preload: false,
   variable: "--font-windsong",
 });
 
@@ -41,6 +43,7 @@ const anton = Anton({
   subsets: ["latin"],
   weight: "400",
   display: "swap",
+  preload: false,
   variable: "--font-anton",
 });
 

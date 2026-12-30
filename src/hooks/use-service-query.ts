@@ -11,14 +11,21 @@ export interface ServiceQueryState<T> {
   setData: React.Dispatch<React.SetStateAction<T | null>>;
 }
 
+export interface ServiceQueryOptions<T> {
+  initialData?: T | null;
+}
+
 export function useServiceQuery<T>(
   fetcher: () => Promise<T>,
-  deps: readonly unknown[] = []
+  deps: readonly unknown[] = [],
+  options?: ServiceQueryOptions<T>
 ): ServiceQueryState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasInitialData = options?.initialData !== undefined && options.initialData !== null;
+  const [data, setData] = useState<T | null>(options?.initialData ?? null);
+  const [loading, setLoading] = useState(!hasInitialData);
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
+  const skippedInitialFetchRef = useRef(false);
 
   const run = useCallback(async (forceRefresh = false) => {
     const id = ++requestIdRef.current;
@@ -49,6 +56,11 @@ export function useServiceQuery<T>(
   }, deps);
 
   useEffect(() => {
+    if (hasInitialData && !skippedInitialFetchRef.current) {
+      skippedInitialFetchRef.current = true;
+      return;
+    }
+
     let active = true;
     const id = ++requestIdRef.current;
 

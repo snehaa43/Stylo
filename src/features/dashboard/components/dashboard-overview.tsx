@@ -24,7 +24,7 @@ import {
 } from "@/components/shared/states";
 import { OutfitCard } from "@/components/stylist/outfit-card";
 import { WardrobeItemCard } from "@/components/wardrobe/wardrobe-item-card";
-import { getAnalyticsService } from "@/features/analytics/services/analyticsService";
+import type { DashboardInitialData } from "@/features/dashboard/queries";
 import { getContextualService } from "@/features/outfit-rescue/services/contextualService";
 import { getStylistService } from "@/features/recommendations/services/stylistService";
 import { getWardrobeService } from "@/features/wardrobe/services/wardrobeService";
@@ -110,9 +110,11 @@ function getWeatherVisual(weather: WeatherSnapshot | null): {
 export function DashboardOverview({
   displayName,
   profileCity = null,
+  initialData = null,
 }: {
   displayName: string;
   profileCity?: string | null;
+  initialData?: DashboardInitialData | null;
 }) {
   const [cityInput, setCityInput] = useState(profileCity ?? "");
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
@@ -123,14 +125,17 @@ export function DashboardOverview({
   const [manualError, setManualError] = useState<string | null>(null);
   const cityInputRef = useRef<HTMLInputElement>(null);
 
-  const { data, loading, error, refetch } = useServiceQuery(async () => {
-    const [wardrobe, savedOutfits, insights] = await Promise.all([
-      getWardrobeService().listItems({ page: 1, pageSize: 4 }),
-      getStylistService().listSavedOutfits(1, 3),
-      getAnalyticsService().getWardrobeInsights(),
-    ]);
-    return { wardrobe, savedOutfits, insights };
-  }, []);
+  const { data, loading, error, refetch } = useServiceQuery(
+    async () => {
+      const [wardrobe, savedOutfits] = await Promise.all([
+        getWardrobeService().listItems({ page: 1, pageSize: 4 }),
+        getStylistService().listSavedOutfits(1, 3),
+      ]);
+      return { wardrobe, savedOutfits };
+    },
+    [],
+    { initialData }
+  );
 
   const detectLocationWeather = useCallback(() => {
     setManualError(null);
