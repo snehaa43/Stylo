@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text } from "react-native";
+import { Alert, Platform, StyleSheet, Text } from "react-native";
 import { STYLO_COLORS } from "@stylo/shared";
 import {
   EditorialCard,
@@ -11,8 +11,19 @@ import { useAuth } from "@/context/AuthContext";
 import { getMobileEnv } from "@/lib/env";
 
 export default function SettingsScreen() {
-  const { user, signOut } = useAuth();
+  const { user, isDemoMode, signOut } = useAuth();
   const env = getMobileEnv();
+
+  function handleLogout() {
+    if (Platform.OS === "web") {
+      void signOut();
+      return;
+    }
+    Alert.alert("Logout", "Are you sure you want to log out of Stylo?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Logout", style: "destructive", onPress: () => void signOut() },
+    ]);
+  }
 
   return (
     <ScreenContainer>
@@ -24,6 +35,9 @@ export default function SettingsScreen() {
 
       <EditorialCard>
         <Text style={styles.heading}>Account</Text>
+        <Text style={styles.meta}>
+          Session: {isDemoMode ? "Demo Mode (Local sample data)" : "Supabase Account"}
+        </Text>
         <Text style={styles.meta}>Email: {user?.email ?? "—"}</Text>
         <Text style={styles.meta}>User ID: {user?.id ?? "—"}</Text>
       </EditorialCard>
@@ -38,7 +52,7 @@ export default function SettingsScreen() {
         </Text>
       </EditorialCard>
 
-      <OutlineButton label="Sign out" onPress={() => void signOut()} />
+      <OutlineButton label="Logout" onPress={handleLogout} />
     </ScreenContainer>
   );
 }

@@ -204,6 +204,7 @@ export async function POST(request: NextRequest) {
       userGender: profileRow?.gender ?? null,
       occasion: parsed.data.occasion ?? hydratedOutfits[0]?.occasion ?? null,
       style: parsed.data.style ?? hydratedOutfits[0]?.style ?? null,
+      userId: user.id,
     });
     missingProducts = detected.missingProducts;
     usedFallback = detected.usedFallback;

@@ -486,12 +486,103 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_outfit_usage: {
+        Row: {
+          user_id: string;
+          total_generations: number;
+          total_outfits_generated: number;
+          gemini_generations: number;
+          fallback_generations: number;
+          last_occasion: string | null;
+          last_generated_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          total_generations?: number;
+          total_outfits_generated?: number;
+          gemini_generations?: number;
+          fallback_generations?: number;
+          last_occasion?: string | null;
+          last_generated_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          total_generations?: number;
+          total_outfits_generated?: number;
+          gemini_generations?: number;
+          fallback_generations?: number;
+          last_occasion?: string | null;
+          last_generated_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      gemini_usage_logs: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          operation: string;
+          model: string;
+          status: "ok" | "fallback" | "error" | "cache_hit";
+          prompt_tokens: number;
+          output_tokens: number;
+          total_tokens: number;
+          latency_ms: number;
+          error_code: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          operation: string;
+          model: string;
+          status: "ok" | "fallback" | "error" | "cache_hit";
+          prompt_tokens?: number;
+          output_tokens?: number;
+          total_tokens?: number;
+          latency_ms?: number;
+          error_code?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          operation?: string;
+          model?: string;
+          status?: "ok" | "fallback" | "error" | "cache_hit";
+          prompt_tokens?: number;
+          output_tokens?: number;
+          total_tokens?: number;
+          latency_ms?: number;
+          error_code?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      increment_user_outfit_usage: {
+        Args: {
+          p_user_id: string;
+          p_outfits_count: number;
+          p_used_fallback: boolean;
+          p_occasion?: string | null;
+        };
+        Returns: {
+          total_generations: number;
+          total_outfits_generated: number;
+          gemini_generations: number;
+          fallback_generations: number;
+        }[];
+      };
     };
     Enums: {
       [_ in never]: never;

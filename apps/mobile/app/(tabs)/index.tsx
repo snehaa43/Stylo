@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
+import { Ionicons } from "@expo/vector-icons";
 import {
   Image,
   Pressable,
@@ -8,25 +9,65 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   STYLO_COLORS,
   type Outfit,
+  type StyleProfile,
   type WardrobeItem,
   type WeatherSnapshot,
 } from "@stylo/shared";
 import {
-  Badge,
+  MetricRingCard,
+  computeMobileDashboardMetrics,
+} from "@/components/MetricRingCard";
+import { WeatherGlassCard } from "@/components/WeatherGlassCard";
+import {
   EditorialCard,
   ErrorBanner,
-  OutlineButton,
   PrimaryButton,
 } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { mobileApiFetch, resolveAssetUrl } from "@/lib/apiClient";
+
+const QUICK_ACTIONS: {
+  eyebrow: string;
+  title: string;
+  desc: string;
+  href: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  {
+    eyebrow: "STYLING",
+    title: "AI Stylist",
+    desc: "Build outfits from your closet",
+    href: "/(tabs)/stylist",
+    icon: "sparkles-outline",
+  },
+  {
+    eyebrow: "QUICK FIX",
+    title: "Outfit Rescue",
+    desc: "Last-minute dressing help",
+    href: "/outfit-rescue",
+    icon: "medkit-outline",
+  },
+  {
+    eyebrow: "ASSISTANT",
+    title: "Stylo Chat",
+    desc: "Ask any fashion question",
+    href: "/chat",
+    icon: "chatbubble-ellipses-outline",
+  },
+  {
+    eyebrow: "IDENTITY",
+    title: "My Style DNA",
+    desc: "View your fashion profile",
+    href: "/style-dna",
+    icon: "body-outline",
+  },
+];
 
 export default function DashboardTab() {
   const router = useRouter();
@@ -39,6 +80,7 @@ export default function DashboardTab() {
   const [refreshing, setRefreshing] = useState(false);
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>([]);
   const [savedOutfits, setSavedOutfits] = useState<Outfit[]>([]);
+  const [styleProfile, setStyleProfile] = useState<StyleProfile | null>(null);
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [manualCity, setManualCity] = useState("");
   const [needsManualCity, setNeedsManualCity] = useState(false);
@@ -73,12 +115,14 @@ export default function DashboardTab() {
   const loadDashboard = useCallback(async () => {
     setError(null);
     try {
-      const [wardrobeRes, outfitsRes] = await Promise.all([
-        mobileApiFetch<{ items: WardrobeItem[] }>("/api/wardrobe?page=1&pageSize=6"),
-        mobileApiFetch<{ items: Outfit[] }>("/api/outfits?page=1&pageSize=4&saved=true"),
+      const [wardrobeRes, outfitsRes, styleDnaRes] = await Promise.all([
+        mobileApiFetch<{ items: WardrobeItem[] }>("/api/wardrobe?page=1&pageSize=50"),
+        mobileApiFetch<{ items: Outfit[] }>("/api/outfits?page=1&pageSize=20&saved=true"),
+        mobileApiFetch<{ profile: StyleProfile }>("/api/style-dna").catch(() => null),
       ]);
       setWardrobe(wardrobeRes.items ?? []);
       setSavedOutfits(outfitsRes.items ?? []);
+      setStyleProfile(styleDnaRes?.profile ?? null);
     } catch (err) {
       setError(
         err instanceof Error
@@ -112,20 +156,28 @@ export default function DashboardTab() {
     }
   }
 
-  const featuredOutfit = savedOutfits[0] ?? null;
+  const metrics = computeMobileDashboardMetrics({
+    allItems: wardrobe,
+    savedOutfits,
+    styleProfile,
+  });
+  const recentWardrobe = wardrobe.slice(0, 6);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+        showsVerticalScrollIndicator
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />
         }
       >
         {/* Personalized Greeting */}
-        <View style={styles.heroBlock}>
-          <Text style={styles.eyebrow}>PERSONAL WARDROBE</Text>
-          <Text style={styles.greeting}>Good to see you, {displayName}</Text>
+        <View style={styles.greetingBlock}>
+          <Text style={styles.greeting}>Welcome, {displayName}</Text>
           <Text style={styles.subGreeting}>
             Synced live with your Stylo wardrobe, Style DNA, and AI Stylist.
           </Text>
@@ -135,140 +187,81 @@ export default function DashboardTab() {
           <ErrorBanner message={error} onRetry={() => void loadDashboard()} />
         ) : null}
 
-        {/* Weather Summary */}
-        <EditorialCard tinted>
+        {/* Weather Glass Card matching reference UI */}
+        <WeatherGlassCard
+          weather={weather}
+          fallbackCity={profile?.city}
+          manualCity={manualCity}
+          onChangeManualCity={setManualCity}
+          onSubmitManualCity={() => void handleManualCityWeather()}
+          onRefreshLocation={() => void loadWeatherByCoords()}
+          needsManualCity={needsManualCity}
+        />
+
+        {/* Wardrobe Snapshot: 4 brown-glass radial progress graphs */}
+        <View style={styles.sectionBlock}>
           <View style={styles.rowBetween}>
-            <Text style={styles.sectionEyebrow}>WEATHER CONTEXT</Text>
-            {weather?.available && weather.locationLabel ? (
-              <Badge label={weather.locationLabel} tone="neutral" />
-            ) : null}
-          </View>
-
-          {weather?.available && weather.temperatureC !== null ? (
-            <View style={styles.weatherRow}>
-              <Text style={styles.tempText}>
-                {Math.round(weather.temperatureC)}°C
-              </Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.weatherCondition}>
-                  {weather.condition ?? "Current conditions"}
-                </Text>
-                <Text style={styles.metaText}>
-                  {weather.source ? `Source: ${weather.source}` : "Live forecast"}
-                </Text>
-              </View>
-            </View>
-          ) : (
-            <View style={{ gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sectionTitle}>Wardrobe snapshot</Text>
               <Text style={styles.metaText}>
-                {needsManualCity
-                  ? "Location permission was not granted. Enter your city for live weather context."
-                  : weather?.reasonUnavailable ??
-                    "Weather forecast unavailable right now."}
+                Measured from your wardrobe, Style DNA, and saved looks.
               </Text>
-              <View style={styles.cityRow}>
-                <TextInput
-                  value={manualCity}
-                  onChangeText={setManualCity}
-                  placeholder="Enter city (e.g. Mumbai)"
-                  placeholderTextColor={STYLO_COLORS.textMuted}
-                  style={styles.cityInput}
-                />
-                <PrimaryButton
-                  label="Check"
-                  onPress={() => void handleManualCityWeather()}
-                />
-              </View>
             </View>
-          )}
-        </EditorialCard>
-
-        {/* Outfit Suggestion Banner */}
-        <EditorialCard>
-          <View style={styles.outfitHeadingRow}>
-            <Text style={styles.outfitOrange}>Outfit</Text>
-            <Text style={styles.suggestionBlack}>SUGGESTION</Text>
+            <Pressable onPress={() => router.push("/insights")}>
+              <Text style={styles.seeAll}>See more →</Text>
+            </Pressable>
           </View>
 
-          {featuredOutfit ? (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.cardTitle}>{featuredOutfit.name}</Text>
-              <Text style={styles.bodyText}>{featuredOutfit.explanation}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={styles.itemStrip}>
-                  {featuredOutfit.items.map((oi) => {
-                    const uri = resolveAssetUrl(oi.item.imageUrl);
-                    return (
-                      <View key={oi.id} style={styles.miniItem}>
-                        {uri ? (
-                          <Image source={{ uri }} style={styles.miniImage} />
-                        ) : (
-                          <View style={styles.miniPlaceholder} />
-                        )}
-                        <Text numberOfLines={1} style={styles.miniCaption}>
-                          {oi.item.name}
-                        </Text>
-                      </View>
-                    );
-                  })}
+          <View style={styles.metricGrid}>
+            <View style={styles.metricRow}>
+              {metrics.slice(0, 2).map((metric) => (
+                <MetricRingCard
+                  key={metric.id}
+                  metric={metric}
+                  onPress={() => router.push(metric.href as never)}
+                />
+              ))}
+            </View>
+            <View style={styles.metricRow}>
+              {metrics.slice(2, 4).map((metric) => (
+                <MetricRingCard
+                  key={metric.id}
+                  metric={metric}
+                  onPress={() => router.push(metric.href as never)}
+                />
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* Explore: Quick Actions Grid */}
+        <View style={styles.sectionBlock}>
+          <Text style={styles.sectionTitle}>Explore</Text>
+          <View style={styles.quickGrid}>
+            {QUICK_ACTIONS.map((action) => (
+              <Pressable
+                key={action.href}
+                onPress={() => router.push(action.href as never)}
+                style={({ pressed }) => [
+                  styles.quickCard,
+                  pressed && styles.cardPressed,
+                ]}
+              >
+                <View style={styles.quickTopRow}>
+                  <Text style={styles.quickEyebrow}>{action.eyebrow}</Text>
+                  <View style={styles.quickIconBadge}>
+                    <Ionicons
+                      name={action.icon}
+                      size={15}
+                      color={STYLO_COLORS.primary}
+                    />
+                  </View>
                 </View>
-              </ScrollView>
-              <OutlineButton
-                label="Generate Fresh Outfit"
-                onPress={() => router.push("/(tabs)/stylist")}
-              />
-            </View>
-          ) : (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.bodyText}>
-                Ready to build a look strictly from clothes you already own?
-                Open AI Stylist to generate tailored combinations.
-              </Text>
-              <PrimaryButton
-                label="Open AI Stylist"
-                onPress={() => router.push("/(tabs)/stylist")}
-              />
-            </View>
-          )}
-        </EditorialCard>
-
-        {/* Quick Actions Grid */}
-        <View style={styles.quickGrid}>
-          <Pressable
-            onPress={() => router.push("/(tabs)/stylist")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickEyebrow}>STYLING</Text>
-            <Text style={styles.quickTitle}>AI Stylist</Text>
-            <Text style={styles.quickDesc}>Build outfits from your closet</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push("/outfit-rescue")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickEyebrow}>QUICK FIX</Text>
-            <Text style={styles.quickTitle}>Outfit Rescue</Text>
-            <Text style={styles.quickDesc}>Last-minute dressing help</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push("/chat")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickEyebrow}>ASSISTANT</Text>
-            <Text style={styles.quickTitle}>Stylo Chat</Text>
-            <Text style={styles.quickDesc}>Ask any fashion question</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => router.push("/style-dna")}
-            style={styles.quickCard}
-          >
-            <Text style={styles.quickEyebrow}>IDENTITY</Text>
-            <Text style={styles.quickTitle}>My Style DNA</Text>
-            <Text style={styles.quickDesc}>View your fashion profile</Text>
-          </Pressable>
+                <Text style={styles.quickTitle}>{action.title}</Text>
+                <Text style={styles.quickDesc}>{action.desc}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         {/* Recently Added Wardrobe Items */}
@@ -280,7 +273,7 @@ export default function DashboardTab() {
             </Pressable>
           </View>
 
-          {wardrobe.length === 0 ? (
+          {recentWardrobe.length === 0 ? (
             <EditorialCard tinted>
               <Text style={styles.bodyText}>
                 No garments in your wardrobe yet. Snap a photo to add your first
@@ -292,20 +285,33 @@ export default function DashboardTab() {
               />
             </EditorialCard>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled
+            >
               <View style={styles.itemStrip}>
-                {wardrobe.map((item) => {
+                {recentWardrobe.map((item) => {
                   const uri = resolveAssetUrl(item.imageUrl);
                   return (
                     <Pressable
                       key={item.id}
                       onPress={() => router.push(`/wardrobe/${item.id}`)}
-                      style={styles.wardrobeTile}
+                      style={({ pressed }) => [
+                        styles.wardrobeTile,
+                        pressed && styles.cardPressed,
+                      ]}
                     >
                       {uri ? (
                         <Image source={{ uri }} style={styles.tileImage} />
                       ) : (
-                        <View style={styles.tilePlaceholder} />
+                        <View style={styles.tilePlaceholder}>
+                          <Ionicons
+                            name="shirt-outline"
+                            size={24}
+                            color="rgba(74, 37, 17, 0.35)"
+                          />
+                        </View>
                       )}
                       <Text numberOfLines={1} style={styles.tileTitle}>
                         {item.name}
@@ -324,17 +330,18 @@ export default function DashboardTab() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: STYLO_COLORS.background },
-  scrollContent: { padding: 16, paddingBottom: 32, gap: 16 },
-  heroBlock: { gap: 4 },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.6,
-    color: STYLO_COLORS.mutedBrown,
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#f4ede4",
+  },
+  scrollView: { flex: 1 },
+  scrollContent: { padding: 16, paddingBottom: 44, gap: 16 },
+  greetingBlock: {
+    gap: 4,
+    paddingHorizontal: 2,
   },
   greeting: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: "600",
     color: STYLO_COLORS.primary,
     letterSpacing: -0.4,
@@ -346,70 +353,51 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  sectionEyebrow: {
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1.5,
-    color: STYLO_COLORS.mutedBrown,
-  },
-  weatherRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  tempText: {
-    fontSize: 34,
-    fontWeight: "700",
-    color: STYLO_COLORS.primary,
-  },
-  weatherCondition: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: STYLO_COLORS.text,
-  },
   metaText: { fontSize: 12, color: STYLO_COLORS.textMuted, lineHeight: 17 },
-  cityRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  cityInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: STYLO_COLORS.borderStrong,
-    backgroundColor: STYLO_COLORS.white,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: STYLO_COLORS.text,
+  metricGrid: {
+    gap: 10,
   },
-  outfitHeadingRow: {
+  metricRow: {
     flexDirection: "row",
-    alignItems: "baseline",
-    gap: 8,
-  },
-  outfitOrange: {
-    fontSize: 30,
-    fontWeight: "700",
-    fontStyle: "italic",
-    color: STYLO_COLORS.accent,
-  },
-  suggestionBlack: {
-    fontSize: 18,
-    fontWeight: "800",
-    letterSpacing: 1,
-    color: "#0a0a0a",
-  },
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: STYLO_COLORS.primary,
+    gap: 10,
   },
   bodyText: { fontSize: 13, lineHeight: 19, color: STYLO_COLORS.textMuted },
   quickGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    justifyContent: "space-between",
+    rowGap: 10,
   },
   quickCard: {
-    width: "48%",
+    width: "48.5%",
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: STYLO_COLORS.border,
-    backgroundColor: STYLO_COLORS.surfaceSubtle,
+    backgroundColor: "rgba(255, 252, 248, 0.78)",
     padding: 14,
-    gap: 4,
+    gap: 5,
+    shadowColor: "#3b2112",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+  },
+  quickTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  quickIconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 250, 245, 0.45)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 252, 248, 0.72)",
+  },
+  cardPressed: {
+    opacity: 0.82,
   },
   quickEyebrow: {
     fontSize: 10,
@@ -435,41 +423,40 @@ const styles = StyleSheet.create({
     color: STYLO_COLORS.primaryHover,
     textDecorationLine: "underline",
   },
-  itemStrip: { flexDirection: "row", gap: 12 },
-  miniItem: { width: 92, gap: 4 },
-  miniImage: {
-    width: 92,
-    height: 112,
-    borderWidth: 1,
-    borderColor: STYLO_COLORS.border,
-    backgroundColor: STYLO_COLORS.surfaceSubtle,
-  },
-  miniPlaceholder: {
-    width: 92,
-    height: 112,
-    backgroundColor: STYLO_COLORS.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: STYLO_COLORS.border,
-  },
-  miniCaption: { fontSize: 11, color: STYLO_COLORS.primary, fontWeight: "500" },
+  itemStrip: { flexDirection: "row", gap: 12, paddingVertical: 2 },
   wardrobeTile: {
-    width: 132,
+    width: 136,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: STYLO_COLORS.border,
-    backgroundColor: STYLO_COLORS.white,
+    backgroundColor: "rgba(255, 252, 248, 0.78)",
     padding: 8,
     gap: 6,
+    shadowColor: "#3b2112",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
   },
   tileImage: {
     width: "100%",
-    height: 140,
-    backgroundColor: STYLO_COLORS.surfaceSubtle,
+    height: 136,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 250, 245, 0.45)",
   },
   tilePlaceholder: {
     width: "100%",
-    height: 140,
-    backgroundColor: STYLO_COLORS.surfaceSubtle,
+    height: 136,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 250, 245, 0.42)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 252, 248, 0.6)",
   },
   tileTitle: { fontSize: 13, fontWeight: "600", color: STYLO_COLORS.primary },
-  tileMeta: { fontSize: 11, color: STYLO_COLORS.textMuted, textTransform: "capitalize" },
+  tileMeta: {
+    fontSize: 11,
+    color: STYLO_COLORS.textMuted,
+    textTransform: "capitalize",
+  },
 });

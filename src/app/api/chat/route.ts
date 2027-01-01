@@ -271,6 +271,7 @@ export async function POST(request: NextRequest) {
     history: orderedHistory,
     availableItems,
     styleProfile,
+    userId: user.id,
   });
 
   const { data: assistantMsgRow, error: aErr } = await supabase

@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Your wardrobe. Your lifestyle. Your personal stylist. Digital wardrobe, Style DNA, and AI outfit recommendations.",
     start_url: "/",
-    display: "standalone",
+    display: "browser",
     background_color: "#ffffff",
     theme_color: "#3b2112",
     icons: [

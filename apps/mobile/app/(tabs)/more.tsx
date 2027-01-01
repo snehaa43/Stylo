@@ -1,9 +1,9 @@
 import React from "react";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { STYLO_COLORS } from "@stylo/shared";
-import { ScreenContainer, SectionHeader } from "@/components/ui";
+import { ScreenContainer } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 
 interface MenuItem {
@@ -76,7 +76,7 @@ const ACCOUNT_ITEMS: MenuItem[] = [
   },
   {
     label: "Settings",
-    subtitle: "Account status, backend URL, and sign out",
+    subtitle: "Account status, backend URL, and logout",
     href: "/settings",
     icon: "settings-outline",
   },
@@ -84,20 +84,20 @@ const ACCOUNT_ITEMS: MenuItem[] = [
 
 export default function MoreTab() {
   const router = useRouter();
-  const { profile, user, signOut } = useAuth();
+  const { signOut } = useAuth();
 
   function renderSection(title: string, items: MenuItem[]) {
     return (
       <View style={styles.section}>
         <Text style={styles.sectionEyebrow}>{title}</Text>
-        <View style={styles.listCard}>
-          {items.map((item, idx) => (
+        <View style={styles.cardsList}>
+          {items.map((item) => (
             <Pressable
               key={item.href}
               onPress={() => router.push(item.href as never)}
-              style={[
-                styles.row,
-                idx > 0 && styles.rowDivider,
+              style={({ pressed }) => [
+                styles.optionCard,
+                pressed && styles.optionCardPressed,
               ]}
             >
               <View style={styles.iconBox}>
@@ -119,52 +119,70 @@ export default function MoreTab() {
     );
   }
 
+  function handleLogout() {
+    if (Platform.OS === "web") {
+      void signOut();
+      return;
+    }
+    Alert.alert("Logout", "Are you sure you want to log out of Stylo?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Logout", style: "destructive", onPress: () => void signOut() },
+    ]);
+  }
+
   return (
     <ScreenContainer>
-      <SectionHeader
-        eyebrow="WORKSPACE"
-        title={profile?.name?.trim() || "Stylo Tools"}
-        subtitle={user?.email ?? ""}
-      />
-
       {renderSection("STYLING TOOLS", STYLING_TOOLS)}
       {renderSection("PLANNING & INSIGHTS", PLANNING_ITEMS)}
       {renderSection("ACCOUNT", ACCOUNT_ITEMS)}
 
-      <Pressable onPress={() => void signOut()} style={styles.signOutBtn}>
+      <Pressable
+        onPress={handleLogout}
+        style={({ pressed }) => [
+          styles.signOutBtn,
+          pressed && styles.optionCardPressed,
+        ]}
+      >
         <Ionicons name="log-out-outline" size={18} color={STYLO_COLORS.dangerText} />
-        <Text style={styles.signOutText}>Sign out</Text>
+        <Text style={styles.signOutText}>Logout</Text>
       </Pressable>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
+  section: { gap: 10 },
   sectionEyebrow: {
     fontSize: 11,
     fontWeight: "600",
     letterSpacing: 1.5,
     color: STYLO_COLORS.mutedBrown,
+    paddingHorizontal: 2,
   },
-  listCard: {
-    borderWidth: 1,
-    borderColor: STYLO_COLORS.border,
-    backgroundColor: STYLO_COLORS.white,
+  cardsList: {
+    gap: 10,
   },
-  row: {
+  optionCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: STYLO_COLORS.border,
+    backgroundColor: "rgba(255, 252, 248, 0.84)",
+    shadowColor: "#3b2112",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
   },
-  rowDivider: {
-    borderTopWidth: 1,
-    borderTopColor: STYLO_COLORS.border,
+  optionCardPressed: {
+    opacity: 0.82,
   },
   iconBox: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: STYLO_COLORS.border,
     backgroundColor: STYLO_COLORS.surfaceSubtle,
@@ -186,10 +204,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: STYLO_COLORS.dangerBorder,
     backgroundColor: STYLO_COLORS.dangerBg,
-    paddingVertical: 13,
+    paddingVertical: 14,
   },
   signOutText: {
     fontSize: 14,

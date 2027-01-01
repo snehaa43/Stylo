@@ -8,6 +8,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: ["/", "/about", "/features", "/privacy", "/terms", "/images/stylo-logo.png", "/icon.png", "/favicon.ico"],
         disallow: [
           "/api/",
+          "/admin",
           "/dashboard",
           "/wardrobe",
           "/stylist",

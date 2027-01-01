@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     occasion: parsed.data.occasion,
     contextNotes: parsed.data.contextNotes,
     image: imagePayload,
+    userId: user.id,
   });
 
   return jsonOk(result);

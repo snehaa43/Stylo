@@ -7,6 +7,14 @@ import React, {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import type { ProfileData } from "@stylo/shared";
+import {
+  DEMO_MOBILE_USER,
+  getDemoProfile,
+  getPersistedDemoMode,
+  persistDemoMode,
+  setMobileDemoModeActive,
+  updateDemoProfile,
+} from "@/lib/demoMode";
 import { getMobileEnv } from "@/lib/env";
 import { getSupabaseClient } from "@/lib/supabase";
 
@@ -16,7 +24,10 @@ interface AuthContextValue {
   profile: ProfileData | null;
   loading: boolean;
   isConfigured: boolean;
+  isDemoMode: boolean;
+  splashCycle: number;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signInAsDemo: () => Promise<void>;
   signUp: (
     name: string,
     email: string,
@@ -37,7 +48,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { isSupabaseConfigured } = getMobileEnv();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [splashCycle, setSplashCycle] = useState(0);
 
   const loadProfile = useCallback(async (userId: string) => {
     const supabase = getSupabaseClient();
@@ -62,43 +75,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false);
-      return;
-    }
-
-    const supabase = getSupabaseClient();
     let mounted = true;
+    let unsubscribe: (() => void) | null = null;
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data }) => {
+    async function bootstrapAuth() {
+      const savedDemo = await getPersistedDemoMode();
+      if (!mounted) return;
+      if (savedDemo) {
+        setMobileDemoModeActive(true);
+        setIsDemoMode(true);
+        setProfile(getDemoProfile());
+        setLoading(false);
+        return;
+      }
+
+      if (!isSupabaseConfigured) {
+        setLoading(false);
+        return;
+      }
+
+      const supabase = getSupabaseClient();
+      try {
+        const { data } = await supabase.auth.getSession();
         if (!mounted) return;
         setSession(data.session);
         if (data.session?.user) {
           await loadProfile(data.session.user.id);
         }
-      })
-      .finally(() => {
+      } finally {
         if (mounted) setLoading(false);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      if (nextSession?.user) {
-        void loadProfile(nextSession.user.id);
-      } else {
-        setProfile(null);
       }
-    });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+        setSession(nextSession);
+        if (nextSession?.user) {
+          setIsDemoMode(false);
+          setMobileDemoModeActive(false);
+          void loadProfile(nextSession.user.id);
+        } else {
+          setProfile(null);
+        }
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    }
+
+    void bootstrapAuth();
 
     return () => {
       mounted = false;
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [isSupabaseConfigured, loadProfile]);
+
+  const signInAsDemo = useCallback(async () => {
+    await persistDemoMode(true);
+    setSession(null);
+    setIsDemoMode(true);
+    setProfile(getDemoProfile());
+  }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!getMobileEnv().isSupabaseConfigured) {
@@ -187,20 +223,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const supabase = getSupabaseClient();
-    await supabase.auth.signOut();
-    setSession(null);
-    setProfile(null);
+    try {
+      await persistDemoMode(false);
+      if (getMobileEnv().isSupabaseConfigured) {
+        const supabase = getSupabaseClient();
+        await supabase.auth.signOut();
+      }
+    } catch {
+      // Clear local session state even if network sign-out fails
+    } finally {
+      setIsDemoMode(false);
+      setMobileDemoModeActive(false);
+      setSession(null);
+      setProfile(null);
+      setSplashCycle((prev) => prev + 1);
+    }
   }, []);
 
   const refreshProfile = useCallback(async () => {
+    if (isDemoMode) {
+      setProfile(getDemoProfile());
+      return;
+    }
     if (session?.user?.id) {
       await loadProfile(session.user.id);
     }
-  }, [session?.user?.id, loadProfile]);
+  }, [isDemoMode, session?.user?.id, loadProfile]);
 
   const updateProfile = useCallback(
     async (patch: Partial<Omit<ProfileData, "id" | "updated_at">>) => {
+      if (isDemoMode) {
+        setProfile(updateDemoProfile(patch));
+        return {};
+      }
       if (!session?.user?.id) return { error: "Not signed in." };
       const supabase = getSupabaseClient();
       const { data, error } = await supabase
@@ -213,18 +268,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(data as ProfileData);
       return {};
     },
-    [session?.user?.id]
+    [isDemoMode, session?.user?.id]
   );
 
   return (
     <AuthContext.Provider
       value={{
-        user: session?.user ?? null,
+        user: isDemoMode ? DEMO_MOBILE_USER : (session?.user ?? null),
         session,
         profile,
         loading,
         isConfigured: isSupabaseConfigured,
+        isDemoMode,
+        splashCycle,
         signIn,
+        signInAsDemo,
         signUp,
         resendConfirmation,
         resetPassword,

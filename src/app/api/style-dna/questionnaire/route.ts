@@ -38,7 +38,10 @@ export async function POST(request: NextRequest) {
   }
 
   const payload = parsed.data;
-  const analysis = await analyzeStyleDnaQuestionnaireWithGemini(payload);
+  const analysis = await analyzeStyleDnaQuestionnaireWithGemini(
+    payload,
+    user.id
+  );
   const derived = deriveStyleProfileFieldsFromQuestionnaire(payload.responses);
 
   const { data: existingProfile } = await supabase

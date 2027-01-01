@@ -7,6 +7,7 @@ import {
   WindSong,
 } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { SuppressInstallPrompt } from "@/components/shared/suppress-install-prompt";
 import "./globals.css";
 
 const SITE_URL = "https://www.yourstylo.online";
@@ -135,6 +136,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
+        <SuppressInstallPrompt />
         {children}
         <Analytics />
       </body>

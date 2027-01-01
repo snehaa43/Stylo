@@ -1,4 +1,5 @@
 import { buildSupabaseSsrCookieHeader } from "@stylo/shared";
+import { handleMobileDemoApi, isMobileDemoModeActive } from "./demoMode";
 import { getMobileEnv } from "./env";
 import { getSupabaseClient } from "./supabase";
 
@@ -60,6 +61,10 @@ export async function mobileApiFetch<T>(
     formData?: FormData;
   } = {}
 ): Promise<T> {
+  if (isMobileDemoModeActive()) {
+    return handleMobileDemoApi<T>(path, options);
+  }
+
   const { apiBaseUrl } = getMobileEnv();
   if (!apiBaseUrl) {
     throw new Error(

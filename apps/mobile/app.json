@@ -3,6 +3,12 @@
     "name": "Stylo",
     "slug": "stylo",
     "version": "1.0.0",
+    "icon": "./assets/stylo-logo.png",
+    "splash": {
+      "image": "./assets/stylo-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF8F5"
+    },
     "orientation": "portrait",
     "scheme": "stylo",
     "userInterfaceStyle": "light",

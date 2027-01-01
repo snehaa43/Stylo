@@ -15,6 +15,7 @@ import {
   type CandidateCombination,
   type RecommendationContext,
 } from "@/lib/recommendations/engine";
+import { recordGeminiUsageLog } from "@/lib/usage/tracker";
 import { missingProductsResponseSchema } from "@/lib/validations/affiliate";
 import { styleDnaAiAnalysisOutputSchema } from "@/lib/validations/style-dna";
 import { geminiOutfitResponseSchema } from "@/lib/validations/stylist";
@@ -175,6 +176,7 @@ function extractJsonText(raw: string): string {
 
 async function callStructuredJson<T>(options: {
   operation: string;
+  userId?: string | null;
   systemInstruction: string;
   prompt: string;
   schema: z.ZodType<T, z.ZodTypeDef, unknown>;
@@ -197,15 +199,25 @@ async function callStructuredJson<T>(options: {
         timeoutMs,
       });
 
+      const latencyMs = Date.now() - started;
       const parsedJson: unknown = JSON.parse(extractJsonText(res.text));
       const validated = options.schema.safeParse(parsedJson);
       if (validated.success) {
         logAiTelemetry({
           operation: options.operation,
           model,
-          latencyMs: Date.now() - started,
+          latencyMs,
           status: "ok",
           tokenUsage: res.tokenUsage,
+        });
+        void recordGeminiUsageLog({
+          userId: options.userId,
+          operation: options.operation,
+          model,
+          status: "ok",
+          promptTokens: res.tokenUsage?.promptTokens,
+          outputTokens: res.tokenUsage?.outputTokens,
+          latencyMs,
         });
         return { ok: true, data: validated.data };
       }
@@ -213,20 +225,39 @@ async function callStructuredJson<T>(options: {
       logAiTelemetry({
         operation: options.operation,
         model,
-        latencyMs: Date.now() - started,
+        latencyMs,
         status: "error",
         errorCode: "SCHEMA_VALIDATION_FAILED",
         issues: validated.error.issues
           .slice(0, 4)
           .map((i) => `${i.path.join(".") || "root"}: ${i.message}`),
       });
+      void recordGeminiUsageLog({
+        userId: options.userId,
+        operation: options.operation,
+        model,
+        status: "error",
+        promptTokens: res.tokenUsage?.promptTokens,
+        outputTokens: res.tokenUsage?.outputTokens,
+        latencyMs,
+        errorCode: "SCHEMA_VALIDATION_FAILED",
+      });
     } catch (err) {
+      const latencyMs = Date.now() - started;
       const code = err instanceof Error ? err.message : "UNKNOWN_GEMINI_ERROR";
       logAiTelemetry({
         operation: options.operation,
         model,
-        latencyMs: Date.now() - started,
+        latencyMs,
         status: "error",
+        errorCode: code.slice(0, 60),
+      });
+      void recordGeminiUsageLog({
+        userId: options.userId,
+        operation: options.operation,
+        model,
+        status: "error",
+        latencyMs,
         errorCode: code.slice(0, 60),
       });
       if (code === "GEMINI_API_KEY_MISSING") {
@@ -242,9 +273,11 @@ export async function analyzeClothingImageWithGemini(options: {
   mimeType: string;
   base64Data: string;
   hintName?: string;
+  userId?: string | null;
 }): Promise<ClothingAnalysisResult> {
   const result = await callStructuredJson({
     operation: "clothing_analysis",
+    userId: options.userId,
     systemInstruction:
       "You are Stylo's fashion cataloguing assistant. Return strictly JSON matching the requested schema. Support Indian ethnic and western clothing categories accurately. If uncertain, set confidence to 'low' and explain uncertainty in notes.",
     prompt: `Analyze this clothing image and extract JSON with keys: name, category (one of: ${WARDROBE_CATEGORIES.join(", ")}), subcategory (string or null), color, pattern, style, fit, occasions (array from college, office, internship, casual, party, date, wedding, festive, traditional_day, travel), confidence ("high"|"medium"|"low"), notes.${options.hintName ? ` User hint: ${options.hintName}` : ""}`,
@@ -282,6 +315,7 @@ export async function reasonOutfitsWithGemini(options: {
   context: RecommendationContext;
   styleProfile: StyleProfile | null;
   userGender?: string | null;
+  userId?: string | null;
   limit: number;
 }): Promise<{
   outfits: GeminiOutfitCandidate[];
@@ -317,7 +351,16 @@ export async function reasonOutfitsWithGemini(options: {
     missingProducts: MissingProductSuggestion[];
     usedFallback: boolean;
   }>(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    void recordGeminiUsageLog({
+      userId: options.userId,
+      operation: "outfit_recommendation",
+      model: getConfiguredGeminiModel(),
+      status: "cache_hit",
+      latencyMs: 0,
+    });
+    return cached;
+  }
 
   const compactCandidates = options.candidates.map((c) => ({
     candidateId: c.id,
@@ -365,6 +408,7 @@ export async function reasonOutfitsWithGemini(options: {
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = await callStructuredJson({
       operation: "outfit_recommendation",
+      userId: options.userId,
       systemInstruction:
         "You are Stylo's personal fashion stylist. Only reference itemIds present in validCandidates. For missingProducts (max 5), suggest only genuinely complementary items not present in existingWardrobe or the chosen outfits. Never invent prices, brands, or product URLs. Provide clear, honest explanations.",
       prompt,
@@ -428,6 +472,13 @@ export async function reasonOutfitsWithGemini(options: {
     }),
     usedFallback: true,
   };
+  void recordGeminiUsageLog({
+    userId: options.userId,
+    operation: "outfit_recommendation",
+    model: getConfiguredGeminiModel(),
+    status: "fallback",
+    latencyMs: 0,
+  });
   return fallback;
 }
 
@@ -478,11 +529,13 @@ export async function runOutfitRescueWithGemini(options: {
   anchorItem?: WardrobeItem | null;
   availableItems: WardrobeItem[];
   followUpContext?: string | null;
+  userId?: string | null;
 }): Promise<OutfitRescueResult> {
   const byId = new Map(options.availableItems.map((i) => [i.id, i]));
 
   const result = await callStructuredJson({
     operation: "outfit_rescue",
+    userId: options.userId,
     systemInstruction:
       "You are Stylo's Outfit Rescue assistant. Always separate wardrobeSuggestions (using ONLY itemIds present in availableWardrobe) from generalSuggestions (general styling advice not from the user's closet). Return strictly JSON with exact top-level keys: summary (string), wardrobeSuggestions (array of { title, itemIds, explanation, tradeOff }), generalSuggestions (array of { title, explanation, tradeOff }), followUpPrompt (string).",
     prompt: JSON.stringify({
@@ -598,9 +651,11 @@ export async function evaluateOutfitCheckWithGemini(options: {
   occasion: string;
   contextNotes?: string;
   image?: { mimeType: string; base64Data: string };
+  userId?: string | null;
 }): Promise<OutfitCheckResult> {
   const result = await callStructuredJson({
     operation: "outfit_reality_check",
+    userId: options.userId,
     systemInstruction:
       "You are Stylo's respectful Outfit Reality Check assistant. Give constructive feedback ONLY on visible clothing coordination, practicality, and occasion dress-code suitability. NEVER rate attractiveness, body shape, or personal worth. Explicitly state uncertainty when image details are unclear. Return strictly JSON.",
     prompt: `Evaluate this planned outfit for occasion: ${options.occasion}. Context notes: ${options.contextNotes || "none"}. Return JSON with keys: suitabilitySummary, coordinationNotes (array), practicalityNotes (array), suggestedAdjustments (array), uncertaintyNotes.`,
@@ -657,9 +712,11 @@ const smartBuyNarrativeSchema = z.object({
 export async function enrichSmartBuyReportWithGemini(options: {
   baseReport: SmartBuyReport;
   image?: { mimeType: string; base64Data: string };
+  userId?: string | null;
 }): Promise<SmartBuyReport> {
   const result = await callStructuredJson({
     operation: "smart_buy_reasoning",
+    userId: options.userId,
     systemInstruction:
       "You are Stylo's intentional shopping advisor. Explain wardrobe compatibility and duplication clearly without pressuring the user to buy and without inventing prices. Return strictly JSON with keys: reasoning, pattern, style.",
     prompt: JSON.stringify({
@@ -744,6 +801,7 @@ export async function generateChatReplyWithGemini(options: {
   history: { role: string; content: string }[];
   availableItems: WardrobeItem[];
   styleProfile: StyleProfile | null;
+  userId?: string | null;
 }): Promise<{
   reply: string;
   referencedItems: WardrobeItem[];
@@ -777,6 +835,7 @@ export async function generateChatReplyWithGemini(options: {
 
   const result = await callStructuredJson({
     operation: "stylo_chat",
+    userId: options.userId,
     systemInstruction:
       'You are Stylo, a warm, knowledgeable personal fashion companion. Answer the user\'s styling question concisely and helpfully using their Style DNA and availableWardrobe. STRICT RULES: (1) Only reference item IDs that literally exist in availableWardrobe. Never invent wardrobe items or claim the user owns something not in availableWardrobe. (2) Clearly distinguish owned wardrobe pieces from general styling tips. (3) Never comment on body worth or attractiveness. (4) Return strictly valid JSON with exact keys: {"reply": string, "referencedItemIds": string[], "suggestionKind": "owned_wardrobe" | "general_advice" | "mixed"}.',
     prompt: JSON.stringify({
@@ -845,7 +904,8 @@ export async function generateChatReplyWithGemini(options: {
 }
 
 export async function analyzeStyleDnaQuestionnaireWithGemini(
-  payload: StyleDnaQuestionnairePayload
+  payload: StyleDnaQuestionnairePayload,
+  userId?: string | null
 ): Promise<StyleDnaAiAnalysis> {
   const hash = crypto
     .createHash("sha256")
@@ -854,7 +914,16 @@ export async function analyzeStyleDnaQuestionnaireWithGemini(
     .slice(0, 16);
   const cacheKey = `style-dna-q:${hash}`;
   const cached = getCache<StyleDnaAiAnalysis>(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    void recordGeminiUsageLog({
+      userId,
+      operation: "style_dna_questionnaire",
+      model: getConfiguredGeminiModel(),
+      status: "cache_hit",
+      latencyMs: 0,
+    });
+    return cached;
+  }
 
   // Map option IDs to their exact official questionnaire definitions so Gemini
   // reasons accurately from the user's real choices without inventing details.
@@ -872,6 +941,7 @@ export async function analyzeStyleDnaQuestionnaireWithGemini(
 
   const result = await callStructuredJson({
     operation: "style_dna_questionnaire",
+    userId,
     systemInstruction:
       "You are Stylo, an editorial personal fashion analyst. Analyse ONLY the user's 10 questionnaire answers to generate a refined, personalised Style DNA profile. STRICT RULES: Base every insight exclusively on the 10 provided answers. NEVER invent owned wardrobe items, physical attributes, body measurements, age, gender, skin tone, budget, or preferences the user did not provide. Frame outfitRecommendations as conceptual style formulas aligned with their answers, never claiming they own specific garments. Return strictly JSON matching the requested schema.",
     prompt: JSON.stringify({
@@ -931,6 +1001,7 @@ export async function detectMissingProductsWithGemini(options: {
   userGender?: string | null;
   occasion?: string | null;
   style?: string | null;
+  userId?: string | null;
 }): Promise<{
   missingProducts: MissingProductSuggestion[];
   usedFallback: boolean;
@@ -964,10 +1035,20 @@ export async function detectMissingProductsWithGemini(options: {
     missingProducts: MissingProductSuggestion[];
     usedFallback: boolean;
   }>(cacheKey);
-  if (cached) return cached;
+  if (cached) {
+    void recordGeminiUsageLog({
+      userId: options.userId,
+      operation: "affiliate_missing_products",
+      model: getConfiguredGeminiModel(),
+      status: "cache_hit",
+      latencyMs: 0,
+    });
+    return cached;
+  }
 
   const result = await callStructuredJson({
     operation: "affiliate_missing_products",
+    userId: options.userId,
     systemInstruction:
       "You are Stylo's personal wardrobe stylist. Analyse the generated outfits, Style DNA, occasion, and the user's existing wardrobe to identify ONLY the 2 to 3 highest-impact missing complementary products tailored strictly to this exact occasion and aesthetic (never return a generic list covering every accessory category). STRICT RULES: Match the user's gender if provided. Never suggest items already in the generated outfits or already owned in existingWardrobe. Never fabricate prices, store names, ratings, or URLs. Return strictly JSON matching { \"missingProducts\": [{ \"category\", \"product_name\", \"color\", \"style\", \"keywords\", \"reason\" }] }.",
     prompt: JSON.stringify({

@@ -1,9 +1,14 @@
 import React, { useEffect } from "react";
+import { Image, ImageBackground, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Stack, useRouter, useSegments } from "expo-router";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { STYLO_COLORS } from "@stylo/shared";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const OPENING_WARDROBE_BG = require("../assets/opening-wardrobe-blur.jpg");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const STYLO_WORDMARK = require("../assets/stylo-wordmark-light.png");
 
 function RootNavigator() {
   const { user, loading } = useAuth();
@@ -14,22 +19,14 @@ function RootNavigator() {
     if (loading) return;
     const inAuthGroup = segments[0] === "(auth)";
     if (!user && !inAuthGroup) {
-      router.replace("/(auth)/login");
+      router.replace("/(auth)");
     } else if (user && inAuthGroup) {
       router.replace("/(tabs)");
     }
   }, [user, loading, segments, router]);
 
-  if (loading) {
-    return (
-      <View style={styles.splash}>
-        <ActivityIndicator color={STYLO_COLORS.primary} size="large" />
-      </View>
-    );
-  }
-
   return (
-    <>
+    <View style={styles.root}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -55,7 +52,23 @@ function RootNavigator() {
         <Stack.Screen name="profile" options={{ title: "Profile" }} />
         <Stack.Screen name="settings" options={{ title: "Settings" }} />
       </Stack>
-    </>
+
+      {loading ? (
+        <ImageBackground
+          source={OPENING_WARDROBE_BG}
+          resizeMode="cover"
+          style={styles.loadingOverlay}
+        >
+          <StatusBar style="light" />
+          <View style={styles.loadingScrim} />
+          <Image
+            source={STYLO_WORDMARK}
+            style={styles.loadingWordmark}
+            resizeMode="contain"
+          />
+        </ImageBackground>
+      ) : null}
+    </View>
   );
 }
 
@@ -68,10 +81,23 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  splash: {
+  root: {
     flex: 1,
+    backgroundColor: STYLO_COLORS.background,
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 999,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: STYLO_COLORS.background,
+    backgroundColor: "#1a110c",
+  },
+  loadingScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(18, 11, 7, 0.34)",
+  },
+  loadingWordmark: {
+    width: 248,
+    height: 68,
   },
 });

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +11,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { STYLO_COLORS } from "@stylo/shared";
 
@@ -33,8 +34,11 @@ export function ScreenContainer({
   return (
     <SafeAreaView style={styles.safeArea} edges={["left", "right"]}>
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={[styles.scrollContent, contentStyle]}
         keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+        showsVerticalScrollIndicator
       >
         {children}
       </ScrollView>
@@ -159,6 +163,108 @@ export function FieldInput({
   );
 }
 
+export interface DropdownOption<T extends string = string> {
+  label: string;
+  value: T;
+}
+
+export function DropdownSelect<T extends string = string>({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = "Select an option",
+}: {
+  label: string;
+  value: T;
+  options: DropdownOption<T>[];
+  onChange: (next: T) => void;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find((o) => o.value === value);
+
+  return (
+    <View style={styles.fieldGroup}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View>
+        <Pressable
+          onPress={() => setOpen((prev) => !prev)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+          style={({ pressed }) => [
+            styles.dropdownTrigger,
+            open && styles.dropdownTriggerOpen,
+            pressed && styles.dropdownTriggerPressed,
+          ]}
+        >
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.dropdownValue,
+              !selected && { color: STYLO_COLORS.textMuted },
+            ]}
+          >
+            {selected?.label ?? placeholder}
+          </Text>
+          <Ionicons
+            name={open ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={STYLO_COLORS.primary}
+          />
+        </Pressable>
+
+        {open ? (
+          <View style={styles.dropdownMenu}>
+            <ScrollView
+              style={styles.dropdownList}
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator
+            >
+              {options.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.dropdownOption,
+                      idx > 0 && styles.dropdownOptionDivider,
+                      isSelected && styles.dropdownOptionSelected,
+                      pressed && styles.dropdownOptionPressed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownOptionText,
+                        isSelected && styles.dropdownOptionTextSelected,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                    {isSelected ? (
+                      <Ionicons
+                        name="checkmark"
+                        size={16}
+                        color={STYLO_COLORS.primary}
+                      />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 export function Chip({
   label,
   selected = false,
@@ -267,6 +373,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: STYLO_COLORS.background,
   },
+  scrollView: {
+    flex: 1,
+  },
   flexContent: {
     flex: 1,
     padding: 16,
@@ -299,16 +408,21 @@ const styles = StyleSheet.create({
     color: STYLO_COLORS.textMuted,
   },
   card: {
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: STYLO_COLORS.border,
     padding: 16,
     gap: 12,
+    shadowColor: "#3b2112",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
   },
   cardWhite: {
-    backgroundColor: STYLO_COLORS.surface,
+    backgroundColor: "rgba(255, 252, 248, 0.82)",
   },
   cardTinted: {
-    backgroundColor: STYLO_COLORS.surfaceSubtle,
+    backgroundColor: "rgba(252, 248, 243, 0.86)",
   },
   primaryBtn: {
     backgroundColor: STYLO_COLORS.primary,
@@ -370,6 +484,70 @@ const styles = StyleSheet.create({
   inputMultiline: {
     minHeight: 84,
     textAlignVertical: "top",
+  },
+  dropdownTrigger: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: STYLO_COLORS.borderStrong,
+    backgroundColor: STYLO_COLORS.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    minHeight: 44,
+  },
+  dropdownTriggerOpen: {
+    borderColor: STYLO_COLORS.primary,
+  },
+  dropdownTriggerPressed: {
+    backgroundColor: STYLO_COLORS.surfaceSubtle,
+  },
+  dropdownValue: {
+    flex: 1,
+    fontSize: 14,
+    color: STYLO_COLORS.text,
+  },
+  dropdownMenu: {
+    marginTop: -1,
+    borderWidth: 1,
+    borderColor: STYLO_COLORS.primary,
+    backgroundColor: STYLO_COLORS.white,
+    maxHeight: 220,
+    elevation: 4,
+    shadowColor: "#26150c",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+  },
+  dropdownList: {
+    maxHeight: 218,
+  },
+  dropdownOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  dropdownOptionDivider: {
+    borderTopWidth: 1,
+    borderTopColor: STYLO_COLORS.border,
+  },
+  dropdownOptionSelected: {
+    backgroundColor: STYLO_COLORS.surfaceSubtle,
+  },
+  dropdownOptionPressed: {
+    backgroundColor: "#efe7de",
+  },
+  dropdownOptionText: {
+    flex: 1,
+    fontSize: 14,
+    color: STYLO_COLORS.text,
+  },
+  dropdownOptionTextSelected: {
+    fontWeight: "600",
+    color: STYLO_COLORS.primary,
   },
   chip: {
     borderWidth: 1,

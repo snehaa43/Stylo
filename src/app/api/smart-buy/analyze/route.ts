@@ -170,6 +170,7 @@ export async function POST(request: NextRequest) {
   const enrichedReport = await enrichSmartBuyReportWithGemini({
     baseReport,
     image: imageForGemini,
+    userId: user.id,
   });
 
   const { data: created, error } = await supabase

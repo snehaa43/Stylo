@@ -61,6 +61,7 @@ export async function POST(request: NextRequest) {
     mimeType: validated.mimeType,
     base64Data: validated.buffer.toString("base64"),
     hintName,
+    userId: user.id,
   });
 
   return jsonOk({

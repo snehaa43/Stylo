@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
     anchorItem,
     availableItems: available,
     followUpContext: parsed.data.followUpContext,
+    userId: user.id,
   });
 
   return jsonOk(result);

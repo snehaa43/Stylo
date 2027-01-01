@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { STYLO_COLORS } from "@stylo/shared";
 import {
   EditorialCard,
@@ -11,6 +11,9 @@ import {
   ScreenContainer,
 } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const STYLO_LOGO = require("../../assets/stylo-logo.png");
 
 export default function SignupScreen() {
   const { signUp, resendConfirmation } = useAuth();
@@ -57,7 +60,10 @@ export default function SignupScreen() {
   return (
     <ScreenContainer contentStyle={styles.container}>
       <View style={styles.brandBlock}>
-        <Text style={styles.brandWordmark}>Stylo</Text>
+        <View style={styles.brandRow}>
+          <Image source={STYLO_LOGO} style={styles.logo} resizeMode="contain" />
+          <Text style={styles.brandWordmark}>Stylo</Text>
+        </View>
         <Text style={styles.brandSubtitle}>
           Create your account to sync your wardrobe and Style DNA across web and mobile.
         </Text>
@@ -127,8 +133,18 @@ const styles = StyleSheet.create({
     paddingTop: 48,
   },
   brandBlock: {
-    gap: 6,
+    gap: 8,
     marginBottom: 8,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  logo: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
   },
   brandWordmark: {
     fontSize: 40,

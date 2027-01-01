@@ -16,6 +16,7 @@ import {
   filterEligibleWardrobeItems,
 } from "@/lib/recommendations/engine";
 import { recommendOutfitsSchema } from "@/lib/validations/stylist";
+import { recordOutfitGenerationUsage } from "@/lib/usage/tracker";
 import { getWeatherSnapshot } from "@/lib/weather/provider";
 import type { Json } from "@/types/database";
 
@@ -122,6 +123,7 @@ export async function POST(request: NextRequest) {
     context,
     styleProfile,
     userGender: profileRow?.gender ?? null,
+    userId: user.id,
     limit: parsed.data.count,
   });
 
@@ -164,10 +166,18 @@ export async function POST(request: NextRequest) {
   }
 
   const hydrated = await hydrateOutfits(supabase, insertedOutfitRows);
+  const usage = await recordOutfitGenerationUsage({
+    userId: user.id,
+    outfitCount: hydrated.length,
+    usedFallback,
+    occasion: parsed.data.occasion,
+  });
+
   return jsonOk({
     outfits: hydrated,
     missingProducts,
     usedFallback,
+    usage,
     notice: usedFallback
       ? "Generated with Stylo's deterministic rules while AI reasoning is unavailable."
       : undefined,
